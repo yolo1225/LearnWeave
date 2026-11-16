@@ -1,0 +1,10 @@
+{
+  "slug": "interactive-architecture-diagram",
+  "version": "0.1.1",
+  "openclaw": {
+    "emoji": "🧠",
+    "requires": {
+      "bins": ["node"]
+    }
+  }
+}

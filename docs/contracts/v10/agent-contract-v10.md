@@ -29,5 +29,5 @@ hallucination numerator. None, including an empty supplemental retrieval result,
 veto. Automatic local revision runs only when the package fails an official threshold and remains
 limited to two rounds. Revision targets affected resources and fields; publication remains atomic.
 
-See `contract-change-request-agent-contract-v10-quality-gates.md` for the approved rationale and
+See [the approved change record](contract-change-request-agent-contract-v10-quality-gates.md) for the rationale and
 compatibility decision.

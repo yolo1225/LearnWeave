@@ -1,0 +1,32 @@
+- generic [ref=e3]:
+  - link "跳到主要内容" [ref=e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary [ref=e5]:
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - strong [ref=e8]: 云川智汇
+        - generic [ref=e9]: 学习决策工作台
+      - button "收起左侧导航" [ref=e10] [cursor=pointer]
+    - navigation [ref=e13]:
+      - generic [ref=e14]: 学习体验
+      - button "首页" [ref=e15] [cursor=pointer]
+      - button "学习资源" [ref=e22] [cursor=pointer]
+      - button "错题巩固" [ref=e28] [cursor=pointer]
+      - button "学情画像" [ref=e33] [cursor=pointer]
+      - button "学习历程" [ref=e37] [cursor=pointer]
+    - generic [ref=e44]:
+      - button "切换至深色模式" [ref=e45] [cursor=pointer]:
+        - generic [ref=e48]: 深色模式
+      - generic [ref=e49]: 服务正常
+  - main [ref=e52]:
+    - generic [ref=e53]:
+      - generic [ref=e54]:
+        - strong [ref=e55]: 个性化实训工作区
+        - generic [ref=e57]: 工作区
+      - generic [ref=e58]:
+        - button "查看消息" [ref=e60] [cursor=pointer]
+        - button "学习者" [ref=e64] [cursor=pointer]:
+          - generic [ref=e66]:
+            - strong
+            - generic [ref=e67]: 学习者
+          - generic [aria-hidden] [ref=e68]: ⌄

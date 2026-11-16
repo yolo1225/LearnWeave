@@ -29,7 +29,7 @@ reports/stability/
 # Rebuildable local knowledge index artifacts.
 storage/knowledge/
 
-# Full stage0 machine evidence is local; the redacted frozen manifest lives in docs/baselines/.
+# Full stage0 machine evidence is local; the redacted frozen manifest lives in docs/archive/baselines/.
 reports/stage0/
 
 # Local preflight bundles may contain database exports and service snapshots.

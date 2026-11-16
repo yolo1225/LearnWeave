@@ -1,0 +1,78 @@
+{
+  "outline_intent_version": 1,
+  "focus": "让读者先看到四层架构和反馈回路，整体观感接近正式 Visio 截图。",
+  "layout_policy": {
+    "preset": "layered",
+    "grid_mode": "guided"
+  },
+  "edge_policy": {
+    "mode": "sparse_semantic",
+    "focus": ["main_backbone", "feedback_loop", "supporting_layers"],
+    "preferred_range": [3, 6],
+    "inferred_scope": "local_only"
+  },
+  "content": [
+    {
+      "item_name": "experience_layer",
+      "label": "体验层",
+      "type": "grid",
+      "grid-rows": "[1]",
+      "grid-columns": "[1]",
+      "content_generation_prompt": "左侧绿色层级标签，右侧展示学习者工作台与知识管理相关模块，使用大块、少节点、少连线的正式 Visio 风格。"
+    },
+    {
+      "item_name": "service_layer",
+      "label": "服务层",
+      "type": "grid",
+      "grid-rows": "[2]",
+      "grid-columns": "[1]",
+      "content_generation_prompt": "左侧绿色层级标签，右侧展示 FastAPI、/api/v1、JWT/CSRF、任务 API、SSE 状态事件与领域题库管理，保持横向长条容器观感。"
+    },
+    {
+      "item_name": "agent_layer",
+      "label": "Agent 运行层",
+      "type": "grid",
+      "grid-rows": "[3]",
+      "grid-columns": "[1]",
+      "content_generation_prompt": "左侧绿色层级标签，右侧以橙色主容器呈现 LangGraph 主链路、任务准备、画像分析、知识检索、生成、审核、决策，并保留 Tutoring Agent 侧轨回流。"
+    },
+    {
+      "item_name": "data_layer",
+      "label": "数据与模型层",
+      "type": "grid",
+      "grid-rows": "[4]",
+      "grid-columns": "[1]",
+      "content_generation_prompt": "左侧绿色层级标签，右侧展示 MySQL、ChromaDB、OpenAI-compatible 三个支撑块，采用浅蓝、浅蓝、紫色虚线框的组合。"
+    }
+  ],
+  "global_relationships": [
+    {
+      "from": "experience_layer",
+      "to": "service_layer",
+      "label": "用户操作进入服务",
+      "evidence_quote": "学习者工作台",
+      "kind": "flow"
+    },
+    {
+      "from": "service_layer",
+      "to": "agent_layer",
+      "label": "任务分发",
+      "evidence_quote": "任务 API",
+      "kind": "flow"
+    },
+    {
+      "from": "agent_layer",
+      "to": "data_layer",
+      "label": "读取和写入知识与模型",
+      "evidence_quote": "MySQL",
+      "kind": "dependency"
+    },
+    {
+      "from": "agent_layer",
+      "to": "experience_layer",
+      "label": "反馈结果返回",
+      "evidence_quote": "Tutoring Agent",
+      "kind": "flow"
+    }
+  ]
+}

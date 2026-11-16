@@ -1,0 +1,40 @@
+- generic [ref=e125]:
+  - link "跳到主要内容" [ref=e126] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary [ref=e127]:
+    - generic [ref=e128]:
+      - generic [ref=e129]:
+        - strong [ref=e130]: 云川智汇
+        - generic [ref=e131]: 学习决策工作台
+      - button "收起左侧导航" [ref=e132] [cursor=pointer]
+    - navigation [ref=e135]:
+      - generic [ref=e136]: 学习体验
+      - button "首页" [ref=e137] [cursor=pointer]
+      - button "学习资源" [ref=e144] [cursor=pointer]
+      - button "错题巩固" [ref=e150] [cursor=pointer]
+      - button "学情画像" [ref=e155] [cursor=pointer]
+      - button "学习历程" [ref=e159] [cursor=pointer]
+      - generic [ref=e166]: 管理与质量
+      - button "用户管理" [ref=e167] [cursor=pointer]
+      - button "领域管理" [ref=e175] [cursor=pointer]
+      - button "模型配置" [ref=e183] [cursor=pointer]
+    - generic [ref=e189]:
+      - button "切换至深色模式" [ref=e190] [cursor=pointer]:
+        - generic [ref=e193]: 深色模式
+      - generic [ref=e194]: 服务正常
+  - main [ref=e197]:
+    - generic [ref=e198]:
+      - generic [ref=e199]:
+        - strong [ref=e200]: 个性化实训工作区
+        - generic [ref=e202]: 首页
+      - generic [ref=e203]:
+        - button "查看消息" [ref=e205] [cursor=pointer]
+        - button "系 系统管理员 管理员" [ref=e209] [cursor=pointer]:
+          - generic [ref=e210]: 系
+          - generic [ref=e211]:
+            - strong [ref=e212]: 系统管理员
+            - generic [ref=e213]: 管理员
+          - generic [aria-hidden] [ref=e214]: ⌄
+    - generic [ref=e218]:
+      - heading "开始建立学习画像" [level=1] [ref=e220]
+      - paragraph [ref=e221]: 填写学习背景并完成首次能力诊断后，系统才能生成个性化学习内容。

@@ -11,9 +11,8 @@ $ProjectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $ProjectRoot
 $ReportDirectory = Join-Path $ProjectRoot "reports/stage0"
 $MachineReportPath = Join-Path $ReportDirectory "latest.json"
-$FrozenDirectory = Join-Path $ProjectRoot "docs/baselines"
+$FrozenDirectory = Join-Path $ProjectRoot "docs/archive/baselines"
 $FrozenReportPath = Join-Path $FrozenDirectory "stage0-ai_app_dev.json"
-$SummaryPath = Join-Path $ProjectRoot "docs/stage0-baseline.md"
 $FormalReportPath = Join-Path $ProjectRoot "reports/evaluation/latest-live.json"
 $FingerprintPaths = @(
     "AGENTS.md",
@@ -38,7 +37,6 @@ $BaselineScope = @(
     ".env.example",
     "AGENTS.md",
     "docs/project-conventions.md",
-    "docs/agent-contract-v10.md",
     "docs/contracts/v10"
 )
 
@@ -226,32 +224,12 @@ function Get-RouteStatus {
     return $result
 }
 
-function Write-FrozenSummary {
+function Write-FrozenArtifact {
     param([Parameter(Mandatory = $true)]$Artifact)
 
     New-Item -ItemType Directory -Path $FrozenDirectory -Force | Out-Null
     $Artifact | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $FrozenReportPath -Encoding UTF8
-    $formal = $Artifact.formal_evaluation
-    $lines = @(
-        "# Stage 0: ai_app_dev baseline",
-        "",
-        "- Status: $($Artifact.status)",
-        "- Captured at: $($Artifact.captured_at)",
-        "- Git commit: $($Artifact.git.commit)",
-        "- Normal demo: `ALLOW_FIXTURE_LLM=false`, `ENABLE_EVALUATION_OVERRIDES=false`, `ENABLE_EVALUATION_RUNNER=false`.",
-        "- Candidate RAG: `$($Artifact.environment.rag.index_version)`, embedding `$($Artifact.environment.rag.embedding_model)`.",
-        "- Fixed scenarios: `learner_001` initial three-resource generation, first too-hard no-change, and incorrect-content review.",
-        "",
-        "## Formal 50-case evaluation baseline",
-        "",
-        "- Run: `$($formal.run_id)`, $($formal.evaluated_case_count)/$($formal.case_count) accepted.",
-        "- Note: this report used the isolated evaluation runner; learning-goal profile overrides remained disabled.",
-        "- End-to-end: P50 $($formal.latency_ms.p50) ms, P95 $($formal.latency_ms.p95) ms.",
-        "- Agent P50: generate $($formal.agent_latency_ms.generate_resource.p50) ms; review $($formal.agent_latency_ms.review_resource.p50) ms; tutoring $($formal.agent_latency_ms.interpret_feedback.p50) ms.",
-        "",
-        "The redacted frozen manifest is `docs/baselines/stage0-ai_app_dev.json`; local machine evidence is `reports/stage0/latest.json`."
-    )
-    $lines | Set-Content -LiteralPath $SummaryPath -Encoding UTF8
+
 }
 
 function Assert-FrozenArtifact {
@@ -335,5 +313,5 @@ $artifact = [ordered]@{
     )
 }
 $artifact | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $MachineReportPath -Encoding UTF8
-Write-FrozenSummary $artifact
+Write-FrozenArtifact $artifact
 Write-Host "Stage0 baseline capture passed."

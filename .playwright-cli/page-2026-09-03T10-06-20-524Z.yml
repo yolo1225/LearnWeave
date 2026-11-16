@@ -1,0 +1,54 @@
+- main [ref=e99]:
+  - region [ref=e100]:
+    - generic [ref=e102]:
+      - generic [ref=e103]: 云川智汇
+      - generic [ref=e104]: Cognivia · 学习决策工作台
+    - generic [ref=e105]:
+      - paragraph [ref=e106]: 领域知识智能协同平台
+      - heading "让每一次学习， 都有可追溯的下一步。" [level=1] [ref=e107]: 让每一次学习，都有可追溯的下一步。
+      - paragraph [ref=e108]: 从诊断、知识检索到资源审核与反馈调整，为学习者生成可解释的实训路径。
+      - generic [ref=e109]:
+        - generic [ref=e110]:
+          - generic [aria-hidden] [ref=e111]: ✓
+          - generic [ref=e112]: 完成诊断后生成能力画像
+        - generic [ref=e113]:
+          - generic [aria-hidden] [ref=e114]: ✓
+          - generic [ref=e115]: 检索、生成与审核分别留存记录
+        - generic [ref=e116]:
+          - generic [aria-hidden] [ref=e117]: ✓
+          - generic [ref=e118]: 学习反馈用于调整资源和后续路线
+    - generic [ref=e119]:
+      - generic [aria-hidden] [ref=e120]:
+        - generic [ref=e121]: 诊断
+        - generic [ref=e122]: →
+        - generic [ref=e123]: 画像
+        - generic [ref=e124]: →
+        - generic [ref=e125]: 生成
+        - generic [ref=e126]: →
+        - generic [ref=e127]: 审核
+        - generic [ref=e128]: →
+        - generic [ref=e129]: 反馈
+      - paragraph [ref=e130]: 云川智汇 Cognivia · 领域知识个性化生成与多智能体协同决策系统
+  - region "账号登录" [ref=e131]:
+    - tablist "认证方式" [ref=e132]:
+      - tab "登录" [selected] [ref=e133] [cursor=pointer]
+      - tab "注册" [ref=e134] [cursor=pointer]
+    - generic [ref=e135]:
+      - generic [ref=e136]:
+        - paragraph [ref=e137]: 欢迎回来
+        - heading "登录工作区" [level=2] [ref=e138]
+        - paragraph [ref=e139]: 使用您的账号继续本次实训。
+      - generic [ref=e140]:
+        - generic [ref=e141]: 用户名
+        - textbox "用户名" [ref=e143]:
+          - /placeholder: 3 至 32 位字母、数字或下划线
+      - generic [ref=e144]:
+        - generic [ref=e145]: 密码
+        - textbox "密码" [ref=e147]:
+          - /placeholder: 请输入密码
+      - button "登录并进入工作区" [ref=e148] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e150]: →
+      - paragraph [ref=e151]:
+        - text: 还没有学习账号？
+        - button "创建账号" [ref=e152] [cursor=pointer]
+    - paragraph [ref=e153]: ✓ 登录后将按学习者或管理员角色进入对应工作区

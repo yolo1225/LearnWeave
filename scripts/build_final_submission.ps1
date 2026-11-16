@@ -779,7 +779,7 @@ function Build-Package {
     Copy-TreeFiltered -Source (Join-Path $ProjectRoot "data\seed") -Destination (Join-Path $PackageRoot "03_程序运行包\data\seed")
     Copy-FileExact -Source (Join-Path $ProjectRoot "data\evaluation_cases\manifest.json") -Destination (Join-Path $PackageRoot "03_程序运行包\data\evaluation_cases\manifest.json")
     Copy-FileExact -Source (Join-Path $ProjectRoot "data\evaluation_cases\v4\p0_cases.json") -Destination (Join-Path $PackageRoot "03_程序运行包\data\evaluation_cases\v4\p0_cases.json")
-    foreach ($document in @("deployment.md", "agent-contract-v10.md")) {
+    foreach ($document in @("deployment.md")) {
         Copy-FileExact -Source (Join-Path $ProjectRoot "docs\$document") -Destination (Join-Path $PackageRoot "03_程序运行包\docs\$document")
     }
     Copy-TreeFiltered -Source (Join-Path $ProjectRoot "docs\contracts\v10") -Destination (Join-Path $PackageRoot "03_程序运行包\docs\contracts\v10")

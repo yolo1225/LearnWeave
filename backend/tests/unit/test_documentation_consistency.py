@@ -18,17 +18,17 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 ACTIVE_DOCUMENTS = (
     PROJECT_ROOT / "README.md",
     PROJECT_ROOT / "AGENTS.md",
-    PROJECT_ROOT / "需求文档-领域知识个性化生成与多智能体协同决策系统.md",
-    PROJECT_ROOT / "设计文档-人工智能应用开发实训多智能体个性化知识生成系统.md",
-    PROJECT_ROOT / "docs" / "agent-contract-v10.md",
+    PROJECT_ROOT / "docs" / "README.md",
+    PROJECT_ROOT / "docs" / "modules.md",
+    PROJECT_ROOT / "docs" / "runtime-current.md",
+    PROJECT_ROOT / "docs" / "contracts" / "v10" / "agent-contract-v10.md",
     PROJECT_ROOT / "docs" / "api-v1.md",
-    PROJECT_ROOT / "docs" / "competition-requirements-checklist.md",
-    PROJECT_ROOT / "docs" / "current-iteration-plan.md",
     PROJECT_ROOT / "docs" / "deployment.md",
     PROJECT_ROOT / "docs" / "design.md",
     PROJECT_ROOT / "docs" / "project-conventions.md",
     PROJECT_ROOT / "docs" / "requirements.md",
-    PROJECT_ROOT / "docs" / "领域知识库自动导入与知识图谱构建实施方案.md",
+    PROJECT_ROOT / "docs" / "archive" / "README.md",
+    PROJECT_ROOT / "docs" / "archive" / "baselines" / "README.md",
     PROJECT_ROOT / "test_script" / "README.md",
 )
 PROMPT_DOCUMENTS = tuple((PROJECT_ROOT / "backend" / "app" / "agents" / "prompts").glob("*.md"))
@@ -57,6 +57,12 @@ REMOVED_DOCUMENT_PATHS = (
     PROJECT_ROOT / "docs" / "v6-failure-classification.md",
     PROJECT_ROOT / "docs" / "contract-change-request-generation-evidence-precondition.md",
     PROJECT_ROOT / "docs" / "领域迁移与多智能体闭环综合优化方案.md",
+    PROJECT_ROOT / "docs" / "current-iteration-plan.md",
+    PROJECT_ROOT / "docs" / "ENV_SETUP.md",
+    PROJECT_ROOT / "docs" / "stage0-baseline.md",
+    PROJECT_ROOT / "docs" / "设计方案.docx",
+    PROJECT_ROOT / "docs" / "build-iflytek-business-plan.ps1",
+    PROJECT_ROOT / "docs" / "archive" / "competition-2026",
 )
 
 
@@ -76,21 +82,21 @@ def test_active_documentation_uses_only_v10_runtime_rules() -> None:
             assert invalid_rule not in content, (path, invalid_rule)
 
 
-def test_active_documentation_states_three_question_pool_invariants() -> None:
-    combined = "\n".join(_read(path) for path in ACTIVE_DOCUMENTS)
-    assert "`diagnosis`、`graded_quiz`、`mastery_validation`" in combined
-    assert "错题巩固不是题目用途" in combined
-    assert "直接重做原题" in combined
-    assert "不作为独立掌握证据" in combined
-    assert "不需要重建 Candidate 索引" in combined
+def test_current_runtime_reference_states_three_question_pool_invariants() -> None:
+    runtime = _read(PROJECT_ROOT / "docs" / "runtime-current.md")
+    for purpose in ("diagnosis", "graded_quiz", "mastery_validation"):
+        assert f"`{purpose}`" in runtime
+    assert "三个用途互斥" in runtime
+    assert "错题巩固不是题目用途" in runtime
+    assert "直接重做原题" in runtime
+    assert "不计入正式掌握证据" in runtime
+    assert "仅修改题目用途、状态或数量不要求重建向量索引" in runtime
 
 
-def test_active_documentation_states_graph_and_publication_invariants() -> None:
-    design = _read(
-        PROJECT_ROOT / "设计文档-人工智能应用开发实训多智能体个性化知识生成系统.md"
-    )
+def test_current_runtime_reference_states_graph_and_publication_invariants() -> None:
+    design = _read(PROJECT_ROOT / "docs" / "runtime-current.md")
     contract = " ".join(
-        _read(PROJECT_ROOT / "docs" / "agent-contract-v10.md").split()
+        _read(PROJECT_ROOT / "docs" / "contracts" / "v10" / "agent-contract-v10.md").split()
     ).lower()
     assert "retrieve_knowledge -> generate_resource" in design
     assert "generate_resource -> review_resource" in design
