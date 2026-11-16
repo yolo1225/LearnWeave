@@ -3,7 +3,7 @@
     <div class="brand">
       <img class="mark" src="/favicon.svg" alt="" />
       <div class="brand-copy">
-        <strong>云川智汇</strong>
+        <strong>LearnWeave</strong>
         <small>学习决策工作台</small>
       </div>
       <button

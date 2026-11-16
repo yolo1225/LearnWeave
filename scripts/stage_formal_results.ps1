@@ -9,7 +9,7 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($FreezeInputRoot)) {
-    $FreezeInputRoot = Join-Path (Split-Path -Parent $ProjectRoot) "Cognivia_比赛最终提交包_待冻结\_冻结输入"
+    $FreezeInputRoot = Join-Path (Split-Path -Parent $ProjectRoot) "LearnWeave_比赛最终提交包_待冻结\_冻结输入"
 }
 $source = Join-Path $ProjectRoot $SourceRoot
 $destination = Join-Path $FreezeInputRoot "06_正式运行结果与评测报告"

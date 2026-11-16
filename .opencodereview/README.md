@@ -1,4 +1,4 @@
-# Cognivia 代码审查
+# LearnWeave 代码审查
 
 已采用 OCR 委托模式：OCR 准备文件范围和规则，Codex 使用当前会话模型完成审查。无需配置 OCR 模型 API。规则位于同目录的 `rule.json`，保留内置语言规则并补充项目约束。
 

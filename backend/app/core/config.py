@@ -15,7 +15,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "Yunchuan Zhihui MVP"
+    app_name: str = "LearnWeave"
     app_env: str = "local"
     debug: bool = True
     schema_version: str = "1.0"

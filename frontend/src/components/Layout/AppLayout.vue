@@ -27,6 +27,7 @@ import { useRouter } from 'vue-router'
 import AppSidebar from './AppSidebar.vue'
 import AppHeader from './AppHeader.vue'
 import ToastOverlay from '@/components/Shared/ToastOverlay.vue'
+import { readMigratedStorageValue } from '@/utils/localStorageMigration'
 
 const router = useRouter()
 const transitionName = ref<'page-forward' | 'page-back'>('page-forward')
@@ -37,7 +38,7 @@ document.documentElement.classList.toggle('theme-dark', darkMode.value)
 
 function readSidebarCollapsed() {
   try {
-    return window.localStorage.getItem('cognivia.sidebar-collapsed') === 'true'
+    return readMigratedStorageValue('learnweave:sidebar-collapsed', 'cognivia.sidebar-collapsed') === 'true'
   } catch {
     return false
   }
@@ -46,7 +47,7 @@ function readSidebarCollapsed() {
 function toggleSidebar() {
   sidebarCollapsed.value = !sidebarCollapsed.value
   try {
-    window.localStorage.setItem('cognivia.sidebar-collapsed', String(sidebarCollapsed.value))
+    window.localStorage.setItem('learnweave:sidebar-collapsed', String(sidebarCollapsed.value))
   } catch {
     // Keep the current-session behavior when browser storage is unavailable.
   }
@@ -54,7 +55,7 @@ function toggleSidebar() {
 
 function readDarkMode() {
   try {
-    return window.localStorage.getItem('cognivia.dark-mode') === 'true'
+    return readMigratedStorageValue('learnweave:dark-mode', 'cognivia.dark-mode') === 'true'
   } catch {
     return false
   }
@@ -64,7 +65,7 @@ function toggleTheme() {
   darkMode.value = !darkMode.value
   document.documentElement.classList.toggle('theme-dark', darkMode.value)
   try {
-    window.localStorage.setItem('cognivia.dark-mode', String(darkMode.value))
+    window.localStorage.setItem('learnweave:dark-mode', String(darkMode.value))
   } catch {
     // Keep the current-session behavior when browser storage is unavailable.
   }

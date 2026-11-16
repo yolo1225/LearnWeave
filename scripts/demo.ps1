@@ -16,7 +16,7 @@ $ProjectName = if ($env:COMPOSE_PROJECT_NAME) {
     if ($candidate -match "^[a-z](?:[a-z0-9_-]*[a-z0-9])?$") {
         $candidate
     } else {
-        "cognivia"
+        "learnweave"
     }
 }
 # Docker Compose otherwise derives a project name from the working directory.
@@ -144,7 +144,7 @@ function Sync-FrontendDependencies {
 
     $expectedHash = Get-FileSha256 -Path $lockFile
     $currentHashOutput = & docker compose run --rm --no-deps frontend `
-        sh -c 'cat node_modules/.cognivia-package-lock.sha256 2>/dev/null || true'
+        sh -c 'cat node_modules/.learnweave-package-lock.sha256 2>/dev/null || true'
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to inspect the frontend dependency volume."
     }
@@ -162,7 +162,7 @@ function Sync-FrontendDependencies {
 
     Write-Host "Synchronizing frontend dependencies..."
     Invoke-Compose -Arguments @("stop", "frontend")
-    $installCommand = "npm ci && printf '%s' '$expectedHash' > node_modules/.cognivia-package-lock.sha256"
+    $installCommand = "npm ci && printf '%s' '$expectedHash' > node_modules/.learnweave-package-lock.sha256"
     Invoke-Compose -Arguments @("run", "--rm", "--no-deps", "frontend", "sh", "-c", $installCommand)
 }
 

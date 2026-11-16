@@ -122,7 +122,7 @@ ACCENT_BLUE = (83, 120, 215)
 
 # Title and underline
 TITLE = font(FONT_BOLD, 31)
-draw.text((20, 14), "Cognivia 总体架构", font=TITLE, fill=(0, 0, 0))
+    draw.text((20, 14), "LearnWeave 总体架构", font=TITLE, fill=(0, 0, 0))
 draw.line((18, 58, 580, 58), fill=ACCENT_BLUE, width=3)
 
 # Outer dashed frame

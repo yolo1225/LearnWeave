@@ -3,9 +3,9 @@
     <a class="skip-link" href="#welcome-main">跳到主要内容</a>
 
     <header class="welcome-header">
-      <RouterLink class="welcome-brand" to="/" aria-label="Cognivia 首页">
+      <RouterLink class="welcome-brand" to="/" aria-label="LearnWeave 首页">
         <img src="/favicon.svg" alt="" />
-        <span><strong>Cognivia</strong><small>云川智汇</small></span>
+        <span><strong>LearnWeave</strong><small>AI 辅助学习平台</small></span>
       </RouterLink>
       <nav class="welcome-nav" aria-label="账户入口">
         <RouterLink to="/login">登录</RouterLink>
@@ -57,7 +57,7 @@
       <article><span class="capability-number">03</span><div><strong>审核更新</strong><p>审核结果和反馈共同驱动后续决策。</p></div></article>
     </section>
 
-    <footer class="welcome-footer"><span>Cognivia</span> · 领域知识个性化生成与多智能体协同决策系统</footer>
+    <footer class="welcome-footer"><span>LearnWeave</span> · AI 辅助领域学习平台</footer>
   </main>
 </template>
 

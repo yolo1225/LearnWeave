@@ -4,7 +4,7 @@ param(
     [string]$Mode = "Draft",
     [string]$SubmissionContainer = "",
     [string]$ArchiveRoot = "",
-    [string]$PackageName = "学校—申报人—Cognivia—联系电话",
+    [string]$PackageName = "学校—申报人—LearnWeave—联系电话",
     [switch]$Rebuild
 )
 
@@ -13,10 +13,10 @@ Set-StrictMode -Version Latest
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($SubmissionContainer)) {
-    $SubmissionContainer = Join-Path (Split-Path -Parent $ProjectRoot) "Cognivia_比赛最终提交包_待冻结"
+    $SubmissionContainer = Join-Path (Split-Path -Parent $ProjectRoot) "LearnWeave_比赛最终提交包_待冻结"
 }
 if ([string]::IsNullOrWhiteSpace($ArchiveRoot)) {
-    $ArchiveRoot = Join-Path (Split-Path -Parent $ProjectRoot) "Cognivia_开发归档_不提交"
+    $ArchiveRoot = Join-Path (Split-Path -Parent $ProjectRoot) "LearnWeave_开发归档_不提交"
 }
 $SubmissionContainer = [System.IO.Path]::GetFullPath($SubmissionContainer)
 $ArchiveRoot = [System.IO.Path]::GetFullPath($ArchiveRoot)
@@ -693,7 +693,7 @@ function Test-ChecksumManifest {
 function Copy-ArchiveMaterial {
     Ensure-Directory -Path $ArchiveRoot
     $archiveReadme = @'
-# Cognivia 开发归档（不提交）
+# LearnWeave 开发归档（不提交）
 
 本目录是提交冻结时生成的开发资料副本，不参与最终压缩包。为避免影响仍被代码或测试引用的文件，
 脚本只复制、不删除开发仓库中的源文件。历史报告、初审编辑源、旧测试资料与工作簿均不得从此目录
@@ -846,7 +846,7 @@ python scripts/capture_submission_demo_cases.py `
 ```powershell
 ./scripts/submission-fixture.ps1 bootstrap `
   -FixtureDir data/submission_fixtures/smart_manufacturing_v1 `
-  -ComposeProject cognivia_sm_test `
+  -ComposeProject learnweave_sm_test `
   -ComposeFile docker-compose.submission.yml
 python test_script/smart_manufacturing_demo_acceptance.py `
   --base-url http://localhost:18000/api/v1
@@ -924,7 +924,7 @@ UR ROS 2 集成与恢复挑战的高阶学习者。每组均按统一目录保�
 ```powershell
 scripts/submission-fixture.ps1 bootstrap `
   -FixtureDir data/submission_fixtures/smart_manufacturing_v1 `
-  -ComposeProject cognivia_sm_test `
+  -ComposeProject learnweave_sm_test `
   -ComposeFile docker-compose.submission.yml
 python test_script/smart_manufacturing_demo_acceptance.py `
   --base-url http://localhost:18000/api/v1
@@ -961,7 +961,7 @@ python test_script/smart_manufacturing_demo_acceptance.py `
 
     $markdownCodeTick = [string][char]96
     Write-Utf8File -Path (Join-Path $PackageRoot "00_提交说明.md") -Content @"
-# Cognivia 参赛提交说明
+# LearnWeave 参赛提交说明
 
 - 打包状态：$Mode
 - 正式主领域：人工智能应用开发实训（${markdownCodeTick}ai_app_dev${markdownCodeTick}）

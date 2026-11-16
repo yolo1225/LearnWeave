@@ -38,4 +38,18 @@ describe('diagnostic draft storage', () => {
 
     expect(loadDiagnosticDraft('learner_001', 'session_001', 10)).toBeNull()
   })
+
+  it('migrates an existing draft from the previous storage namespace', () => {
+    storage.set(
+      'cognivia:diagnostic-draft:learner_001:session_001',
+      JSON.stringify({ answers: { 0: 'A' }, currentIndex: 1 }),
+    )
+
+    expect(loadDiagnosticDraft('learner_001', 'session_001', 10)).toEqual({
+      answers: { 0: 'A' },
+      currentIndex: 1,
+    })
+    expect(storage.has('cognivia:diagnostic-draft:learner_001:session_001')).toBe(false)
+    expect(storage.has('learnweave:diagnostic-draft:learner_001:session_001')).toBe(true)
+  })
 })

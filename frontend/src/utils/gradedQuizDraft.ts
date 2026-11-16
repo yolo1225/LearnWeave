@@ -1,3 +1,5 @@
+import { readMigratedStorageValue } from './localStorageMigration'
+
 export interface GradedQuizDraftAnswer {
   selected: string[]
   text: string
@@ -13,6 +15,10 @@ export interface GradedQuizDraft {
 }
 
 function storageKey(learnerId: string, resourceId: string, resourceVersion: number | undefined) {
+  return `learnweave:graded-quiz-draft:${learnerId}:${resourceId}:v${resourceVersion ?? 1}`
+}
+
+function legacyStorageKey(learnerId: string, resourceId: string, resourceVersion: number | undefined) {
   return `cognivia:graded-quiz-draft:${learnerId}:${resourceId}:v${resourceVersion ?? 1}`
 }
 
@@ -49,7 +55,10 @@ export function loadGradedQuizDraft(
   if (!storage || !learnerId || !resourceId || questionIds.length === 0) return null
 
   try {
-    const raw = storage.getItem(storageKey(learnerId, resourceId, resourceVersion))
+    const raw = readMigratedStorageValue(
+      storageKey(learnerId, resourceId, resourceVersion),
+      legacyStorageKey(learnerId, resourceId, resourceVersion),
+    )
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<GradedQuizDraft>
     const allowedIds = new Set(questionIds)

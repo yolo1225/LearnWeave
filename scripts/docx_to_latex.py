@@ -350,30 +350,30 @@ def build(source: Path, out_dir: Path):
                 blocks.append(esc(text) + "\n")
 
     blocks = refine_blocks(blocks)
-    title = r"云川智汇\\[0.5em]{\Large 多智能体协同驱动的领域知识个性化学习平台}"
+    title = r"LearnWeave\\[0.5em]{\Large 多智能体协同驱动的领域知识个性化学习平台}"
     preamble = rf"""\documentclass[12pt,a4paper]{{ctexart}}
 \usepackage[left=2.0cm,right=2.0cm,top=2.2cm,bottom=2.0cm]{{geometry}}
 \usepackage{{amsmath,amssymb,booktabs,array,longtable,graphicx,float,xcolor,fancyhdr,hyperref,setspace}}
-\definecolor{{CogniviaBlue}}{{HTML}}{{1F4E79}}
-\definecolor{{CogniviaText}}{{HTML}}{{172033}}
-\hypersetup{{colorlinks=true,linkcolor=CogniviaBlue,urlcolor=CogniviaBlue}}
+\definecolor{{LearnWeaveBlue}}{{HTML}}{{1F4E79}}
+\definecolor{{LearnWeaveText}}{{HTML}}{{172033}}
+\hypersetup{{colorlinks=true,linkcolor=LearnWeaveBlue,urlcolor=LearnWeaveBlue}}
 \setstretch{{1.32}}
 \setlength{{\parindent}}{{2em}}
 \setlength{{\parskip}}{{0.35em}}
 \setlength{{\headheight}}{{15pt}}
 \setcounter{{tocdepth}}{{2}}
-\ctexset{{section={{format=\Large\bfseries\color{{CogniviaBlue}}}},subsection={{format=\large\bfseries}},subsubsection={{format=\normalsize\bfseries}}}}
+\ctexset{{section={{format=\Large\bfseries\color{{LearnWeaveBlue}}}},subsection={{format=\large\bfseries}},subsubsection={{format=\normalsize\bfseries}}}}
 \pagestyle{{fancy}}
 \fancyhf{{}}
-\fancyhead[L]{{\small 云川智汇 · 多智能体协同驱动的领域知识个性化学习平台}}
-\fancyfoot[C]{{\small Cognivia\quad |\quad 第 \thepage 页}}
+\fancyhead[L]{{\small LearnWeave · 多智能体协同驱动的领域知识个性化学习平台}}
+\fancyfoot[C]{{\small LearnWeave\quad |\quad 第 \thepage 页}}
 \renewcommand{{\headrulewidth}}{{0.4pt}}
 \renewcommand{{\arraystretch}}{{1.35}}
 \begin{{document}}
 \begin{{titlepage}}
 \centering
 \vspace*{{3cm}}
-{{\Huge\bfseries\color{{CogniviaBlue}} {title}\par}}
+{{\Huge\bfseries\color{{LearnWeaveBlue}} {title}\par}}
 \vspace{{1.2cm}}
 {{\LARGE 技术设计方案\par}}
 \vfill
@@ -400,7 +400,7 @@ def build(source: Path, out_dir: Path):
         + "\n\n".join(main_matter)
         + ending
     )
-    (out_dir / "Cognivia_技术文档附录_重组修订版.tex").write_text(content, encoding="utf-8")
+    (out_dir / "LearnWeave_技术文档附录_重组修订版.tex").write_text(content, encoding="utf-8")
     print(f"Wrote {len(blocks)} blocks, {image_count[0]} images")
 
 

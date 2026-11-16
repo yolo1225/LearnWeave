@@ -40,7 +40,7 @@ def export_learning_package(
     path = _package_export_path(task)
     EXPORT_ROOT.mkdir(parents=True, exist_ok=True)
 
-    with TemporaryDirectory(prefix="cognivia-package-") as temp_dir, ZipFile(
+    with TemporaryDirectory(prefix="learnweave-package-") as temp_dir, ZipFile(
         path, "w", compression=ZIP_DEFLATED
     ) as archive:
         archive.writestr(

@@ -1,3 +1,5 @@
+import { readMigratedStorageValue } from './localStorageMigration'
+
 export type DiagnosticDraftAnswer = string | number
 
 interface DiagnosticDraft {
@@ -6,6 +8,10 @@ interface DiagnosticDraft {
 }
 
 function storageKey(learnerId: string, sessionId: string) {
+  return `learnweave:diagnostic-draft:${learnerId}:${sessionId}`
+}
+
+function legacyStorageKey(learnerId: string, sessionId: string) {
   return `cognivia:diagnostic-draft:${learnerId}:${sessionId}`
 }
 
@@ -26,7 +32,10 @@ export function loadDiagnosticDraft(
   if (!storage || !learnerId || !sessionId) return null
 
   try {
-    const raw = storage.getItem(storageKey(learnerId, sessionId))
+    const raw = readMigratedStorageValue(
+      storageKey(learnerId, sessionId),
+      legacyStorageKey(learnerId, sessionId),
+    )
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<DiagnosticDraft>
     const answers = Object.fromEntries(
@@ -76,6 +85,7 @@ export function clearDiagnosticDraft(learnerId: string, sessionId: string) {
 
   try {
     storage.removeItem(storageKey(learnerId, sessionId))
+    storage.removeItem(legacyStorageKey(learnerId, sessionId))
   } catch {
     // Nothing else is required when browser storage is unavailable.
   }

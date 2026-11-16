@@ -6,7 +6,7 @@
 
 1. 运行 `scripts/submission-fixture.ps1 verify -FixtureDir data/submission_fixtures/smart_manufacturing_v1` 校验哈希和内容。
 2. 在新的 Docker 卷或已清空数据库中运行 `scripts/submission-fixture.ps1 bootstrap -FixtureDir data/submission_fixtures/smart_manufacturing_v1`。脚本不会清空现有数据。
-3. 若需与主演示环境隔离，可添加 `-ComposeProject cognivia_sm_test -ComposeFile docker-compose.submission.yml`。
+3. 若需与主演示环境隔离，可添加 `-ComposeProject learnweave_sm_test -ComposeFile docker-compose.submission.yml`。
 4. 构建索引后运行 `python test_script/smart_manufacturing_demo_acceptance.py --base-url http://localhost:18000/api/v1`，生成脱敏案例与报告。
 5. `import_source/` 中的 Markdown、同目录的 XLSX 与启动夹具互斥，不能在同一数据库叠加导入。
 

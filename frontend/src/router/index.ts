@@ -39,5 +39,5 @@ router.beforeEach(async to=>{
   }
 })
 router.afterEach((to) => {
-  document.title = `${String(to.meta.title || '工作区')} · 云川智汇`
+  document.title = `${String(to.meta.title || '工作区')} · LearnWeave`
 })

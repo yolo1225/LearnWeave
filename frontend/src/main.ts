@@ -6,9 +6,10 @@ import { createApp } from 'vue'
 
 import App from './App.vue'
 import { router } from './router'
+import { readMigratedStorageValue } from './utils/localStorageMigration'
 
 try {
-  document.documentElement.classList.toggle('theme-dark', window.localStorage.getItem('cognivia.dark-mode') === 'true')
+  document.documentElement.classList.toggle('theme-dark', readMigratedStorageValue('learnweave:dark-mode', 'cognivia.dark-mode') === 'true')
 } catch {
   // Use the default light theme when browser storage is unavailable.
 }

@@ -1,7 +1,7 @@
 services:
   redis:
     image: redis:7.4-alpine
-    container_name: yczh_redis
+    container_name: learnweave_redis
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis_data:/data
@@ -13,7 +13,7 @@ services:
 
   mysql:
     image: mysql:8.0.39
-    container_name: yczh_mysql
+    container_name: learnweave_mysql
     environment:
       MYSQL_ROOT_PASSWORD: root_dev
       MYSQL_DATABASE: yunchuan_zhihui
@@ -32,7 +32,7 @@ services:
 
   chromadb:
     image: chromadb/chroma:1.5.8
-    container_name: yczh_chromadb
+    container_name: learnweave_chromadb
     environment:
       IS_PERSISTENT: "TRUE"
       PERSIST_DIRECTORY: /chroma/chroma
@@ -44,7 +44,7 @@ services:
   backend:
     build:
       context: ./backend
-    container_name: yczh_backend
+    container_name: learnweave_backend
     env_file:
       - .env
     environment:
@@ -93,7 +93,7 @@ services:
   frontend:
     build:
       context: ./frontend
-    container_name: yczh_frontend
+    container_name: learnweave_frontend
     environment:
       VITE_API_BASE_URL: http://localhost:8000/api/v1
     ports:

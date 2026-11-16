@@ -1,7 +1,7 @@
 [project]
-name = "yunchuan-zhihui-backend"
+name = "learnweave-backend"
 version = "0.1.0"
-description = "FastAPI backend for the Yunchuan Zhihui MVP."
+description = "FastAPI backend for LearnWeave."
 requires-python = ">=3.12"
 dependencies = [
   "fastapi==0.115.6",

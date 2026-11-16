@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 
-const STORAGE_KEY = 'cognivia:selectedLearnerId'
+const STORAGE_KEY = 'learnweave:selectedLearnerId'
+const LEGACY_STORAGE_KEY = 'cognivia:selectedLearnerId'
 function validLearnerId(value: unknown): string | null {
   const normalized = typeof value === 'string' ? value.trim() : ''
   return normalized && !['null', 'undefined'].includes(normalized.toLowerCase()) ? normalized : null
@@ -12,6 +13,7 @@ export const useLearnerStore = defineStore('learner', {
       const ownLearner = validLearnerId(learnerId)
       this.selectedLearnerId = ownLearner
       localStorage.removeItem(STORAGE_KEY)
+      localStorage.removeItem(LEGACY_STORAGE_KEY)
     },
     setSelectedLearner(learnerId: string) {
       this.selectedLearnerId = validLearnerId(learnerId)

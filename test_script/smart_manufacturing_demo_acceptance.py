@@ -339,7 +339,7 @@ def _write_deliverables(report: dict[str, Any]) -> None:
         "",
         "本目录对应赛题的测试数据要求：一个垂直领域知识库切片与三组差异化学习者完整输入输出示例。它不包含智能制造领域的 50 例离线评测，也不以三例运行结果声明质量指标。",
         "",
-        "复现：先运行 `scripts/submission-fixture.ps1 bootstrap -FixtureDir data/submission_fixtures/smart_manufacturing_v1 -ComposeProject cognivia_sm_test -ComposeFile docker-compose.submission.yml`，再运行 `python test_script/smart_manufacturing_demo_acceptance.py --base-url http://localhost:18000/api/v1`。",
+        "复现：先运行 `scripts/submission-fixture.ps1 bootstrap -FixtureDir data/submission_fixtures/smart_manufacturing_v1 -ComposeProject learnweave_sm_test -ComposeFile docker-compose.submission.yml`，再运行 `python test_script/smart_manufacturing_demo_acceptance.py --base-url http://localhost:18000/api/v1`。",
         "",
     ])
     (DELIVERABLE_DIR / "README.md").write_text("\n".join(status_lines), encoding="utf-8")

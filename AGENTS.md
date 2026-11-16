@@ -2,7 +2,7 @@
 
 ## Project direction
 
-Cognivia is an AI-assisted learning platform supporting different domain goals and selected materials. Personalized learning resource generation and management is a core business capability. Prioritize a usable learning loop:
+LearnWeave is an AI-assisted learning platform supporting different domain goals and selected materials. Personalized learning resource generation and management is a core business capability. Prioritize a usable learning loop:
 
 ```text
 goal or materials -> confirmed route (diagnosis when needed) -> generate or reuse resources

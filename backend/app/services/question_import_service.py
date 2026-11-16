@@ -353,7 +353,7 @@ def build_question_template(
     for column in LOCKED_COLUMNS:
         sheet.column_dimensions[column].hidden = column in {"A", "B", "C", "G", "H"}
     sheet.protection.sheet = True
-    sheet.protection.set_password("cognivia-template")
+    sheet.protection.set_password("learnweave-template")
 
     enums = workbook.create_sheet(SHEET_ENUMS)
     enums.append(["题目类型", "难度", "答案示例"])

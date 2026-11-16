@@ -51,4 +51,17 @@ describe('graded quiz draft storage', () => {
       showSummary: true,
     })
   })
+
+  it('migrates a saved attempt from the previous storage namespace', () => {
+    const oldKey = 'cognivia:graded-quiz-draft:learner_001:resource_001:v1'
+    storage.set(oldKey, JSON.stringify({
+      answers: { q1: { selected: ['A'], text: '', checked: true, correct: true, selfMarked: false } },
+      currentIndex: 0,
+      showSummary: false,
+    }))
+
+    expect(loadGradedQuizDraft('learner_001', 'resource_001', 1, ['q1'])?.answers.q1.selected).toEqual(['A'])
+    expect(storage.has(oldKey)).toBe(false)
+    expect(storage.has('learnweave:graded-quiz-draft:learner_001:resource_001:v1')).toBe(true)
+  })
 })

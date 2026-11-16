@@ -436,7 +436,9 @@ revise 继承原资源 kind/purpose，传入值不一致拒绝；其路径槽必
 
 ### 16. 表结构、索引与数据保留
 
-以下是拟议物理模型，尚未建表。Java 首批使用独立 schema `cognivia_study`、Flyway 管理迁移；Python 新工作流使用 `cognivia_ai`、Alembic 管理，账户仅访问各自 schema。现有表与迁移继续由旧后端维护。可共用 MySQL 实例，但不建立跨 schema 外键；跨服务引用由协议和服务校验。
+以下是拟议物理模型，尚未建表。Java 首批使用独立 schema `learnweave_study`、Flyway 管理迁移；Python 新工作流使用 `learnweave_ai`、Alembic 管理，账户仅访问各自 schema。现有表与迁移继续由旧后端维护。可共用 MySQL 实例，但不建立跨 schema 外键；跨服务引用由协议和服务校验。
+
+现有 Python 原型继续使用历史 schema `yunchuan_zhihui`。切换 schema 前必须通过显式迁移复制并核验数据；不能只改连接串，否则现有数据会不可见。
 
 新表 ID 为 `CHAR(36)`，引用旧用户/来源 ID 为 `VARCHAR(64)`，均采用 ASCII 二进制比较；文本使用 utf8mb4。时间为 UTC `DATETIME(6)`，业务版本为 `INT UNSIGNED`，钱为 CNY `DECIMAL(18,6)`，摘要为 `BINARY(32)`。下表字段默认 NOT NULL；`?` 表示可空，其余默认值显式说明；JSON 必须经过对应版本 Schema 校验，不用 JSON 隐藏需要索引的权限和状态字段。通用 created_at/updated_at 在插入/更新时由服务赋值，不依赖隐式默认时间。
 

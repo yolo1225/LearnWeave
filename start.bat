@@ -45,17 +45,17 @@ if not exist ".env" (
 if not exist "storage" mkdir "storage"
 set "START_LOG=%~dp0storage\start.log"
 
-echo [INFO] Starting Cognivia with the complete competition fixture (75 knowledge items, 106 relations, 465 questions)...
+echo [INFO] Starting LearnWeave with the complete competition fixture (75 knowledge items, 106 relations, 465 questions)...
 echo [INFO] Existing ordinary seed data is not overwritten. Use an empty Docker volume for the first fixture startup.
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $transcriptStarted=$false; try { Start-Transcript -Path '%START_LOG%' -Force; $transcriptStarted=$true; & '%~dp0scripts\demo.ps1' start-fixture } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 } finally { if ($transcriptStarted) { Stop-Transcript } }"
 if errorlevel 1 (
-    echo [ERROR] Cognivia failed to start. Review the output above.
+    echo [ERROR] LearnWeave failed to start. Review the output above.
     echo [INFO] Full log: %START_LOG%
     goto :fail
 )
 
 echo.
-echo [OK] Cognivia is ready.
+echo [OK] LearnWeave is ready.
 echo Frontend:    http://localhost:5173/
 echo Backend API: http://localhost:8000/docs
 echo Health:      http://localhost:8000/api/v1/health

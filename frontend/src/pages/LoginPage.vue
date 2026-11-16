@@ -14,8 +14,8 @@
       <div class="brand-lockup">
         <img class="brand-mark" src="/favicon.svg" alt="" />
         <div class="brand-text">
-          <span>云川智汇</span>
-          <small>Cognivia · 学习决策工作台</small>
+          <span>LearnWeave</span>
+          <small>AI 辅助学习平台</small>
         </div>
       </div>
 
@@ -34,7 +34,7 @@
         <div class="loop-hint" aria-hidden="true">
           <span>诊断</span><i>→</i><span>画像</span><i>→</i><span>生成</span><i>→</i><span>审核</span><i>→</i><span>反馈</span>
         </div>
-        <p class="copyright">云川智汇 Cognivia · 领域知识个性化生成与多智能体协同决策系统</p>
+        <p class="copyright">LearnWeave · AI 辅助领域学习平台</p>
       </div>
     </section>
 
