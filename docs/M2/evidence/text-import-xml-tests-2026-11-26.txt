@@ -1,0 +1,649 @@
+
+Command: mvnw.cmd -o clean -Dtest=SourceMysqlTest,SourceHttpTest,SourceListCursorTest,AuthHttpTest,LoggingTest test
+Scope: isolated random MySQL schemas, real XML/MyBatis/transactions; OSS substitute; no business database migrations.
+[INFO] Scanning for projects...
+[ERROR] [ERROR] Some problems were encountered while processing the POMs:
+[FATAL] Non-resolvable parent POM for org.example:business-backend:0.0.1-SNAPSHOT: The following artifacts could not be resolved: org.springframework.boot:spring-boot-starter-parent:pom:4.0.9 (absent): Cannot access central (https://repo.maven.apache.org/maven2) in offline mode and the artifact org.springframework.boot:spring-boot-starter-parent:pom:4.0.9 has not been downloaded from it before. and 'parent.relativePath' points at no local POM @ line 5, column 10
+ @ 
+[ERROR] The build could not read 1 project -> [Help 1]
+[ERROR]   
+[ERROR]   The project org.example:business-backend:0.0.1-SNAPSHOT (C:\Users\loyo\Desktop\01_������Ŀ\2026.6��ս��\LearnWeave\business-backend\pom.xml) has 1 error
+[ERROR]     Non-resolvable parent POM for org.example:business-backend:0.0.1-SNAPSHOT: The following artifacts could not be resolved: org.springframework.boot:spring-boot-starter-parent:pom:4.0.9 (absent): Cannot access central (https://repo.maven.apache.org/maven2) in offline mode and the artifact org.springframework.boot:spring-boot-starter-parent:pom:4.0.9 has not been downloaded from it before. and 'parent.relativePath' points at no local POM @ line 5, column 10 -> [Help 2]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/ProjectBuildingException
+[ERROR] [Help 2] http://cwiki.apache.org/confluence/display/MAVEN/UnresolvableModelException
+
+--- Explicit user authorization: XML regression rerun ---
+Command: mvnw.cmd -o clean -Dtest=SourceMysqlTest,SourceHttpTest,SourceListCursorTest,AuthHttpTest,LoggingTest test
+Real isolated MySQL schemas and XML mappings; OSS substitute; no business database migrations.
+[INFO] Scanning for projects...
+[INFO] Loaded 24643 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO] 
+[INFO] --------------------< org.example:business-backend >--------------------
+[INFO] Building business-backend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] Loaded 24643 auto-discovered prefixes for remote repository maven-central (prefixes-maven-central.txt)
+[INFO] 
+[INFO] --- clean:3.5.0:clean (default-clean) @ business-backend ---
+[INFO] Deleting C:\Users\loyo\Desktop\01_������Ŀ\2026.6��ս��\LearnWeave\business-backend\target
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ business-backend ---
+[INFO] Copying 2 resources from src\main\resources to target\classes
+[INFO] Copying 6 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ business-backend ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 65 source files with javac [debug parameters release 21] to target\classes
+[INFO] /C:/Users/loyo/Desktop/01_������Ŀ/2026.6��ս��/LearnWeave/business-backend/src/main/java/com/example/learnweave/common/ApiExceptionHandler.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /C:/Users/loyo/Desktop/01_������Ŀ/2026.6��ս��/LearnWeave/business-backend/src/main/java/com/example/learnweave/common/ApiExceptionHandler.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ business-backend ---
+[INFO] skip non existing resourceDirectory C:\Users\loyo\Desktop\01_������Ŀ\2026.6��ս��\LearnWeave\business-backend\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ business-backend ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 7 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /C:/Users/loyo/Desktop/01_������Ŀ/2026.6��ս��/LearnWeave/business-backend/src/test/java/com/example/learnweave/content/SourceMysqlTest.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /C:/Users/loyo/Desktop/01_������Ŀ/2026.6��ս��/LearnWeave/business-backend/src/test/java/com/example/learnweave/content/SourceMysqlTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] 
+[INFO] --- surefire:3.5.6:test (default-test) @ business-backend ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.example.learnweave.common.LoggingTest
+21:00:32.165 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/private/{id} status=403 durationMs=80 outcome=completed
+21:00:32.198 [main] ERROR com.example.learnweave.common.ApiExceptionHandler -- request_failed requestId=unknown errorType=org.springframework.dao.DataAccessResourceFailureException
+org.springframework.dao.DataAccessResourceFailureException: database unavailable
+	at com.example.learnweave.common.LoggingTest.databaseErrorPreservesCauseButKeepsResponseGeneric(LoggingTest.java:106)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:701)
+	at org.junit.platform.commons.support.ReflectionSupport.invokeMethod(ReflectionSupport.java:502)
+	at org.junit.jupiter.engine.support.MethodReflectionUtils.invoke(MethodReflectionUtils.java:45)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:61)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:124)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:163)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:148)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:123)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:99)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:66)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:47)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:39)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invokeVoid(InterceptingExecutableInvoker.java:71)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$0(TestMethodTestDescriptor.java:219)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:215)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:157)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:70)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:176)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:36)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:52)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:58)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.executeEngine(EngineExecutionOrchestrator.java:246)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.failOrExecuteEngine(EngineExecutionOrchestrator.java:218)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:179)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:108)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:66)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:157)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:65)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:125)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:114)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58)
+	at org.junit.platform.launcher.core.InterceptingLauncher.lambda$execute$2(InterceptingLauncher.java:57)
+	at org.junit.platform.launcher.core.ClasspathAlignmentCheckingLauncherInterceptor.intercept(ClasspathAlignmentCheckingLauncherInterceptor.java:25)
+	at org.junit.platform.launcher.core.InterceptingLauncher.execute(InterceptingLauncher.java:56)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.apache.maven.surefire.api.util.ReflectionUtils.invokeMethodWithArray(ReflectionUtils.java:125)
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.executeWithCancellationToken(LauncherAdapter.java:68)
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.execute(LauncherAdapter.java:54)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:203)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:168)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:136)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+Caused by: java.sql.SQLException: connection refused
+	... 82 common frames omitted
+21:00:32.283 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=unmapped status=500 durationMs=0 outcome=failed
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\loyo\.m2\repository\net\bytebuddy\byte-buddy-agent\1.17.8\byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+21:00:34.715 [main] INFO com.example.learnweave.common.UseCaseLoggingAspect -- use_case_completed operation=CollectionServiceImpl.listMine(..) durationMs=13
+21:00:34.724 [main] WARN com.example.learnweave.common.UseCaseLoggingAspect -- use_case_failed operation=CollectionServiceImpl.listMine(..) durationMs=1 errorType=BusinessException
+21:00:34.732 [main] ERROR com.example.learnweave.common.ApiExceptionHandler -- request_failed requestId=debug-001 errorType=java.lang.IllegalStateException
+java.lang.IllegalStateException: operation failed
+	at com.example.learnweave.common.LoggingTest.unexpectedErrorPreservesStackCauseAndSuppressedButKeepsResponseGeneric(LoggingTest.java:84)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:701)
+	at org.junit.platform.commons.support.ReflectionSupport.invokeMethod(ReflectionSupport.java:502)
+	at org.junit.jupiter.engine.support.MethodReflectionUtils.invoke(MethodReflectionUtils.java:45)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:61)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:124)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:163)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:148)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:123)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:99)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:66)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:47)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:39)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invokeVoid(InterceptingExecutableInvoker.java:71)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$0(TestMethodTestDescriptor.java:219)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:215)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:157)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:70)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:176)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:36)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:52)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:58)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.executeEngine(EngineExecutionOrchestrator.java:246)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.failOrExecuteEngine(EngineExecutionOrchestrator.java:218)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:179)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:108)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:66)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:157)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:65)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:125)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:114)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58)
+	at org.junit.platform.launcher.core.InterceptingLauncher.lambda$execute$2(InterceptingLauncher.java:57)
+	at org.junit.platform.launcher.core.ClasspathAlignmentCheckingLauncherInterceptor.intercept(ClasspathAlignmentCheckingLauncherInterceptor.java:25)
+	at org.junit.platform.launcher.core.InterceptingLauncher.execute(InterceptingLauncher.java:56)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.apache.maven.surefire.api.util.ReflectionUtils.invokeMethodWithArray(ReflectionUtils.java:125)
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.executeWithCancellationToken(LauncherAdapter.java:68)
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.execute(LauncherAdapter.java:54)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:203)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:168)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:136)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+	Suppressed: java.lang.IllegalStateException: cleanup failed
+		at com.example.learnweave.common.LoggingTest.unexpectedErrorPreservesStackCauseAndSuppressedButKeepsResponseGeneric(LoggingTest.java:86)
+		... 81 common frames omitted
+Caused by: java.lang.IllegalArgumentException: diagnostic cause
+	... 82 common frames omitted
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.013 s -- in com.example.learnweave.common.LoggingTest
+[INFO] Running com.example.learnweave.content.SourceHttpTest
+21:00:35.992 [main] INFO org.hibernate.validator.internal.util.Version -- HV000001: Hibernate Validator 9.0.2.Final
+21:00:37.030 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:00:37.031 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:00:37.036 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 3 ms
+21:00:37.372 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/collections/{collectionId}/sources status=401 durationMs=273 outcome=completed
+21:00:37.420 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:00:37.420 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:00:37.421 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+21:00:37.456 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/collections/{collectionId}/sources status=200 durationMs=40 outcome=completed
+21:00:37.616 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:00:37.616 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:00:37.616 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:00:37.633 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/collections/{collectionId}/sources status=200 durationMs=13 outcome=completed
+21:00:37.675 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:00:37.675 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:00:37.675 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:00:37.750 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/collections/{collectionId}/source-uploads/{uploadId}/complete status=201 durationMs=75 outcome=completed
+21:00:37.765 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}/retry status=202 durationMs=8 outcome=completed
+21:00:37.786 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:00:37.786 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:00:37.786 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:00:37.799 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=unmapped status=415 durationMs=11 outcome=completed
+21:00:37.804 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}/retry status=400 durationMs=2 outcome=completed
+21:00:37.824 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:00:37.824 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:00:37.824 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:00:37.833 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/collections/{collectionId}/sources status=400 durationMs=5 outcome=completed
+21:00:37.833 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/collections/{collectionId}/sources status=400 durationMs=1 outcome=completed
+21:00:37.840 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/collections/{collectionId}/sources status=400 durationMs=1 outcome=completed
+21:00:37.874 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/collections/{collectionId}/sources status=400 durationMs=38 outcome=completed
+21:00:37.904 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:00:37.904 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:00:37.905 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:00:38.024 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/collections/{collectionId}/source-uploads status=400 durationMs=119 outcome=completed
+21:00:38.033 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/collections/{collectionId}/source-uploads status=400 durationMs=6 outcome=completed
+21:00:38.115 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:00:38.116 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:00:38.116 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:00:38.133 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/collections/{collectionId}/source-uploads/{uploadId}/complete status=400 durationMs=5 outcome=completed
+21:00:38.133 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}/retry status=400 durationMs=1 outcome=completed
+21:00:38.157 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:00:38.157 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:00:38.157 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:00:38.164 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/collections/{collectionId}/source-uploads/{uploadId}/complete status=400 durationMs=5 outcome=completed
+21:00:38.166 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}/retry status=400 durationMs=2 outcome=completed
+21:00:38.186 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:00:38.186 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:00:38.186 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:00:38.191 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/collections/{collectionId}/source-uploads/{uploadId}/complete status=400 durationMs=6 outcome=completed
+21:00:38.197 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}/retry status=400 durationMs=2 outcome=completed
+21:00:38.216 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:00:38.217 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:00:38.217 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:00:38.223 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/collections/{collectionId}/source-uploads/{uploadId}/complete status=400 durationMs=4 outcome=completed
+21:00:38.225 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}/retry status=400 durationMs=2 outcome=completed
+21:00:38.241 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:00:38.246 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:00:38.246 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:00:38.253 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/collections/{collectionId}/source-uploads/{uploadId}/complete status=400 durationMs=5 outcome=completed
+21:00:38.257 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}/retry status=400 durationMs=3 outcome=completed
+21:00:38.274 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:00:38.274 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:00:38.274 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:00:38.286 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/collections/{collectionId}/source-uploads/{uploadId}/complete status=400 durationMs=6 outcome=completed
+21:00:38.289 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}/retry status=400 durationMs=2 outcome=completed
+21:00:38.311 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:00:38.311 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:00:38.311 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:00:38.316 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/collections/{collectionId}/source-uploads/{uploadId}/complete status=400 durationMs=5 outcome=completed
+21:00:38.321 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}/retry status=400 durationMs=2 outcome=completed
+21:00:38.347 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:00:38.348 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:00:38.348 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:00:38.353 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/collections/{collectionId}/source-uploads/{uploadId}/complete status=400 durationMs=5 outcome=completed
+21:00:38.358 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}/retry status=400 durationMs=2 outcome=completed
+21:00:38.374 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:00:38.374 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:00:38.374 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:00:38.382 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/collections/{collectionId}/source-uploads/{uploadId}/complete status=400 durationMs=4 outcome=completed
+21:00:38.386 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}/retry status=400 durationMs=2 outcome=completed
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.614 s -- in com.example.learnweave.content.SourceHttpTest
+[INFO] Running com.example.learnweave.content.SourceListCursorTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.106 s -- in com.example.learnweave.content.SourceListCursorTest
+[INFO] Running com.example.learnweave.content.SourceMysqlTest
+21:00:40.017 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:3306/lw_source_test_e9c8f0d4c5224e9483ea8e4117c67d93?connectionTimeZone=UTC (MySQL 8.0)
+21:00:40.130 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `lw_source_test_e9c8f0d4c5224e9483ea8e4117c67d93`.`flyway_schema_history` does not exist yet
+21:00:40.146 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 5 migrations (execution time 00:00.088s)
+21:00:40.173 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `lw_source_test_e9c8f0d4c5224e9483ea8e4117c67d93`.`flyway_schema_history` ...
+21:00:40.323 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `lw_source_test_e9c8f0d4c5224e9483ea8e4117c67d93`: << Empty Schema >>
+21:00:40.347 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_e9c8f0d4c5224e9483ea8e4117c67d93` to version "1 - create identity tables"
+21:00:40.537 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_e9c8f0d4c5224e9483ea8e4117c67d93` to version "2 - create learning collection"
+21:00:40.625 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_e9c8f0d4c5224e9483ea8e4117c67d93` to version "3 - create text import"
+21:00:40.849 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_e9c8f0d4c5224e9483ea8e4117c67d93` to version "4 - create source processing"
+21:00:41.606 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_e9c8f0d4c5224e9483ea8e4117c67d93` to version "5 - add source list metadata"
+21:00:41.953 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 5 migrations to schema `lw_source_test_e9c8f0d4c5224e9483ea8e4117c67d93`, now at version v5 (execution time 00:01.448s)
+21:00:43.568 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:3306/lw_source_test_1d1dd79c1ad64d50bdca9050614b39ec?connectionTimeZone=UTC (MySQL 8.0)
+21:00:43.589 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `lw_source_test_1d1dd79c1ad64d50bdca9050614b39ec`.`flyway_schema_history` does not exist yet
+21:00:43.590 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 5 migrations (execution time 00:00.011s)
+21:00:43.602 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `lw_source_test_1d1dd79c1ad64d50bdca9050614b39ec`.`flyway_schema_history` ...
+21:00:43.685 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `lw_source_test_1d1dd79c1ad64d50bdca9050614b39ec`: << Empty Schema >>
+21:00:43.694 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_1d1dd79c1ad64d50bdca9050614b39ec` to version "1 - create identity tables"
+21:00:43.864 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_1d1dd79c1ad64d50bdca9050614b39ec` to version "2 - create learning collection"
+21:00:43.956 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_1d1dd79c1ad64d50bdca9050614b39ec` to version "3 - create text import"
+21:00:44.191 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_1d1dd79c1ad64d50bdca9050614b39ec` to version "4 - create source processing"
+21:00:44.975 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_1d1dd79c1ad64d50bdca9050614b39ec` to version "5 - add source list metadata"
+21:00:45.326 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 5 migrations to schema `lw_source_test_1d1dd79c1ad64d50bdca9050614b39ec`, now at version v5 (execution time 00:01.500s)
+21:00:46.392 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:3306/lw_source_test_92ac079ef4e24213bcb89bd88bf04430?connectionTimeZone=UTC (MySQL 8.0)
+21:00:46.416 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `lw_source_test_92ac079ef4e24213bcb89bd88bf04430`.`flyway_schema_history` does not exist yet
+21:00:46.423 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 5 migrations (execution time 00:00.016s)
+21:00:46.433 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `lw_source_test_92ac079ef4e24213bcb89bd88bf04430`.`flyway_schema_history` ...
+21:00:46.525 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `lw_source_test_92ac079ef4e24213bcb89bd88bf04430`: << Empty Schema >>
+21:00:46.533 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_92ac079ef4e24213bcb89bd88bf04430` to version "1 - create identity tables"
+21:00:46.687 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_92ac079ef4e24213bcb89bd88bf04430` to version "2 - create learning collection"
+21:00:46.802 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_92ac079ef4e24213bcb89bd88bf04430` to version "3 - create text import"
+21:00:47.025 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_92ac079ef4e24213bcb89bd88bf04430` to version "4 - create source processing"
+21:00:47.795 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_92ac079ef4e24213bcb89bd88bf04430` to version "5 - add source list metadata"
+21:00:48.130 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 5 migrations to schema `lw_source_test_92ac079ef4e24213bcb89bd88bf04430`, now at version v5 (execution time 00:01.463s)
+21:00:49.933 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:3306/lw_source_test_186b37d9748643d195a2a0de61bfd98a?connectionTimeZone=UTC (MySQL 8.0)
+21:00:49.957 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `lw_source_test_186b37d9748643d195a2a0de61bfd98a`.`flyway_schema_history` does not exist yet
+21:00:49.957 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 5 migrations (execution time 00:00.016s)
+21:00:49.974 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `lw_source_test_186b37d9748643d195a2a0de61bfd98a`.`flyway_schema_history` ...
+21:00:50.071 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `lw_source_test_186b37d9748643d195a2a0de61bfd98a`: << Empty Schema >>
+21:00:50.074 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_186b37d9748643d195a2a0de61bfd98a` to version "1 - create identity tables"
+21:00:50.224 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_186b37d9748643d195a2a0de61bfd98a` to version "2 - create learning collection"
+21:00:50.322 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_186b37d9748643d195a2a0de61bfd98a` to version "3 - create text import"
+21:00:50.524 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_186b37d9748643d195a2a0de61bfd98a` to version "4 - create source processing"
+21:00:51.362 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_186b37d9748643d195a2a0de61bfd98a` to version "5 - add source list metadata"
+21:00:51.815 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 5 migrations to schema `lw_source_test_186b37d9748643d195a2a0de61bfd98a`, now at version v5 (execution time 00:01.614s)
+21:00:52.708 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:3306/lw_source_test_141dea432bc949a99888735ee7f6c647?connectionTimeZone=UTC (MySQL 8.0)
+21:00:52.739 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `lw_source_test_141dea432bc949a99888735ee7f6c647`.`flyway_schema_history` does not exist yet
+21:00:52.739 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 5 migrations (execution time 00:00.016s)
+21:00:52.754 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `lw_source_test_141dea432bc949a99888735ee7f6c647`.`flyway_schema_history` ...
+21:00:52.855 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `lw_source_test_141dea432bc949a99888735ee7f6c647`: << Empty Schema >>
+21:00:52.861 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_141dea432bc949a99888735ee7f6c647` to version "1 - create identity tables"
+21:00:53.066 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_141dea432bc949a99888735ee7f6c647` to version "2 - create learning collection"
+21:00:53.165 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_141dea432bc949a99888735ee7f6c647` to version "3 - create text import"
+21:00:53.380 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_141dea432bc949a99888735ee7f6c647` to version "4 - create source processing"
+21:00:54.230 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_141dea432bc949a99888735ee7f6c647` to version "5 - add source list metadata"
+21:00:54.604 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 5 migrations to schema `lw_source_test_141dea432bc949a99888735ee7f6c647`, now at version v5 (execution time 00:01.615s)
+21:00:55.782 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:3306/lw_source_test_4ddcfcbd49e54df9819abf86650c4a51?connectionTimeZone=UTC (MySQL 8.0)
+21:00:55.809 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `lw_source_test_4ddcfcbd49e54df9819abf86650c4a51`.`flyway_schema_history` does not exist yet
+21:00:55.810 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 5 migrations (execution time 00:00.016s)
+21:00:55.826 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `lw_source_test_4ddcfcbd49e54df9819abf86650c4a51`.`flyway_schema_history` ...
+21:00:55.943 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `lw_source_test_4ddcfcbd49e54df9819abf86650c4a51`: << Empty Schema >>
+21:00:55.949 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_4ddcfcbd49e54df9819abf86650c4a51` to version "1 - create identity tables"
+21:00:56.150 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_4ddcfcbd49e54df9819abf86650c4a51` to version "2 - create learning collection"
+21:00:56.258 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_4ddcfcbd49e54df9819abf86650c4a51` to version "3 - create text import"
+21:00:56.508 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_4ddcfcbd49e54df9819abf86650c4a51` to version "4 - create source processing"
+21:00:57.514 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_4ddcfcbd49e54df9819abf86650c4a51` to version "5 - add source list metadata"
+21:00:57.881 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 5 migrations to schema `lw_source_test_4ddcfcbd49e54df9819abf86650c4a51`, now at version v5 (execution time 00:01.815s)
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 20.00 s -- in com.example.learnweave.content.SourceMysqlTest
+[INFO] Running com.example.learnweave.identity.security.AuthHttpTest
+21:01:00.579 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:00.579 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:00.580 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:00.633 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=unmapped status=401 durationMs=24 outcome=completed
+21:01:00.640 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=unmapped status=401 durationMs=2 outcome=completed
+21:01:00.669 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:00.669 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:00.670 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+21:01:01.175 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=200 durationMs=500 outcome=completed
+21:01:01.182 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/refresh status=401 durationMs=6 outcome=completed
+21:01:01.186 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/logout status=403 durationMs=2 outcome=completed
+21:01:01.207 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.207 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.207 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.225 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/auth/csrf status=200 durationMs=14 outcome=completed
+21:01:01.245 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=200 durationMs=19 outcome=completed
+21:01:01.272 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/auth/csrf status=200 durationMs=23 outcome=completed
+21:01:01.277 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/auth/csrf status=200 durationMs=4 outcome=completed
+21:01:01.289 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/collections status=200 durationMs=13 outcome=completed
+21:01:01.309 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/collections status=201 durationMs=15 outcome=completed
+21:01:01.314 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.314 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.314 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.347 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=200 durationMs=16 outcome=completed
+21:01:01.347 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/logout status=200 durationMs=3 outcome=completed
+21:01:01.390 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=unmapped status=401 durationMs=2 outcome=completed
+21:01:01.392 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/refresh status=401 durationMs=2 outcome=completed
+21:01:01.394 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/logout status=200 durationMs=1 outcome=completed
+21:01:01.412 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.412 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.412 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.431 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=200 durationMs=15 outcome=completed
+21:01:01.435 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/refresh status=200 durationMs=3 outcome=completed
+21:01:01.437 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/refresh status=401 durationMs=2 outcome=completed
+21:01:01.444 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/auth/me status=200 durationMs=5 outcome=completed
+21:01:01.467 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.467 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.467 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.496 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=401 durationMs=14 outcome=completed
+21:01:01.522 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.522 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.522 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.538 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=401 durationMs=10 outcome=completed
+21:01:01.559 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.559 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.559 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.574 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=401 durationMs=12 outcome=completed
+21:01:01.588 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.588 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.588 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.602 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=200 durationMs=9 outcome=completed
+21:01:01.604 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=unmapped status=401 durationMs=1 outcome=completed
+21:01:01.606 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=unmapped status=401 durationMs=1 outcome=completed
+21:01:01.619 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.619 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.619 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.632 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/register status=201 durationMs=9 outcome=completed
+21:01:01.636 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/register status=400 durationMs=1 outcome=completed
+21:01:01.651 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.651 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.651 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.668 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=200 durationMs=11 outcome=completed
+21:01:01.673 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=unmapped status=403 durationMs=4 outcome=completed
+21:01:01.680 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.680 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.680 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.699 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=200 durationMs=10 outcome=completed
+21:01:01.703 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/logout status=503 durationMs=2 outcome=completed
+21:01:01.717 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.718 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.718 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.722 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=429 durationMs=6 outcome=completed
+21:01:01.742 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.742 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.742 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.747 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=200 durationMs=11 outcome=completed
+21:01:01.764 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/collections status=201 durationMs=6 outcome=completed
+21:01:01.778 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.778 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.778 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.791 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=200 durationMs=10 outcome=completed
+21:01:01.795 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/auth/me status=200 durationMs=3 outcome=completed
+21:01:01.809 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.809 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.809 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.815 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=200 durationMs=10 outcome=completed
+21:01:01.828 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=200 durationMs=5 outcome=completed
+21:01:01.834 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/auth/csrf status=200 durationMs=4 outcome=completed
+21:01:01.838 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/refresh status=200 durationMs=4 outcome=completed
+21:01:01.844 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/auth/me status=200 durationMs=3 outcome=completed
+21:01:01.854 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.854 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.854 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.869 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=200 durationMs=9 outcome=completed
+21:01:01.873 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/auth/me status=200 durationMs=3 outcome=completed
+21:01:01.880 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.880 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.880 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.898 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=200 durationMs=9 outcome=completed
+21:01:01.905 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=unmapped status=403 durationMs=4 outcome=completed
+21:01:01.909 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=/api/v1/auth/csrf status=200 durationMs=4 outcome=completed
+21:01:01.938 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/collections status=422 durationMs=30 outcome=completed
+21:01:01.954 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.954 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.954 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.966 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=400 durationMs=4 outcome=completed
+21:01:01.978 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:01.978 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:01.978 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:01.981 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=unmapped status=403 durationMs=0 outcome=completed
+21:01:01.983 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=unmapped status=403 durationMs=0 outcome=completed
+21:01:02.001 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+21:01:02.001 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+21:01:02.001 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+21:01:02.018 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=POST route=/api/v1/auth/login status=200 durationMs=12 outcome=completed
+21:01:02.022 [main] ERROR com.example.learnweave.identity.security.SecurityConfig -- authentication_dependency_failed requestId=e9e79a99-909f-49b1-b451-1df2f0ced373
+org.springframework.dao.DataAccessResourceFailureException: test outage
+	at com.baomidou.mybatisplus.core.mapper.BaseMapper.selectOne(BaseMapper.java:335)
+	at com.example.learnweave.identity.security.SessionManager.checkUser(SessionManager.java:339)
+	at com.example.learnweave.identity.security.SessionManager.current(SessionManager.java:147)
+	at com.example.learnweave.identity.security.SecurityConfig$CookieAuthenticationFilter.doFilterInternal(SecurityConfig.java:233)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:387)
+	at org.springframework.security.web.csrf.CsrfFilter.doFilterInternal(CsrfFilter.java:118)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:387)
+	at com.example.learnweave.identity.security.SecurityConfig$OriginFilter.doFilterInternal(SecurityConfig.java:182)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:387)
+	at org.springframework.security.web.header.HeaderWriterFilter.doHeadersAfter(HeaderWriterFilter.java:91)
+	at org.springframework.security.web.header.HeaderWriterFilter.doFilterInternal(HeaderWriterFilter.java:76)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:387)
+	at org.springframework.security.web.context.SecurityContextHolderFilter.doFilter(SecurityContextHolderFilter.java:82)
+	at org.springframework.security.web.context.SecurityContextHolderFilter.doFilter(SecurityContextHolderFilter.java:69)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:387)
+	at org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter.doFilterInternal(WebAsyncManagerIntegrationFilter.java:62)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:387)
+	at org.springframework.security.web.session.DisableEncodeUrlFilter.doFilterInternal(DisableEncodeUrlFilter.java:42)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:387)
+	at org.springframework.security.web.FilterChainProxy.doFilterInternal(FilterChainProxy.java:237)
+	at org.springframework.security.web.FilterChainProxy.doFilter(FilterChainProxy.java:195)
+	at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:113)
+	at org.springframework.web.filter.ServletRequestPathFilter.doFilter(ServletRequestPathFilter.java:52)
+	at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:113)
+	at org.springframework.web.filter.CompositeFilter.doFilter(CompositeFilter.java:74)
+	at org.springframework.security.config.annotation.web.configuration.WebSecurityConfiguration$CompositeFilterChainProxy.doFilter(WebSecurityConfiguration.java:317)
+	at org.springframework.mock.web.MockFilterChain.doFilter(MockFilterChain.java:127)
+	at com.example.learnweave.common.RequestIdFilter.doFilterInternal(RequestIdFilter.java:39)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.springframework.mock.web.MockFilterChain.doFilter(MockFilterChain.java:127)
+	at org.springframework.test.web.servlet.MockMvc.perform(MockMvc.java:199)
+	at com.example.learnweave.identity.security.AuthHttpTest.me(AuthHttpTest.java:181)
+	at com.example.learnweave.identity.security.AuthHttpTest.databaseFailureReturnsServiceUnavailable(AuthHttpTest.java:333)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:701)
+	at org.junit.platform.commons.support.ReflectionSupport.invokeMethod(ReflectionSupport.java:502)
+	at org.junit.jupiter.engine.support.MethodReflectionUtils.invoke(MethodReflectionUtils.java:45)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:61)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:124)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:163)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:148)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:123)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:99)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:66)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:47)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:39)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invokeVoid(InterceptingExecutableInvoker.java:71)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$0(TestMethodTestDescriptor.java:219)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:215)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:157)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:70)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:176)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:36)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:52)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:58)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.executeEngine(EngineExecutionOrchestrator.java:246)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.failOrExecuteEngine(EngineExecutionOrchestrator.java:218)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:179)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:108)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:66)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:157)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:65)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:125)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:114)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58)
+	at org.junit.platform.launcher.core.InterceptingLauncher.lambda$execute$2(InterceptingLauncher.java:57)
+	at org.junit.platform.launcher.core.ClasspathAlignmentCheckingLauncherInterceptor.intercept(ClasspathAlignmentCheckingLauncherInterceptor.java:25)
+	at org.junit.platform.launcher.core.InterceptingLauncher.execute(InterceptingLauncher.java:56)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.apache.maven.surefire.api.util.ReflectionUtils.invokeMethodWithArray(ReflectionUtils.java:125)
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.executeWithCancellationToken(LauncherAdapter.java:68)
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.execute(LauncherAdapter.java:54)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:203)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:168)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:136)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+21:01:02.022 [main] INFO com.example.learnweave.common.RequestIdFilter -- http_request method=GET route=unmapped status=503 durationMs=3 outcome=completed
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.503 s -- in com.example.learnweave.identity.security.AuthHttpTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 50, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  57.099 s
+[INFO] Finished at: 2026-11-26T21:01:02+08:00
+[INFO] ------------------------------------------------------------------------

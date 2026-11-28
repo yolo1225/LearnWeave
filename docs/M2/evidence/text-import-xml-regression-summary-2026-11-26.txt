@@ -1,0 +1,10 @@
+XML mapper regression verification
+Date: 2026-11-26 Asia/Shanghai
+Command: mvnw.cmd -o clean -Dtest=SourceMysqlTest,SourceHttpTest,SourceListCursorTest,AuthHttpTest,LoggingTest test
+Environment: Windows, JDK 21.0.9, MySQL 8.0.42; real XML/MyBatis/transactions; OSS substitute.
+Result: PASS; tests=50, failures=0, errors=0, skipped=0
+com.example.learnweave.content.SourceMysqlTest: tests=6, failures=0, errors=0, skipped=0
+com.example.learnweave.content.SourceHttpTest: tests=16, failures=0, errors=0, skipped=0
+com.example.learnweave.content.SourceListCursorTest: tests=2, failures=0, errors=0, skipped=0
+com.example.learnweave.identity.security.AuthHttpTest: tests=21, failures=0, errors=0, skipped=0
+com.example.learnweave.common.LoggingTest: tests=5, failures=0, errors=0, skipped=0

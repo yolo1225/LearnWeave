@@ -1,0 +1,6 @@
+Command: mvnw.cmd -o -Dtest=SourceHttpTest test
+Scope: HTTP binding, summary fields and privacy; no real browser or OSS.
+-------------------------------------------------------------------------------
+Test set: com.example.learnweave.content.SourceHttpTest
+-------------------------------------------------------------------------------
+Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.595 s -- in com.example.learnweave.content.SourceHttpTest

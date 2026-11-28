@@ -1,0 +1,43 @@
+package com.example.learnweave.content.service;
+
+import com.example.learnweave.content.storage.SourceFileStorage.UploadGrant;
+import java.time.Instant;
+import java.util.List;
+
+public interface SourceImportService {
+    // HTTP 层根据 replayed 选择 200 或 201，公开响应仅包含授权及其期限。
+    record Prepared(String uploadId, Instant expiresAt, Instant confirmBy, UploadGrant upload) {}
+    record Preparation(Prepared data, boolean replayed) {}
+    Preparation prepare(String owner, String collection, String key, String fileName, long bytes);
+    // 回执随发布事务保存，可重放同一 HTTP 状态与数据。
+    record Processing(String jobId, String statusUrl) {}
+    record Published(String sourceId, String sourceVersionId, boolean reused, Processing processing) {}
+    record Completion(int status, Published data) {}
+    Completion complete(String owner, String collection, String upload);
+
+    record UploadStatus(String state, Instant expiresAt, Instant confirmBy, Published result,
+                        boolean slotReleased, String cleanupState, Instant updatedAt) {}
+    record JobStatus(String jobId, String state, int attempt, String failureCode,
+                     boolean retryable, String resultId, Instant updatedAt) {}
+    record Text(String sourceId, String sourceVersionId, String parsingRevisionId, String text) {}
+    record Retry(String jobId, String retryOfJobId) {}
+
+    // 原件可用性未在列表逐项 HEAD；null 表示未知，不能把解析可读性当作原件仍在。
+    record SourceSummary(String sourceId, String title, String kind, String mediaType, String format,
+                         long byteSize, Instant createdAt, Boolean originalAvailable,
+                         Instant storageCheckedAt, boolean readable, boolean searchable,
+                         boolean planningEligible, boolean isCurrentVersion) {}
+    record SourceItem(String kind, String linkId, SourceSummary source, Instant linkedAt,
+                      String selectedVersionId, long linkVersion) {}
+    record SourcePage(List<SourceItem> items, String nextCursor) {
+        public SourcePage { items = List.copyOf(items); }
+    }
+    SourcePage listSources(String owner, String collection, int limit, String cursor);
+
+    UploadStatus uploadStatus(String owner, String collection, String upload);
+    UploadStatus cancelUpload(String owner, String collection, String upload);
+    JobStatus jobStatus(String owner, String source, String version, String job);
+    Text text(String owner, String source, String version);
+    Retry retry(String owner, String source, String version, String job);
+
+}

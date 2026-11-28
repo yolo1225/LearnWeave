@@ -49,9 +49,9 @@ Future features may evolve Agent boundaries, graph topology, resource types and 
 - Section 10 of product requirements owns first-trial limits, quality checks, budgets and retention defaults. These are proposed design values, not measured results or authorization to purchase services. SQL assessment must use an isolated evaluator and test database, never the platform business database.
 
 ## Local work
+- Run local services directly as described in `docs/deployment.md`. Production deployment is a separate delivery task.
 
-- Docker Compose remains the local runtime; see `docs/deployment.md`. Production deployment is a separate delivery task.
 - Avoid two frontend servers on port 5173. Current local URLs: frontend `http://localhost:5173/`, backend `http://localhost:8000/`.
 - Prefer Node first on PATH. If the NVM shim fails, prepend `D:\develop\nvm\v22.22.0` for that command.
-- Run appropriate checks. Documentation changes need path/link checks and the existing documentation test, without unrelated application rewrites.
+- Run appropriate checks. Verify paths and links when changing documentation. Keep application changes scoped to the task.
 - Preserve unrelated edits and generated materials. Archive historical evidence with status; do not rewrite measured results.

@@ -1,0 +1,68 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: learnweave-business
+  profiles:
+    active: local
+  jackson:
+    deserialization:
+      # Keep the Java HTTP contract explicit: reject misspelled or legacy snake_case JSON fields.
+      fail-on-unknown-properties: true
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/learnweave_dev?connectionTimeZone=Asia/Shanghai
+    username: root
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    # 不再静默跳过文件名错误的迁移。
+    validate-migration-naming: true
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      connect-timeout: 2s
+      timeout: 2s
+
+mybatis-plus:
+  # 复杂关联/动态 SQL 放 XML，简单单表操作保留 Mapper 注解。
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+learnweave:
+  auth:
+    #	JWT 签名密钥，从环境变量读取，签发和验证 JWT，防止凭据被伪造
+    jwt-secret-base64: ${JWT_SECRET_BASE64}
+    #	JWT 的签发方标识	验证 token 是否由预期的业务服务签发
+    issuer: learnweave-business
+    #JWT 的预期使用方标识	防止混用给其他系统签发的 token；它不是网址
+    audience: learnweave-web
+    #access token 有效期为 15 分钟，重新refresh，为了限制凭据泄漏的影响
+    access-minutes: 15
+    #登录会话最长有效期为 7 天
+    session-days: 7
+    cookie-secure: ${COOKIE_SECURE:false}
+    allowed-origins: http://localhost:5173,http://127.0.0.1:5173
+  source:
+    bucket: ${OSS_BUCKET}
+    region: ${OSS_REGION}
+    endpoint: ${OSS_ENDPOINT}
+
+logging:
+  level:
+    root: INFO
+    com.example.learnweave: INFO
+  pattern:
+    level: "%5p [requestId=%X{requestId:-none}]"

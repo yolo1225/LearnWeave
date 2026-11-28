@@ -1,9 +1,9 @@
 # 系统设计与迁移方向
 
-> 文档版本：0.5；状态：草案（架构方向与技术栈已明确，按学习流程细化，尚未实施）；更新：2026-11-16。
-> 维护角色：技术维护者；适用范围：目标架构、关键业务设计与迁移边界。
+> 文档版本：1.11；状态：设计基线（M2模块详细设计已补齐，新增能力待实现与验证）；更新：2026-11-28。
 
-现状是 Vue + FastAPI/Python + LangGraph；Java + Python 是目标架构。本轮细化资源切片的正文结构、接口字段、表约束、执行时序、验收数据设计与迁移步骤；尚未生成和实施 OpenAPI、数据库迁移脚本或业务测试。范围与剩余缺口见 [资源开发细化清单](#resource-design-readiness)，PDF/OCR 仍见 [文档处理设计](#document-processing)；文档检查不构成业务验收。
+> 维护角色：技术维护者；适用范围：目标架构、关键业务设计与迁移边界。
+当前运行架构为Vue + FastAPI/Python + LangGraph，Java + Python为迁移目标，Java已有身份及集合开发入口。本轮完成[M2模块详细设计](#m2-detail-design)，M2新增能力的OpenAPI/Schema、数据库迁移和业务测试随编码交付。新Java REST及内部JSON统一camelCase，MySQL列、SQL、Redis key使用snake_case；旧Python协议按兼容迁移保留。资源链路见[资源开发细化](#resource-design-readiness)，PDF/OCR实现与质量验证见[文档处理边界](#document-processing)。
 
 ## 当前运行架构
 
@@ -14,13 +14,13 @@
 | 业务服务 | Python services | `backend/app/services/` 处理诊断、路径、资源、学情和内容管理 |
 | AI 执行 | LangGraph、worker | `backend/app/agents/` 与 `backend/app/workers/generation_worker.py` 执行生成等工作流 |
 | 持久化与检索 | MySQL 8、Redis、ChromaDB | 保存业务数据、会话与任务状态，提供向量检索；具体用法以代码为准 |
-| 本地部署 | Docker Compose、REST、SSE | 启动与服务地址见 [部署说明](deployment.md) |
+| 本地部署 | 本地进程、REST、SSE | 启动与服务地址见 [部署说明](deployment.md) |
 
 当前业务和 AI 能力仍在同一 Python 后端代码库中；下文 Java/Python 分工是目标设计，尚未完成迁移。
 
 ## 目标架构与取舍
 
-以 Java 21 + Spring Boot 业务应用、Python + FastAPI + LangGraph AI 服务为本次整体重构的目标方向，保留有价值的 Vue/TypeScript 实现。该目标尚未落地。业务采用模块化单体，AI 服务独立部署，业务模块通过应用内接口协作。
+以 Java 21 + Spring Boot 业务应用、Python + FastAPI + LangGraph AI 服务为本次整体重构的目标方向。现有 Vue/TypeScript 可作参考；复用或重写由后续前端切片按需求和新 API 契约决定，不构成后端设计前提。该目标尚未落地。业务采用模块化单体，AI 服务独立部署，业务模块通过应用内接口协作。
 
 Java 承接账号、学习内容、学习记录、练习、报告和管理事务。Python 承担模型调用、知识处理、检索、AI 评分建议及 AI 工作流。双语言有利于分工，也增加部署、协议和排障成本；短期验证教学价值时可以先在现有 Python 中划清同样边界。
 
@@ -32,11 +32,11 @@ Java 承接账号、学习内容、学习记录、练习、报告和管理事务
 
 ## 技术栈目标与实施状态
 
-本表是重构选型的单一维护入口，不代表 Java 服务或生产环境已经部署。当前运行架构见上文，现有启动与依赖以 [部署说明](deployment.md)、构建文件和 Compose 为准。
+本表是重构选型的单一维护入口，不代表 Java 服务或生产环境已经部署。新 Java REST 与 Java/Python 内部 HTTP JSON 属性统一 camelCase；数据库列、SQL、Redis key 使用 snake_case；迁移期旧 Python API 保持既有协议。当前运行架构见上文，现有启动与依赖以 [部署说明](deployment.md)和构建文件为准。
 
 | 层次 | 目标选型 | 用途与实施边界 |
 | --- | --- | --- |
-| 前端 | Vue 3、TypeScript、Vite、Pinia、Axios | 复用现有能力；现有图表组件按页面需要使用，不重做前端框架 |
+| 前端 | Web 客户端；具体技术由前端切片确认 | 消费新 Java API camelCase JSON；旧 Vue/Pinia/Axios 仅可选参考，不要求文件级复用 |
 | Java 业务应用 | Java 21、Spring Boot、Spring Security、Bean Validation、Spring 事务 | 模块化单体，承接身份/内容/学习过程/测评和业务事务；尚未实施迁移 |
 | Java 数据访问与构建 | MyBatis、Flyway、Maven Wrapper | MyBatis 负责数据访问，Flyway 管理 Java 所有表的迁移；首次建立 Java 工程时固定依赖与构建版本 |
 | Python AI 服务 | Python 3.12、FastAPI、Pydantic、LangGraph | 接收内部任务，执行检索、生成、检查和补救；原 Python 栈继续运行，新服务边界与工作流待实现 |
@@ -46,19 +46,22 @@ Java 承接账号、学习内容、学习记录、练习、报告和管理事务
 | 会话与向量检索 | Redis、ChromaDB | 先沿用现有刷新会话与向量检索能力；Redis 不默认承担通用任务队列，是否扩展缓存按实测决定 |
 | 服务通信与进度 | 内部 HTTP/JSON API、前端 SSE | Java 使用 Spring HTTP 客户端，Python 用 FastAPI 提供接口；长任务受理后查询进度，不保持同步请求等待全部生成 |
 | 模型访问 | OpenAI-compatible API、Python 模型适配器 | 可按供应商兼容性使用 OpenAI Python SDK；模型配置、重试、用量与错误封装在适配器，不散落于业务代码 |
-| 部署入口 | Docker Compose、Nginx | Compose 沿用本地运行方式；Nginx 作为目标同源静态资源/REST/SSE 入口，HTTPS 与生产配置待实施验证 |
+| 部署入口 | 本地进程、Nginx | Nginx 作为目标同源静态资源/REST/SSE 入口，HTTPS 与生产配置待实施验证 |
 
 **SDK 边界：** Java/Python 协作不要求自制 SDK；初期直接调用内部 HTTP 接口。接口稳定后可从 OpenAPI 生成 Java 客户端以减少协议偏差。Python 直接使用 LangGraph 库，自建服务不要求 LangGraph Platform SDK，也不依赖托管平台才能运行。模型供应商 SDK 与内部服务通信是不同层次。
 
 **首次实现时仍需锁定：** Spring Boot、MyBatis/Spring 集成、Flyway 的 MySQL 支持组件、Maven Wrapper 和容器镜像版本；Python/模型 SDK/SQLAlchemy/LangGraph 依赖的兼容组合；新工作流的检查点适配器与持久化位置。检查点必须可跨进程恢复并隔离旧 V10 数据，不能只用内存保存后声称任务可恢复。这些是实现前的版本/适配验证，不重新开启核心框架选型。
 
-**向量存储决定（2026-11-16）：** 用户确认当前继续使用 ChromaDB，不开展向 Qdrant、Milvus 或 pgvector 的迁移。理由是复用现有索引、检索和部署能力，优先验证学习流程；这不是经过完整性能对比得出的最优结论。Python 负责向量检索，MySQL 保存资料归属、正式来源版本与业务记录；服务端实施授权和版本过滤，不能以向量库元数据标签代替权限控制。后续结合实际召回质量、过滤正确性、删除同步、容量、时延及恢复结果决定是否需要替换。
+**向量存储决定（2026-11-16）：** 用户确认当前继续使用 ChromaDB，不开展向 Qdrant、Milvus 或 pgvector 的迁移。理由是复用现有索引、检索和部署能力，优先验证学习流程；这不是经过完整性能对比得出的最优结论。Python 负责向量检索，MySQL 保存资料归属、不可变原件快照与业务记录；服务端实施授权和快照过滤，不能以向量库元数据标签代替权限控制。后续结合实际召回质量、过滤正确性、删除同步、容量、时延及恢复结果决定是否需要替换。
 
 认证迁移保持单一会话与权限来源，Spring Security 的引入不自动授权新增一套登录系统。Redis、ChromaDB 的替换须根据实际兼容、容量或检索问题评估，当前不因 Java 迁移一并更换。技术栈合理性以学习流程、协议/并发测试、恢复及部署结果验证，不以组件数量判断。
 
 <a id="architecture-boundaries"></a>
 
 ## 目标部署边界
+
+![LearnWeave 目标架构（尚未实施）](diagrams/target-architecture.svg)
+[查看 HTML 图源](diagrams/target-architecture.html)。本图概括目标职责与依赖，不代表部署或迁移验收完成；M4 评测入口属于 Java 应用内部。
 
 ```text
 浏览器 / Vue
@@ -72,6 +75,576 @@ Java 承接账号、学习内容、学习记录、练习、报告和管理事务
 **当前采用的架构方向：** Java 是模块化单体，M1–M7 是逻辑职责分类，不是七个独立微服务；Python AI API 与 worker 可独立运行，worker 执行长任务，API 负责受理/查询/取消。Java 与 Python 经内部 HTTP 协作，LangGraph 组织 AI 执行流程，业务事务留在 Java。MySQL 的业务与执行表各有唯一写入方，Redis 沿用会话能力，ChromaDB 提供可重建检索索引；SQL 教学评测单独隔离。
 
 **架构完成边界：** 上述是整体架构方向，资源切片已有更具体的数据与调用设计；它不代表所有模块的详细设计或部署验证完成。首个流程实施时继续落实统一身份/来源授权、检查点持久化、预算控制、HTTPS/SSE 代理配置和数据恢复，按对应业务切片验证，不以先设计全平台全部细节作为开工条件。
+<a id="identity-access"></a>
+## M1 账号与访问详细设计（目标，尚未实现）
+
+对应 [R1 与 AC-R1-01～08](requirements.md#requirement-r1)、R16 的授权边界、R18 的注销入口，以及 Q2 的身份隔离要求。本节是拟议设计，不是已发布 API；仅更新文档，不改运行代码、旧会话或 V10 契约。会话参数在本节维护，数据清理与审计保留时间统一引用需求第 10.8 节。
+### M1.1 现状、范围与结构
+
+静态核对入口：`backend/app/api/v1/auth.py`、`admin_users.py`、`core/security.py`、`services/session_service.py`、`models/user.py`、`main.py`。现有登录使用 bcrypt、HS256 access JWT、Redis refresh 会话及 Cookie；JWT 默认 15 分钟、刷新会话默认 7 天。旧角色为单值 `learner/admin`。部分权限函数允许管理员直接访问他人记录，refresh 采用先读再删，注册使用可用领域作为初始设置，refresh 当前被排除在 CSRF 检查之外；这些是待改进现状，不作为目标规则。
+工作区已有 `business-backend/` Java 工程骨架及 `identity` 包，但不构成认证实现或依赖兼容验收。目标在该包内分为 HTTP 入口、账号/会话应用服务、授权策略、MyBatis 持久化与 Redis 会话适配器；Spring Security 只建立可信 Principal 和执行入口校验，对象权限继续由各业务模块执行。普通账号操作不进入 LangGraph。
+本次细化注册、登录/刷新/退出、本人身份与改密、管理员账号管理、跨后端身份和注销交接。账号仅有两个互斥角色：普通用户 `user` 和管理员 `admin`；每个账号只有一个 role，公开注册固定为 user。管理员兼具普通用户的学习能力，并负责内容与平台管理；learnerId 是学习主体关联，不是角色。初始管理员由离线初始化命令建立，无内置密码；后续角色变更走受控管理操作。首版不开放私人正文调试授权 API，需要该能力时另行设计明确同意、范围和审计。
+### M1.2 身份、权限与状态
+
+`userId` 是稳定账号公共 ID，`learnerId` 是稳定学习主体 ID，两者不能互换。自助注册在一个事务中创建用户、学习者及关联，不依赖任何教学领域；已有管理账号允许没有 learner 关联，不能因此伪造学习者。客户端传入的角色、账号状态和 learner ID 不能成为授权依据。
+| 身份/操作 | 允许范围 | 服务端判断 |
+| --- | --- | --- |
+| 未登录 | 注册、登录、初始化 CSRF、最小健康检查 | 来源检查、校验与限流；其他入口拒绝 |
+| 普通用户 | 自己的账号和学习对象、被授权且可用的示例 | 当前会话 + 本人关联 + 对象归属/内容授权 |
+| 管理员 | 自己的学习空间、示例/模板/共享内容维护、账号与平台运行管理 | 管理操作白名单及对象授权；不自动取得他人私人记录 |
+| Python AI 服务 | 指定任务的最小授权输入 | 服务认证、任务范围及当前内容授权；不是管理员身份 |
+权限公式为“账号有效且会话有效且有操作权限且有对象访问权”。M1 提供身份和角色，M2/M3/M4 等拥有对象授权规则；不能仅凭某个全局角色或 ChromaDB 元数据放行。接口类别无权限返回 403；私人不可见对象统一 404；无有效身份返回 401。既有接口的 403/404 变化通过迁移适配和前端检查显式处理。
+账号状态为 `active ↔ disabled`、`active/disabled → closing → closed`。disabled 可启用，closing/closed 不允许登录或普通启用。会话为 `active → rotated/revoked/expired`，终态不恢复。每个用户持久化单调递增 `auth_version`；改密、重置、停用、角色变更、全部撤销及注销均在数据库事务中递增。每次受保护请求核对当前账号状态、版本与会话归属；不以 JWT 中的旧角色作为当前权限。已经提交完成的请求不被撤销追溯回滚，安全变更后的新请求必须拒绝；敏感写操作在同一数据库事务中锁定账号并重新验证，避免检查后被停用仍提交。
+### M1.3 会话与浏览器防护
+
+目标沿用 access JWT + 不透明 refresh token，Redis 是在线会话状态存储。JWT 只包含 `sub/sid/ver/iss/aud/iat/exp/jti`，不含姓名、学习正文或密码；固定允许算法并验证签发者、受众和时间。Java 接管后使用独立新密钥与 token 版本，不向 AI worker 分发签名密钥。refresh 为 `sid.secret`，secret 使用至少 32 字节密码学随机值，Redis 仅存 SHA-256 摘要。CSRF token 同样使用随机值并绑定当前会话，比较采用恒定时间方法。同一会话刷新 access 时保留 CSRF token，登录建立新会话时轮换，避免在途写请求因刷新被无故拒绝。
+建议默认 access 15 分钟，session 绝对有效期 7 天；刷新不延长这一起始期限，与旧刷新重新计期的行为区别在迁移时说明。Cookie 使用 `HttpOnly`（CSRF Cookie 除外）、生产 `Secure`、`SameSite=Lax`、不设置 Domain；access/CSRF path 为 `/`，refresh path 为 `/api/v1/auth`。本地 HTTP 仅开发配置可关闭 Secure；不将 token 写入 localStorage、URL 或日志。
+所有非安全方法检查允许的 Origin（缺失时核对 Referer），不能来自允许同源则拒绝；部署代理只信任配置的转发来源。登录/注册也执行来源和 JSON Content-Type 检查，防止登录 CSRF。`GET /api/v1/auth/csrf` 为匿名浏览器设置预登录 CSRF Cookie 并返回相同值；登录/注册要求请求头与之匹配，建立会话时重新生成并绑定 token。已登录写请求及 refresh/logout 同时要求 `X-CSRF-Token`、Cookie 和会话绑定匹配。预登录 token 不能替代有效会话；CORS 不允许任意源携带凭据。GET 无副作用，身份/CSRF 响应 `Cache-Control: no-store`。
+登录失败按规范化用户名和可信客户端 IP 分别计数。建议首版沿用 15 分钟内 5 次失败暂停 15 分钟，成功仅清除该用户名失败计数，不清除 IP 限制；计数和首次过期设置原子完成。用户名/IP 键使用服务端 HMAC 摘要，普通日志不存原值。注册和匿名 CSRF 初始化另设 IP 请求限流，实施时固定边界并记录配置。429 带 `Retry-After`；错误密码、不存在和停用账号统一 401 文案，采用 dummy hash 校验减少明显时序差异。所有这些值是建议配置，未做负载或攻击测量。
+### M1.4 核心流程、并发与故障
+
+1. 注册：规范化并验证 → 唯一约束竞争 → 事务创建账号（role=user）及 learner → 提交 → 建立 Redis 会话。会话失败返回 503 `SESSION_UNAVAILABLE`，明确账号已创建、可稍后登录；不回滚已提交账号，不自动重放注册。重复用户名 409，不能遗留孤立 learner。
+2. 登录：来源/限流/密码校验 → 读取 active 状态和 auth_version → 写入 Redis → 再核对版本 → 成功后设置 Cookie。并发安全变更发生时，新会话旧版本不可用；Redis 不可用返回 503，不回退到进程内会话。
+3. 刷新：校验来源、CSRF、session 归属、用户状态/版本与绝对期限 → Lua 原子比较旧摘要并替换新摘要、增加 refresh_generation → 签发 access 和新 refresh Cookie。沿用同一个 sid 和绝对期限；只有当前 generation 可用。相同旧 refresh 并发请求最多一个成功，其他返回 401 `REFRESH_INVALID`，不清除赢家新 Cookie。旧 access 在自身到期前仍可使用，但必须通过在线会话及版本校验。身份恢复和普通业务 401 共用一个刷新入口与 Promise，多标签页通过同一浏览器锁协调；401 不循环刷新。轮换成功但响应丢失时需重新登录，不复用旧令牌或静默创建第二会话。
+4. 退出：原子删除当前 sid 并清理本用户 session 集合；随后清除同路径 Cookie。无会话的重复退出返回成功；存在会话但 Redis 故障时返回 503，不能宣称服务端已撤销。退出不影响其他设备。
+5. 改密/管理安全变更：锁定目标用户，验证旧密码或管理权限，更新密码/状态/角色与 auth_version，并同事务写安全事件和待清理事件 → 提交 → 撤销用户 Redis 会话。Redis 清理失败不会恢复权限，因为每次请求仍读数据库版本；M7 重试清理。本人改密后退出全部设备并重新登录。数据库不可用时所有受保护操作返回 503，不能接受缓存旧版本。
+6. 注销：本人再次提交密码及明确确认，事务将用户置为 closing、递增版本并建立唯一清理请求，然后撤销会话；M7 编排各模块幂等清理，完成后置 closed。失败保持 closing、显示清理进度；时限、备份窗口和删除清单重放以需求第 10.8 节为准。不会因为 AI 任务迟到而重新创建用户数据。
+最后一个 active 管理员保护使用数据库单行管理锁，管理员状态/角色变更均按“管理锁 → 目标用户锁”顺序，在事务内重新统计；禁止自停用与将自己的 admin 角色降为 user。并发操作只能在仍有另一 active 管理员时成功。密码重置与角色变更需要管理员重新输入本人密码，不接收客户端自报的已验证标记；审计记录操作者、目标 ID、动作、结果及 requestId，排除密码和 token。
+### M1.5 拟议外部接口与字段
+
+前缀沿用 `/api/v1`，旧接口在切换前继续原协议；新增字段和单值角色经兼容适配后启用，不直接修改旧响应。新 Java API 的 JSON 属性统一使用 camelCase，响应信封为 `{schemaVersion, requestId, data, error}`，失败时 `data` 为 null；error 为 `{code, message, details}`，details 不返回敏感输入。MySQL 列和表仍使用 snake_case；迁移期旧 Python API 保持既有字段格式，完成兼容切换前不改写旧协议。`Java Identity JSON 为 `{userId:string, username:string, displayName:string, role:"user"|"admin", status:string, learnerId:string|null}`。迁移期旧 learner 映射为 user、admin 保持 admin；授权始终读取服务端当前 role。时间为 UTC ISO-8601；ID 不透明。
+| 方法与路径 | 请求（JSON，列出者均必填） | 成功 data / 规则 |
+| --- | --- | --- |
+| GET `/auth/csrf` | 无 | `{csrfToken:string}`；设置预登录 Cookie |
+| POST `/auth/register` | `username,password,displayName` | 201 Identity + Cookie；公开注册固定 user |
+| POST `/auth/login` | `username,password` | 200 Identity + Cookie |
+| POST `/auth/refresh` | 无 body，使用 refresh Cookie | 200 `{refreshed:true}` + 轮换 Cookie |
+| POST `/auth/logout` | 无 body | 200 `{loggedOut:true}`；幂等 |
+| GET `/auth/me` | 无 | 200 Identity；服务端当前身份 |
+| PUT `/auth/password` | `currentPassword,newPassword` | 200 `{changed:true,reloginRequired:true}`，清 Cookie |
+| GET `/admin/users` | 可选 query：`status,after,limit` | `{items:(Identity + version:integer)[],nextCursor:string|null}`；limit 默认 20、1～100，按 ID 稳定游标 |
+| PATCH `/admin/users/{userId}/status` | `status,expectedVersion,adminPassword` | `{user:Identity,version:integer}`；status 仅 active/disabled |
+| PUT `/admin/users/{userId}/role` | `role,expectedVersion,adminPassword` | 同上；role 只能是 user 或 admin |
+| POST `/admin/users/{userId}/reset-password` | `password,adminPassword` | `{reset:true}`；全会话失效 |
+| POST `/admin/users/{userId}/revoke-sessions` | `adminPassword` | `{revoked:true}`；递增 auth_version 并撤销全部会话 |
+| POST `/auth/account-closure` | `password,confirm:true` | 202 `{requestId:string,status:"closing"}`；按账号唯一，重复不创建新清理请求 |
+新增管理账号表示需额外返回整数 `version`（列表项和管理详情），用于 expectedVersion；不向普通 me 响应暴露密码时间或内部主键。username 去除首尾空白后转 ASCII 小写，再校验 `[a-z0-9_]{3,32}`；displayName 去空白后 1～128 字符，拒绝控制字符。密码不 trim，至少 8 字符且 UTF-8 最多 72 字节；与旧 bcrypt 存量兼容，不能仅做字符上限检查。所有新 body 拒绝额外字段，密码错误信息不包含具体输入。expectedVersion 是非负整数，管理字段并发更新不匹配返回 409。role 仅允许 user/admin；注册提交 role、roles 或 learnerId 直接 422。
+公共错误：400 `INVALID_REQUEST`（无效游标等）；401 `AUTH_REQUIRED/INVALID_CREDENTIALS/REFRESH_INVALID`；403 `FORBIDDEN/CSRF_INVALID`；404 `NOT_FOUND`；409 `USERNAME_TAKEN/VERSION_CONFLICT/LAST_ADMIN/ACCOUNT_STATE_CONFLICT`；422 `VALIDATION_ERROR`；429 `RATE_LIMITED`；503 `IDENTITY_UNAVAILABLE/SESSION_UNAVAILABLE`。前端 401 回登录并保留非敏感返回路径，403 说明操作受限，409 重新获取状态，503 提示稍后重试；不自动重试密码、注册或刷新写请求。
+### M1.6 数据结构与唯一写入方
+
+以下是目标表约束草案，建表 SQL/Flyway 与集成测试尚未生成。使用独立 Java identity schema；旧 `users/learners` 不由 Flyway 接管。Java 接管后 M1 独占 identity 写入，learner 业务数据仍由其归属模块维护。
+| 表 | 必要字段与约束 |
+| --- | --- |
+| `identity_user` | `id BIGINT PK`；`public_id VARCHAR(64) NOT NULL UNIQUE` 保留旧 ID；`username VARCHAR(32) NOT NULL UNIQUE`，规范化并用 ASCII binary 比较；`password_hash VARCHAR(255) NOT NULL`；`display_name VARCHAR(128) NOT NULL`；`status VARCHAR(16) NOT NULL DEFAULT 'active'`；`role VARCHAR(16) NOT NULL DEFAULT 'user' CHECK (role IN ('user','admin'))`；索引 `(role,status,id)`；`auth_version BIGINT NOT NULL DEFAULT 0`；`version BIGINT NOT NULL DEFAULT 0`；`password_changed_at DATETIME(6) NOT NULL`；`created_at/updated_at DATETIME(6) NOT NULL` |
+| `identity_learner_link` | `user_id BIGINT PK/FK`、`learner_public_id VARCHAR(64) NOT NULL UNIQUE`；不跨 schema 声明旧 learner 数值主键 FK；迁移校验真实对象存在，不以外部输入建立关联 |
+| `identity_admin_guard` | 固定 `id=1` 主键行；管理员变更统一 `SELECT FOR UPDATE`，不得绕过 |
+| `identity_security_event` | `id BIGINT PK`、`event_id VARCHAR(64) UNIQUE NOT NULL`、`actor_id/target_id VARCHAR(64)` 可空、`action/result VARCHAR(32) NOT NULL`、`request_id VARCHAR(64) NOT NULL`、`created_at DATETIME(6) NOT NULL`；索引 `(target_id,created_at)`；无正文/凭据 |
+| `identity_outbox` | `event_id VARCHAR(64) PK`、`user_id VARCHAR(64) NOT NULL`、`auth_version BIGINT NOT NULL`、`kind/status VARCHAR(32) NOT NULL`、`attempts INT NOT NULL DEFAULT 0`、`next_attempt_at DATETIME(6)` 可空、`created_at DATETIME(6) NOT NULL`；索引 `(status,next_attempt_at)`；仅发撤销/清理 ID，消费者幂等 |
+| `identity_closure` | `request_id VARCHAR(64) PK`、`user_id VARCHAR(64) NOT NULL UNIQUE`、`status VARCHAR(32) NOT NULL`、`created_at/updated_at DATETIME(6) NOT NULL`；模块清理完成情况由 M7 任务管理，错误只存分类 |
+未显式允许空值的字段均必填，未声明默认值的字段由应用显式赋值；时间统一 UTC。`version` 在每次账号字段/角色更新递增，`auth_version` 仅在安全变更递增；status 与角色值实施为 CHECK 约束。注册涉及 learner 创建时必须同 MySQL 本地事务，禁止先发 HTTP 创建 learner 再假装原子提交；共存期注册仍由旧写入方完成。关闭账号在清理完成后擦除显示名/密码和用户名，保留不可登录的最小 ID 墓碑；关联、审计和备份清理由 R18 策略处理，不能级联删除原始学习证据而跳过删除流程。
+Redis key 使用独立 `identity:v1:` 命名空间：`session:{sid}` 保存 user_id、auth_version、refresh_hash、CSRF 摘要、generation、created_at、expires_at；这些是 Redis 内部存储键名，不是 HTTP JSON 属性；TTL 为绝对期限剩余秒数。`user_sessions:{user_id}` 为会话集合，删除/过期残留由清理任务整理；不能仅靠集合证明权限。refresh 原子脚本只操作当前 session hash，不依赖多 key 跨槽事务；本地先使用单 Redis，集群部署需重新验证脚本/集合边界。限流键不与会话键混用。Redis 丢失意味着重新登录，不能通过旧 JWT 自动重建会话。
+### M1.7 Python/Java 共存、切换与回退
+
+优先采用一次明确的身份所有权交接，避免 Java 和 Python 分别维护密码/refresh。资源章节第 20 节所述旧后端临时身份来源继续适用；只有 M1 验收切换后才由 Java 替代。
+| 阶段 | 写入方与身份获取 | 验证及回退 |
+| --- | --- | --- |
+| 共存准备 | Python 仍独占用户/会话写入；新增受服务认证保护的 `POST /internal/v1/identity/introspect` | Java 将 Cookie 凭据只发送到身份适配入口；Python 返回最小 Principal；接口尚未实现。Java 故障关闭新路由，旧身份继续 |
+| 数据校验 | 暂停注册/改密/角色及状态变更，盘点并复制 public ID、规范化用户名、bcrypt hash、状态和 learner 映射到新表 | 核对数量、唯一性、无孤立关联及 Java/Python bcrypt 互验；用户名冲突不自动合并。旧 learner 映射 user、旧 admin 映射 admin，不新增第三种角色 |
+| 统一切换 | 同源入口整组切换 auth/admin users 与内部 introspect 到 Java；Python 业务依赖改为调用 Java，旧账号写接口拒绝写入 | 撤销全部旧会话并要求重新登录，新命名空间与新签名密钥；不尝试混用两套 refresh。旧角色页面走适配，数据库账号限制旧表写入 |
+| 切换后回退 | 暂停身份写入、撤销 Java 会话，校验导出切换后新增账号、hash、状态、learner 关联和撤销/注销清单 | 回填旧 schema 并验证旧授权适配可表达新角色隔离与 closing 状态后才恢复旧身份入口；不兼容时保持 Java 身份入口并回退其他路由，不能简单切回旧登录 |
+内部 introspect 采用独立服务认证、网络限制和 TLS，不开放给浏览器或 AI worker。请求为 `{accessToken:string, csrfToken?:string, csrfHeader?:string, unsafe:boolean}`，unsafe 写请求必须携带并验证 CSRF，且 HTTP 日志禁记 body；响应 `{userId,learnerId,role,sessionId,authVersion,expiresAt}`。调用端只能来自允许的业务服务，不能由浏览器覆盖 unsafe。Java/Python 每次业务请求获取当前身份，不做正向身份缓存；内部超时建议 2 秒，无自动重试，故障对外 503。外部注入的 `X-User-Id/X-Roles` 等头一律丢弃。身份适配所接触 Cookie 不转发到 AI 服务；AI 只接收经授权的业务 ID 和最小上下文。
+Python 旧 `require_admin/assert_learner_access/require_task/require_resource` 等必须先改成目标授权策略再允许迁移共存；只换登录而保留管理员私人数据旁路不能通过 AC-R1-05/08。内部身份统一也不替代对象读取时的来源撤销检查。SQL/角色映射、路由开关、Cookie 清除路径、旧 JWT 注销方法和回退导入工具在实施时随代码交付，不将本表视为可执行迁移。
+### M1.8 验证映射与待交付项
+
+| 验收 | 实施时验证方法（目前均未执行） |
+| --- | --- |
+| AC-R1-01/02 | 真实 MySQL 并发注册、无领域夹具、规范化/UTF-8 密码边界、不同账号状态及 Redis 限流 TTL |
+| AC-R1-03/04 | 真实 Redis 原子刷新竞争、旧 token 重放、响应丢失、双设备退出及改密，检查 Cookie 路径和绝对期限 |
+| AC-R1-05 | 普通用户 A/B 与管理员组合访问各类私人对象；伪造 ID/角色头及无诊断阅读 |
+| AC-R1-06 | 浏览器跨站登录/refresh、CSRF 缺失/替换、Redis/数据库及 introspect 断连；扫描普通日志无凭据/正文 |
+| AC-R1-07 | 停用/角色变更/重置与刷新并发，Redis 清理失败及 outbox 重放；两管理员相互停用的事务竞争 |
+| AC-R1-08 | Python/Java 协议测试、两端撤销、停写切换及回退，核对 public ID、hash、角色与归属，第二台设备端到端验证 |
+实现时还需交付 Spring Security/Redis 依赖锁定与构建验证、Flyway SQL、内部/外部 OpenAPI、前端类型与刷新协调、脱敏审计、迁移/回退工具和原始测试证据。R18 的跨模块清理、导出和恢复演练仍由相应切片交付；本节仅规定身份阻断与交接，不能据此宣称注销整体完成。
+<a id="m2-detail-design"></a>
+## M2 领域与学习内容模块详细设计
+
+### M2.1 设计目标、范围与现状
+
+M2提供有权限、可定位、来源可追溯的学习内容。输入包括个人文件、公开网页、平台示例、题目导入和M6生成候选；输出包括不可变资料快照、可用解析块、内容目录、正式题目及学习资源版本。M3使用这些对象组织路线与个人学习状态，M4使用正式题目组织作答，M6通过授权内容入口取得依据。对应R2、R9、R12、R13、R16、R17、R18、R19，范围等级沿用需求。
+本节完成模块级对象、数据字典、接口、状态、事务、协作与验证设计。资料上传的执行细节继续由[接入子设计](#text-source-import)维护，生成资源由[资源生命周期](#resource-lifecycle)维护，二者共同组成M2设计。所有新增接口、表和任务均为待实施方案。当前Java已有集合创建/查询入口和V2迁移，已按源码静态核对；现场验收以实际证据为准。当前文本教程仍在编写，代码片段需要按本设计校正后集成。
+| 功能域 | 本设计确定的内容 | 需求范围与实施边界 |
+| --- | --- | --- |
+| 集合与来源 | 私有集合、不可变来源快照、关联、归属及删除 | R2核心；修改文件通过按R18彻底删除旧来源并重新导入，不提供同一来源的原件版本管理 |
+| 文件与解析 | 私有OSS、额度、去重、异步任务、页级校对、解析发布 | R9核心，当前编码从TXT/Markdown开始，PDF/图片通过同协议扩展 |
+| 外部网页 | 地址校验、单页/选页接入、快照、手动同步及差异确认 | R12核心，定时同步属增强 |
+| 目录与知识关系 | 领域、学习单元、知识点、内容绑定、发布与失效 | R2核心，个人学习顺序由M3管理 |
+| 检索发布 | 解析版本对应索引、授权过滤、切换与清理 | M2负责业务发布，M6负责物理索引 |
+| 正式题库 | 导入预览、确认、题目版本、发布、停用及答案隔离 | R13增强，独立验证资格由M4裁决 |
+| 共享与平台示例 | 版本化发布、显式授权、撤销及衍生依赖 | R16增强，核心闭环提供授权示例 |
+| 个性化资源 | 候选应用、正式版本、引用依赖、可用性 | R19核心，复用既有资源协议 |
+| 删除与导出 | 影响确认、同步拒绝访问、异步清理、恢复撤销重放 | R18核心，账户注销由M1/M7协调 |
+| 教材编辑扩展 | 编辑草案、基线版本、并发冲突及发布入口 | R17候选，接口以现有版本化内容能力承载，富交互块另行版本化扩展 |
+### M2.2 边界、调用关系与类职责
+
+Java内容模块沿用`com.example.learnweave.content`下的controller、dto、entity、mapper、service/impl、storage、processing、task、filter、config。业务Service提供模块能力，Mapper表达SQL，storage封装OSS，processing表达格式算法，task负责领取、执行与恢复。各功能在现有包内增加对应类。
+| 组件或能力接口 | 公开方法及责任 | 事务与依赖 |
+| --- | --- | --- |
+| CollectionService | create/listMine/get/update/remove、linkSource/unlinkSource | 集合和关联短事务，读取Principal归属；来源快照无可选版本 |
+| SourceImportService | prepareUpload、completeUpload、getUploadStatus | JSON登记与签名→浏览器直传→事务外核验→TransactionTemplate发布 |
+| SourceQueryService | getSource/getOriginal/getText/listBlocks/getJob | 每次检查归属或发布授权，按本次导入的不可变快照读取 |
+| SourceProcessingService | request/retry/cancel、reviewPage/publishParsing | 固定原件快照与配置，校对基于预期解析修订 |
+| SourceProcessingResultService | acceptPage/complete/fail | 校验任务、租约、摘要及Schema，写正式解析事务 |
+| SourceProcessingDispatcher | claim/heartbeat/execute/recover | 短事务领取，事务外处理，结果交给Service |
+| SourceFileStorage | signPut/inspect/openVerified/deleteCandidate | 私有对象操作，授权和正式引用判断由业务层完成 |
+| WebSourceService | previewImport/requestSync/confirmSync | 服务端地址校验，持久任务调用M6抓取适配器 |
+| ContentCatalogService | saveDomain/saveUnit/saveKnowledge/saveRelation/publish | Java保存正式目录版本，发布校验依赖及环 |
+| ContentPublicationService | submitReview/publish/grant/revoke/withdraw | 发布和授权锁定同一根对象，校验全部依赖权限 |
+| QuestionImportService | preview/confirm/getResult | 预览无正式题目，确认按行幂等保存草案版本 |
+| SourceLifecycleService | previewDeletion/requestDeletion/getCleanup/exportManifest | 同步撤销权限，写墓碑和清理事件，协调跨模块依赖 |
+| ContentEvidenceService | resolveManifest/resolveBlocks/assertUsable | M3/M4应用内调用，M6经服务认证HTTP调用 |
+Service接口放`service`，实现放`service.impl`。SourceAcceptancePolicy是接收校验辅助类。接入Service用TransactionTemplate表达OSS与数据库边界，后台结果提交由独立结果Service负责。资源的Service、请求与应用事务沿用资源生命周期章节，M3仍独占路线、节点关联与阅读进度，M4独占作答及独立验证资格，M7独占计费和平台运行策略。
+### M2.3 对象关系、快照和权限
+
+一个用户拥有多个集合，集合关联其有权使用的来源。每个来源对应一个不可变原件快照；现有字段和API中的`sourceVersionId`保留为该快照的内部标识，用于把原始字节、处理任务、解析结果和引用精确绑定，不表示用户可管理多个原件版本。一个来源不支持原位替换、原件版本列表、候选原件激活或回滚。文件内容改变时，用户按R18彻底删除旧来源，再上传新文件并得到独立来源；仅解除集合关联不代表原件及其派生数据已删除。原件字节相同的重复上传仍按R9-08去重并可复用同一来源。集合关联保留兼容字段`selectedVersionId`时，它始终指向该来源唯一快照，不提供选择行为。
+
+同一不可变原件快照可以有多份解析修订：重新处理或人工校对创建新的`parsingRevisionId`，不修改原文件。索引固定解析修订；学习资源引用固定`sourceId/sourceVersionId/parsingRevisionId/blockId`，来源被删除后不静默改绑到新来源。`currentVersionId`（若数据库保留）只指向唯一快照且不再切换；`activeParsingRevisionId`仍可在同一原件快照内按校对/重处理规则更新。领域包含单元和知识点，单元通过绑定表引用来源片段或资源修订。正式题目通过知识点关联表达适用范围。发布对象只包含明确选定且仍有权访问的不可变内容。
+私人对象查询包含owner条件，陌生ID和无权限统一404。共享访问必须同时满足发布仍有效、当前主体有grant、依赖许可仍有效。管理员可管理平台内容及脱敏任务，个人私有正文访问仍按对象授权判断。共享对象的笔记、作答、画像、会话和生成输入快照分别属于个人状态。
+根对象包含`accessEpoch`。删除或撤销在锁定根对象后递增epoch，写入不可用状态和撤销事件。新读取、检索、生成输入解析与结果应用重新校验当前epoch及依赖，历史manifest只作为快照。派生资源的权限检查沿依赖返回原根对象，授权查询故障时拒绝访问。事务提交前已发出的响应或外部调用按既有传输记录审计，后续访问即时使用新授权状态。
+### M2.4 数据字典与关系约束
+
+以下定义目标逻辑及物理字段，Flyway脚本由编码阶段据此生成。Java业务表使用同一配置数据源，当前开发库为`learnweave_dev`，M1/M2/M3需要共同事务的表置于该库；Python执行表使用独立AI数据源。生产库名通过部署配置确定。
+约定所有新`content_*`表有内部`id BIGINT UNSIGNED AUTO_INCREMENT PK`及`created_at/updated_at DATETIME(6) NOT NULL`，由服务写UTC。`P`表示公开UUID，物理类型`CHAR(36) CHARACTER SET ascii COLLATE ascii_bin`，每表主公开ID唯一；`U`表示`VARCHAR(64) ASCII binary`账号公开ID；`H`表示`BINARY(32)`的SHA-256；`V`表示`BIGINT UNSIGNED`业务版本，初始1；`J`表示经版本Schema校验的JSON。表格中`?`表示可空，其余字段必填，未列默认值由应用显式赋值。公开外键采用P，内部JOIN可使用id，外部DTO隐藏内部id、存储key、owner、租约和摘要。唯一引用目标同时建立对应复合唯一键，外键默认RESTRICT。
+#### M2.4.1 集合、原文与接入
+
+| 表 | 完整业务字段 | 唯一约束、索引与检查 |
+| --- | --- | --- |
+| `learning_collection`（现有表扩展） | 保留现有字段，增加`row_version V DEFAULT 1`、`state VARCHAR(16) DEFAULT 'active'`、`deleted_at DATETIME(6)?` | UNIQUE(owner_user_public_id,collection_public_id)，state=active/deleted，现有visibility仅private；原创建/列表响应兼容 |
+| `content_sources` | source_id P、owner U、title VARCHAR(200)、kind VARCHAR(16)、current_version_id P?、row_version V、access_epoch V、state VARCHAR(16) DEFAULT active、deleted_at DATETIME(6)? | UNIQUE(owner,source_id)，INDEX(owner,state,created_at,id)，kind=file/web/platform，state=active/deleting/deleted |
+| `content_source_objects` | object_id P、owner U、upload_id P、storage_key VARCHAR(255) ASCII binary、raw_sha256 H、byte_size BIGINT UNSIGNED、health VARCHAR(16)、storage_checked_at DATETIME(6)、state VARCHAR(16) DEFAULT available | UNIQUE(owner,object_id)、UNIQUE(owner,raw_sha256)、UNIQUE(storage_key)、UNIQUE(upload_id)，health=available/missing/corrupt，state=available/deleting/deleted，byte_size>0 |
+| `content_source_versions` | version_id P、owner U、source_id P、object_id P、version_number INT UNSIGNED DEFAULT 1、media_type VARCHAR(80)、format VARCHAR(24)、origin_metadata J、active_parsing_revision_id P?、row_version V、state VARCHAR(16) DEFAULT received | UNIQUE(source_id)、UNIQUE(source_id,version_id)、UNIQUE(owner,version_id)，复合FK同owner的source/object；每个source仅一行，version_number固定1；state=received/usable/withdrawn |
+| `content_source_admissions` | admission_id P、owner U、object_id P、media_type VARCHAR(80)、source_id P、version_id P | UNIQUE(owner,object_id,media_type)，复合FK同owner来源/版本/对象；只记录初次接入的canonical映射 |
+| `content_collection_sources` | link_id P、owner U、collection_id P、source_id P、selected_version_id P、row_version V | UNIQUE(collection_id,source_id)，INDEX(collection_id,created_at DESC,link_id DESC)，复合FK关联本人collection和唯一来源快照；selected_version_id为兼容/完整性字段，固定指向该快照 |
+| `content_collection_publications` | link_id P、owner U、collection_id P、publication_id P、grant_id P、row_version V | UNIQUE(collection_id,publication_id)，INDEX(collection_id,created_at DESC,link_id DESC)，FK关联本人集合、发布及grant；读取时重新验证授权 |
+| `content_storage_usage` | owner U、used_bytes BIGINT UNSIGNED DEFAULT 0、reserved_bytes BIGINT UNSIGNED DEFAULT 0、row_version V | UNIQUE(owner)，空间新分配与释放锁同一行；used+reserved受需求额度检查 |
+| `content_file_uploads` | upload_id P、owner U、collection_id P、original_name VARCHAR(200)、declared_size BIGINT UNSIGNED、expires_at DATETIME(6)、confirm_by DATETIME(6)、published_http_status SMALLINT UNSIGNED?、published_response J?、storage_key VARCHAR(255) ASCII binary、state VARCHAR(16)、lease_token P?、lease_until DATETIME(6)?、io_deadline DATETIME(6)?、reserved_bytes BIGINT UNSIGNED DEFAULT 0、byte_size BIGINT UNSIGNED?、raw_sha256 H?、next_cleanup_at DATETIME(6)?、cleanup_attempt INT UNSIGNED DEFAULT 0、failure_code VARCHAR(64)?、last_checked_at DATETIME(6)? | UNIQUE(storage_key)、UNIQUE(owner,upload_id)，INDEX(state,next_cleanup_at,id)，state=receiving/sealed/committed/cleaning/cleaned；每次登记属于新导入，不指向现有source |
+`sources(owner,source_id,current_version_id)`复合引用该source唯一快照，`versions(version_id,active_parsing_revision_id)`复合引用本快照解析。建表时先允许空指针，再ALTER补循环外键。`version_number`固定为1，不对外提供版本历史或切换。原字节对象在同owner内按hash去重，复用还须长度一致；发现摘要/长度冲突停止发布并分类告警。内容不同的上传创建新source，不覆盖旧对象。对象处于deleting时禁止复用；来源删除在锁usage后移除admission映射，清理按旧objectId追踪，完成后相同内容重新上传可以建立新objectId和source。
+`origin_metadata`按kind校验。file包含清洗后的originalName；web包含canonicalUrl、fetchedAt、httpStatus、contentType、etag可空、lastModified可空、finalUrl；platform包含授权声明ID及导入批次。网页快照使用原对象存储，原始HTML和提取正文分开，字节计费以已保存快照为准。
+#### M2.4.2 处理、校对和索引
+
+| 表 | 完整业务字段 | 唯一约束、索引与检查 |
+| --- | --- | --- |
+| `content_processing_jobs` | job_id P、owner U、version_id P、processor_id VARCHAR(64)、processor_version VARCHAR(64)、config_hash H、config_json J、result_schema_version VARCHAR(32)、input_hash H、state VARCHAR(16)、stage VARCHAR(24)、attempt INT UNSIGNED DEFAULT 0、lease_token P?、lease_until DATETIME(6)?、heartbeat_at DATETIME(6)?、queue_deadline DATETIME(6)、execution_deadline DATETIME(6)?、review_deadline DATETIME(6)?、retry_of_job_id P?、result_id P?、result_hash H?、failure_code VARCHAR(64)?、retryable BOOLEAN DEFAULT false、finished_at DATETIME(6)? | UNIQUE(owner,job_id)，INDEX(state,queue_deadline,id)，INDEX(state,lease_until,id)，同version/config仅一个queued/running：生成列active_slot在活跃时为1其余NULL，UNIQUE(version_id,processor_id,processor_version,config_hash,active_slot) |
+| `content_processing_pages` | page_id P、owner U、job_id P、page_number INT UNSIGNED、input_hash H、engine_version VARCHAR(64)、config_hash H、state VARCHAR(24)、method VARCHAR(24)?、candidate_json J?、candidate_hash H?、quality_json J?、failure_code VARCHAR(64)?、attempt INT UNSIGNED DEFAULT 0 | UNIQUE(job_id,page_number)，INDEX(job_id,state,page_number)，page_number>=1；候选页可检查/恢复，正式版本从解析表读取 |
+| `content_parsing_revisions` | revision_id P、owner U、version_id P、revision_number INT UNSIGNED、job_id P?、base_revision_id P?、schema_version VARCHAR(32)、processor_id VARCHAR(64)、processor_version VARCHAR(64)、config_hash H、result_hash H、quality_summary J、coverage_json J、created_by U、origin VARCHAR(16) | UNIQUE(version_id,revision_number)、UNIQUE(version_id,revision_id)、UNIQUE(job_id)，origin=processor/manual；处理job仅产一个正式版本 |
+| `content_parsing_blocks` | owner U、revision_id P、block_id VARCHAR(64) ASCII binary、ordinal INT UNSIGNED、text MEDIUMTEXT、locator J、quality J、text_hash H | UNIQUE(revision_id,block_id)、UNIQUE(revision_id,ordinal)，INDEX(revision_id,ordinal)，复合FK同owner解析版本 |
+| `content_page_reviews` | review_id P、owner U、version_id P、job_id P、page_number INT UNSIGNED、base_candidate_hash H、decision VARCHAR(16)、corrected_blocks J?、row_version V、reviewer U | UNIQUE(job_id,page_number)，decision=accept/correct/skip，纠正文本须合法且有原页映射 |
+| `content_index_builds` | build_id P、owner U、version_id P、revision_id P、embedding_config_hash H、chunk_config_hash H、manifest_hash H、state VARCHAR(16)、physical_index_ref VARCHAR(255)?、chunk_count INT UNSIGNED DEFAULT 0、attempt INT UNSIGNED DEFAULT 0、lease_token P?、lease_until DATETIME(6)?、failure_code VARCHAR(64)?、ready_at DATETIME(6)? | UNIQUE(revision_id,embedding_config_hash,chunk_config_hash)，INDEX(state,updated_at,id)，state=queued/building/ready/failed/revoked |
+| `content_index_heads` | owner U、version_id P、revision_id P、build_id P、row_version V | UNIQUE(version_id)，复合FK保证build属于同version/revision；只有ready构建可被Service设为head |
+| `content_artifacts` | artifact_id P、owner U、source_id P、version_id P、job_id P、page_number INT UNSIGNED?、kind VARCHAR(24)、storage_key VARCHAR(255) ASCII binary、byte_size BIGINT UNSIGNED、sha256 H、state VARCHAR(16)、expires_at DATETIME(6)? | UNIQUE(storage_key)，INDEX(source_id,state,id)，kind=rendered_page/preprocessed_page/ocr_payload/export_fragment，state=receiving/available/deleting/deleted；同owner复合FK绑定来源/版本/任务 |
+页候选、校对记录、正式解析分别保存。人工校正产生完整新解析版本，未修改块仍按新revision引用，保留base_revision_id及差异；已发布版本不原地改块。页面状态可为queued/running/ready/needs_review/failed/skipped，method为extract/ocr/manual。索引head在新构建完成后CAS切换，旧构建用于历史可追溯，查询同时验证当前解析及授权。
+#### M2.4.3 目录、题库、发布与公共业务设施
+
+| 表 | 完整业务字段 | 唯一约束、索引与检查 |
+| --- | --- | --- |
+| `content_domains` | domain_id P、owner U、code VARCHAR(64) ASCII binary、name VARCHAR(100)、description VARCHAR(1000)、state VARCHAR(16)、row_version V | UNIQUE(owner,code)，state=draft/published/withdrawn，INDEX(state,code) |
+| `content_units` | unit_id P、owner U、domain_id P、current_revision_id P?、row_version V、state VARCHAR(16) | UNIQUE(owner,unit_id)，INDEX(domain_id,state,id)，FK同owner领域 |
+| `content_unit_revisions` | revision_id P、owner U、unit_id P、revision_number INT UNSIGNED、title VARCHAR(200)、objectives J、body_schema VARCHAR(32)、body_json J、content_hash H、state VARCHAR(16)、base_revision_id P? | UNIQUE(unit_id,revision_number)、UNIQUE(unit_id,revision_id)，state=draft/published/superseded/withdrawn |
+| `content_knowledge_points` | knowledge_id P、owner U、domain_id P、code VARCHAR(64)、name VARCHAR(200)、description VARCHAR(2000)、row_version V、state VARCHAR(16) | UNIQUE(domain_id,code)，INDEX(domain_id,state,id)，state=draft/published/withdrawn |
+| `content_knowledge_relations` | owner U、domain_id P、from_id P、to_id P、kind VARCHAR(16) | UNIQUE(from_id,to_id,kind)，kind=prerequisite/related，禁止自环，前置关系发布时验证无环，related按ID排序保存 |
+| `content_catalog_revisions` | snapshot_id P、owner U、target_kind VARCHAR(16)、target_id P、row_version V、snapshot_json J、snapshot_hash H | UNIQUE(target_kind,target_id,row_version)，target_kind=domain/knowledge；每次发布或修改同事务保存完整元数据/关系快照 |
+| `content_unit_bindings` | owner U、unit_revision_id P、ordinal INT UNSIGNED、target_kind VARCHAR(16)、target_id P、target_revision_id P、block_ids J | UNIQUE(unit_revision_id,ordinal)，target_kind=source/resource/knowledge；Service校验目标类型、版本及权限，类型化引用按目标实现外键映射 |
+| `content_questions` | question_id P、owner U、domain_id P、current_revision_id P?、row_version V、state VARCHAR(16) | UNIQUE(owner,question_id)，INDEX(domain_id,state,id)，state=draft/published/retired |
+| `content_question_revisions` | revision_id P、owner U、question_id P、revision_number INT UNSIGNED、kind VARCHAR(24)、stem_json J、options_json J?、grading_kind VARCHAR(24)、source_refs J、content_hash H、review_state VARCHAR(16)、reviewer U?、reviewed_at DATETIME(6)? | UNIQUE(question_id,revision_number)、UNIQUE(question_id,revision_id)，kind=single_choice/multiple_choice/free_text/sql，grading_kind=deterministic/rubric/sql_evaluator |
+| `content_question_answers` | owner U、question_revision_id P、answer_schema VARCHAR(32)、private_answer_json J、rubric_json J、dataset_manifest J? | UNIQUE(question_revision_id)，仅M4受控评测入口读取，学习者题干DTO无答案字段 |
+| `content_question_knowledge` | owner U、question_revision_id P、knowledge_id P | UNIQUE(question_revision_id,knowledge_id)，INDEX(knowledge_id,question_revision_id) |
+| `content_import_batches` | batch_id P、owner U、kind VARCHAR(24)、input_object_id P?、input_hash H、schema_version VARCHAR(32)、state VARCHAR(16)、row_version V、expires_at DATETIME(6)、summary_json J | UNIQUE(owner,batch_id)，state=validating/preview/confirmed/partial/failed/expired，kind=source_files/questions/web_pages |
+| `content_import_items` | item_id P、owner U、batch_id P、client_item_id VARCHAR(64)、ordinal INT UNSIGNED、command_hash H、state VARCHAR(16)、preview_json J?、error_json J?、result_kind VARCHAR(24)?、result_id P? | UNIQUE(batch_id,client_item_id)、UNIQUE(batch_id,ordinal)，INDEX(batch_id,state,id)，每项独立提交 |
+| `content_web_syncs` | sync_id P、owner U、source_id P、base_snapshot_id P、expected_source_row_version V、candidate_source_id P?、candidate_snapshot_id P?、state VARCHAR(24)、input_hash H、diff_json J?、failure_code VARCHAR(64)?、expires_at DATETIME(6) | INDEX(source_id,created_at,id)，state=queued/fetching/processing/awaiting_confirmation/unchanged/applied/failed/expired，生成active_slot限制同source一个活跃同步；确认变化后建立独立source |
+| `content_publications` | publication_id P、owner U、target_kind VARCHAR(24)、target_id P、target_revision_id P、license_json J、state VARCHAR(24)、row_version V、reviewer U?、reviewed_at DATETIME(6)?、reviewed_hash H?、review_reason VARCHAR(1000)?、withdrawn_at DATETIME(6)? | INDEX(target_kind,target_id,state)，每个目标版本最多一个有效publication，state=draft/in_review/approved/published/rejected/outdated/withdrawn |
+| `content_grants` | grant_id P、publication_id P、subject_kind VARCHAR(16)、subject_id VARCHAR(64)、permission VARCHAR(16)、state VARCHAR(16)、access_epoch V | UNIQUE(publication_id,subject_kind,subject_id,permission)，subject_kind=user/platform，permission=read/use_in_generation，state=active/revoked |
+| `content_dependencies` | owner U、dependent_kind VARCHAR(24)、dependent_id P、dependent_revision_id P、source_id P、source_version_id P、parsing_revision_id P?、block_id VARCHAR(64)?、publication_id P? | UNIQUE(dependent_kind,dependent_revision_id,source_version_id,parsing_revision_id,block_id)按非空规范键实现；INDEX(source_id,dependent_kind,dependent_id)，保存可授权遍历的依赖 |
+| `content_commands` | command_id P、owner U、operation VARCHAR(64)、idempotency_hash H、command_hash H、result_json J、expires_at DATETIME(6) | UNIQUE(owner,operation,idempotency_hash)，只存最小响应与标识 |
+| `content_outbox` | event_id P、aggregate_kind VARCHAR(24)、aggregate_id P、aggregate_version V、event_type VARCHAR(64)、payload_json J、state VARCHAR(16)、attempt INT UNSIGNED DEFAULT 0、next_attempt_at DATETIME(6)、lease_token P?、lease_until DATETIME(6)?、last_error_code VARCHAR(64)? | UNIQUE(aggregate_kind,aggregate_id,aggregate_version,event_type)，INDEX(state,next_attempt_at,id)，state=queued/running/done/failed |
+| `content_deletion_jobs` | deletion_id P、owner U、target_kind VARCHAR(24)、target_id P、state VARCHAR(16)、access_epoch V、steps_json J、failure_code VARCHAR(64)?、next_attempt_at DATETIME(6) | 每对象一个活跃删除，INDEX(state,next_attempt_at,id)，state=queued/running/blocked/succeeded |
+| `content_revocations` | revocation_id P、owner U、target_kind VARCHAR(24)、target_id P、access_epoch V、reason VARCHAR(32)、revoked_at DATETIME(6)、replay_until DATETIME(6) | UNIQUE(target_kind,target_id,access_epoch)，INDEX(revoked_at,id)，墓碑清单在备份之外保留可恢复副本 |
+多态绑定采用三个类型映射表`content_unit_source_bindings`、`content_unit_resource_bindings`、`content_unit_knowledge_bindings`，各含`binding_id P PK`及表中目标字段，分别外键引用source version、resource revision及knowledge。knowledge映射用`knowledge_row_version V`替代target_revision_id。公共`content_unit_bindings`保存binding_id、unit_revision_id、owner、target_kind和ordinal；每个binding恰有一个对应类型映射，Service同事务写入，发布时验证完整性。publication采用source/unit/resource/question四个类型映射表，映射字段publication_id/target_id/target_revision_id建立所属目标复合外键。
+`content_dependencies`增加非空`dependency_key H`，按规范来源定位元组计算，UNIQUE(dependent_kind,dependent_revision_id,dependency_key)替代表中含可空列的唯一键，避免MySQL NULL允许重复。dependent_kind为unit/publication/question，类型映射引用对应版本；source/parsing/block组合外键校验所属关系。生成资源已有`study_resource_dependencies`继续作为该类型的物理依赖表，ContentEvidenceService统一查询各类型依赖。`license_json`结构为`{licenseId,licenseName,allowedUses,redistributionAllowed,attribution,expiresAt?}`，allowedUses来自read/generation/export白名单。
+资源正文、生成请求、正式版本及反馈沿用[资源表结构](#resource-storage)。M3所拥有的节点绑定、进度和命令虽然参与同库事务，写入仍通过M3应用内能力完成。现有`learning_collection`迁移V1/V2保持原文件，新增字段及上述新表使用下一空闲Flyway版本。
+### M2.5 状态机与可用性判定
+
+| 对象 | 允许转换 | 原子条件与用户可见结果 |
+| --- | --- | --- |
+| 上传登记 | receiving→sealed→committed；receiving/sealed→cleaning→cleaned；cleaned按计划复查 | HEAD及有界GET核验通过且确认租约有效才能sealed；正式引用和committed同事务；清理前隔离租约 |
+| 处理任务 | queued→running→succeeded/failed；queued/running→cancelled；running租约过期→failed | 领取增attempt和token，终态提交检查token；终态保持稳定；重试另建job |
+| 页处理 | queued→running→ready/needs_review/failed；needs_review→ready/skipped；failed按显式重试生成新尝试 | 成功页缓存由input/config/engine/hash固定，人工纠正保存新的候选摘要 |
+| 不可变原件快照 | received→usable→withdrawn | 每个来源仅对应一次成功导入的原件；usable须有通过发布校验的解析修订；withdrawn阻止新引用，快照标识仅作内部追溯 |
+| 解析修订 | 创建即不可变正式版本 | 活动指针由版本CAS切换；疑难页仍在候选页表，完整覆盖信息标明成功/跳过/缺口 |
+| 索引构建 | queued→building→ready/failed/revoked；ready→revoked | 构建完成核对manifest和chunk数量后才ready；删除/撤销优先阻断授权 |
+| 内容发布 | draft→in_review→approved/rejected；approved→published/outdated；rejected→draft；published→outdated/withdrawn | 审核固定目标版本、摘要、依赖许可；发布复验reviewedHash；更新后重新提交 |
+| 来源删除 | active→deleting→deleted | deleting在撤销事务提交时即拒绝访问，deleted在全部活跃副本清理确认后设置 |
+`readable`要求主体有权访问且该来源快照有可用解析修订。`searchable`要求同一解析revision的index head ready。`planningEligible`要求有授权的可用范围、可靠定位、结构与覆盖质量达到任务规则，并由服务端按用途判定；文本首片只提供读取，返回false。以上计算结果带原文健康最后检查时间，资源自动检查与维护者复核分别展示。
+每个来源只有一个原件快照；新文件导入失败只影响该次导入任务，不会覆盖或替换其他来源。用户替换内容须按R18删除旧来源并重新导入。重新处理或人工校对只产生同一快照的新解析修订；旧索引不能代表新解析，详情显示`searchable=false`直到对应新索引就绪。历史解析检索须锁定其revision并重新鉴权。
+### M2.6 HTTP公共规则、字段与分页
+
+新接口统一`/api/v1`、camelCase和现有`ApiResponse={requestId,data,error}`。成功时error=null，失败时data=null、error含code/message/details。owner、learner、role、processor、Bucket及key均由可信服务端上下文确定。Cookie认证、no-store和写操作Origin/CSRF沿用M1。未知JSON属性和查询参数拒绝。ID按区分大小写的公开ID比较，所有时间为UTC ISO-8601。
+新增JSON修改接口上限64 KiB，正文/校对/题库批次走有界专用端点，正文总量按需求第10节。名称strip后按码点计长，集合1～100、来源/单元/知识点标题1～200；拒绝控制字符。Markdown原始内容按文本返回，渲染时过滤HTML、危险协议和脚本；富文本Schema逐版本校验。
+现有`GET /collections`保留数组及当前排序。新增列表使用`{items,nextCursor}`，limit默认20、范围1～50，按createdAt/id倒序；来源列表采用关联创建时间。cursor为base64url(payload).base64url(HMAC-SHA256(payload))，payload含v=1、kid、owner、resource/filterHash、limit、lastCreatedAt、lastId、issuedAt、expiresAt。初始有效期30分钟，使用独立服务密钥，验签后校验所有绑定；过期/篡改统一400 INVALID_CURSOR，轮换保留旧kid至最长有效期。游标字段不承载正文或凭据，列表并发新增后刷新首页获取新项，删除项自然跳过。
+新增会创建任务、确认导入、发布和删除的JSON POST使用16～128 ASCII可见字符`Idempotency-Key`，按owner+operation+key摘要去重，相同命令返回原响应，不同命令409 IDEMPOTENCY_CONFLICT。命令规范JSON采用键排序、UTF-8、禁止NaN、数组保持顺序，hash含路径目标和业务字段。初始命令结果窗口24小时，过期后业务唯一约束和删除墓碑继续防重复效果。首次单文件上传保留既定原字节去重语义，重传返回同一来源快照/现有任务。修改操作携带`expectedVersion`，CAS失败返回409 VERSION_CONFLICT，details只包含可访问对象的当前版本。
+#### M2.6.1 集合和来源接口
+
+下表路径均省略`/api/v1`，均需登录，写操作另需CSRF。新增契约为待实施方案。
+| 方法与路径 | 请求和成功data | 主要业务行为与错误 |
+| --- | --- | --- |
+| POST `/collections` | `{name}`→201 `{collectionId,name,visibility,createdAt}` | 兼容现有契约，同名允许；422名称，503依赖 |
+| GET `/collections` | 无参数→200现有DTO数组 | 本人且active，稳定排序，空数组 |
+| GET `/collections/{id}` | →`{collectionId,name,state,version,sourceCount,createdAt,updatedAt}` | 404归属，统计只含有效关联 |
+| PATCH `/collections/{id}` | `{name,expectedVersion}`→更新后详情 | 409版本，422字段 |
+| DELETE `/collections/{id}?expectedVersion=...` | →204 | 锁集合软删并解除关联，来源保留；重复本人墓碑返回204；存在receiving/sealed未取消登记时409 UPLOADS_ACTIVE，先取消或等待回收 |
+| POST `/collections/{id}/source-uploads` | `{fileName,byteSize}`→201上传授权 | 认证、集合归属和额度预留；上传授权只可写一个对象 |
+| GET `/collections/{id}/source-uploads/{uploadId}` | →上传登记状态和已提交结果 | 本人可查询，响应不回显签名 URL |
+| POST `/collections/{id}/source-uploads/{uploadId}/complete` | `{}`→201新建/200复用，响应见接入子设计 | 核验OSS后登记来源与任务；409待上传或确认中，410过期 |
+| POST `/collections/{id}/source-links` | `{sourceId}`→201关联/200已有 | 校验所有权；关联固定使用该来源唯一快照 |
+| POST `/collections/{id}/publication-links`、DELETE `/collections/{id}/publication-links/{publicationId}` | `{publicationId,grantId}`→201/200关联；解除204 | 本人集合选择已授权示例/共享版本，使用独立publication关联 |
+| DELETE `/collections/{id}/sources/{sourceId}` | →204 | 仅解除关联，重复解除幂等 |
+| GET `/collections/{id}/sources` | cursor/limit→`{items:[{source,linkedAt,selectedVersionId,linkVersion}],nextCursor}` | 列表不读取全文 |
+| GET `/sources/{id}` | →`{source,sourceVersionId,activeParsingRevisionId,processing,indexing}` | 唯一来源快照详情，404权限；无候选原件版本 |
+| PATCH `/sources/{id}` | `{title,expectedVersion}`→200详情 | 仅元数据修改，原文不改写 |
+| GET `/sources/{id}/versions/{versionId}/text` | →`{sourceId,sourceVersionId,parsingRevisionId,text}` | 409 SOURCE_NOT_READABLE，错配404 |
+| GET `/sources/{id}/versions/{versionId}/blocks` | parsingRevisionId?/cursor/limit→`{parsingRevisionId,items,nextCursor,coverage}` | 游标绑定revision，单块text及locator/quality |
+| GET `/sources/{id}/versions/{versionId}/original` | →原文件二进制流 | 固定附件Content-Disposition、安全编码文件名、nosniff/no-store；403不会伪装404存储缺失，服务端鉴权后代理流 |
+| GET `/source-capabilities` | →启用格式、需求额度、批量开关、可用处理能力 | 页面按部署能力展示，服务器仍独立校验 |
+SourceSummary固定字段为sourceId/title/kind/mediaType/format/byteSize/createdAt、originalAvailable/storageCheckedAt、readable/searchable/planningEligible、isCurrentVersion。由于个人来源仅有一个原件快照，`isCurrentVersion`在有效来源上恒为true，作为兼容字段不表示存在可切换历史。原件下载由Java受控代理，代理出口再次检查授权epoch。
+集合来源列表采用联合条目。本人来源为`{kind:"source",source,linkedAt,selectedVersionId,linkVersion}`，其中selectedVersionId固定标识该来源唯一快照，不提供选择操作；授权示例/共享条目为`{kind:"publication",publicationId,grantId,targetKind,targetId,targetRevisionId,title,capabilities,linkedAt,linkVersion}`。两类关联的linkId均为UUID，列表按linkedAt/linkId全局倒序，cursor绑定该联合查询。先前单来源接口返回的source字段在source分支保留，接收首片只返回source分支。platform grant仅表示当前已认证用户可访问该发布的约定范围，permission与license仍逐次检查。
+#### M2.6.2 任务、批次、页校对与索引
+
+以下用`B=/sources/{sourceId}/versions/{versionId}`表示兼容路径；`versionId`是该source唯一原件快照的内部ID，不是用户选择历史版本的入口。服务端逐级校验ID归属。
+| 方法与路径 | 输入/成功data | 冲突与失败 |
+| --- | --- | --- |
+| GET `B/processing-jobs/{jobId}` | `{jobId,state,attempt,progress,failureCode,retryable,resultId,updatedAt}` | progress含totalPages?/completedPages/needsReviewPages/failedPages；未知总数为null |
+| POST `B/processing-jobs` | `{processingProfile}`→202 job | profile从服务端白名单解析，已有相同成功结果200复用，活跃任务200返回已有 |
+| POST `B/processing-jobs/{jobId}/retry` | `{}`→202新job及retryOfJobId | 原任务failed且retryable，已有活跃任务返回同任务；不可重试409 |
+| POST `B/processing-jobs/{jobId}/cancel` | `{}`→200终态 | queued/running原子cancelled，已成功409 JOB_ALREADY_COMPLETED；重复取消200 |
+| GET `B/processing-jobs/{jobId}/pages` | 分页→页状态/方法/质量/失败，不返回整批全文 | 查询候选前校验当前权限 |
+| PUT `B/processing-jobs/{jobId}/pages/{pageNumber}/review` | `{decision,baseCandidateHash,expectedVersion,correctedBlocks?}`→校对记录 | hash或版本不符409，非法定位422；hash只用于本次校对比较 |
+| POST `B/parsing-revisions` | `{jobId?,baseParsingRevisionId?,expectedVersion,corrections?}`→201完整解析revision | 首次页校对发布绑定jobId；成功版本人工修订使用baseParsingRevisionId及corrections，jobId为空；未解决页409 REVIEW_REQUIRED |
+| POST `B/index-builds` | `{parsingRevisionId,indexProfile}`→202 build/200已有 | 无可用范围409，M7预算不足429，无索引执行器503 |
+| GET `B/index-builds/{buildId}` | →构建状态、revision、chunkCount、failureCode | 构建与version错配404 |
+| POST `/collections/{id}/import-batches` | JSON items，每项包含clientItemId/fileName/byteSize→201 batch及逐项直传授权 | 文件数及批次总量按需求，重复clientItemId400；每项单独发布 |
+| GET `/import-batches/{batchId}` | →state/summary/items/nextCursor | 单项含resultId或error，不把部分失败当整批回滚 |
+| POST `/import-batches/{batchId}/retry` | `{itemIds}`→202批次状态 | 仅失败项，新item执行关联旧项，不重新导入已成功项 |
+单文件授权对应一个对象。批量端点逐项申请、直传和确认，批次配额与状态独立于单文件协议。源处理取消停止新工作并阻止结果应用，已成功页候选在保留窗口内可供显式新job复用。文本失败时保留原文，正文尚无正式解析版本则返回409。首次解析自动发布需所有结果通过规则，PDF存在待核验页面时等待用户处理后显式发布。
+校对接口expectedVersion针对page review行，首次记录用0，成功插入返回1；解析发布expectedVersion针对唯一source snapshot的rowVersion。删除确认针对source.rowVersion，导入确认针对batch.rowVersion。不存在来源activate或原文appendVersion操作。corrections每项含pageNumber、baseBlockId和完整替换blocks，事务内校验基线及总额度。批次预览及同步确认窗口初值24小时，到期expired且保留最小结果标识，私人预览正文按删除保留策略清理。
+#### M2.6.3 网页、目录、题库与发布
+
+| 方法与路径 | 输入/成功data | 权限与主要规则 |
+| --- | --- | --- |
+| POST `/collections/{id}/web-imports` | `{urls:[...],followSelectedLinks:[]}`→202 batch | 允许站点、选定URL、深度与数量校验，拒绝内网及越站 |
+| POST `/sources/{id}/web-syncs` | `{expectedVersion}`→202 syncId | 同一来源最多一个活跃同步；不修改既有来源快照 |
+| GET `/sources/{id}/web-syncs/{syncId}` | →state/unchanged/diff/candidateSourceId | diff为增加/删除块数和受限文本预览，完整候选鉴权读取 |
+| POST `/sources/{id}/web-syncs/{syncId}/confirm` | `{expectedVersion}`→200新sourceId | candidate可用且基线未变，409过期；内容变化时形成独立来源，不覆盖旧来源，用户可再按R18彻底删除旧来源 |
+| GET `/content/domains`、GET `/content/domains/{id}` | 可访问领域分页、详情 | 仅授权已发布或本人草案 |
+| POST `/content/domains`、PATCH `/content/domains/{id}` | `{code,name,description,expectedVersion?}`→详情 | 平台目录管理员操作，领域私有草案由所有者编辑 |
+| POST `/content/domains/{id}/publish`、POST `.../withdraw` | `{expectedVersion}`→目录状态与版本 | 管理员发布/撤回平台目录，知识点状态与目录快照同事务更新；私有目录可由owner继续编辑 |
+| POST `/content/domains/{id}/units`、POST `/content/units/{id}/revisions` | `{title,objectives,body,bindings,baseRevisionId?,expectedVersion?}`→草案版本 | Schema、版本、目标归属校验 |
+| GET `/content/units/{id}`、GET `/content/units/{id}/revisions/{revisionId}` | →版本化单元与内容引用 | published或本人草案，无个人进度 |
+| POST `/content/domains/{id}/knowledge-points`、PATCH `/content/knowledge-points/{id}` | `{code,name,description,expectedVersion?}`→知识点 | 同领域code唯一；409重复 |
+| PUT `/content/domains/{id}/knowledge-relations` | `{expectedVersion,relations:[{fromId,toId,kind}]}`→新领域版本 | 整批替换前置关系，无环、同领域、权限校验 |
+| POST `/content/question-imports` | `{schemaVersion,items}`或受限JSON文件→202 preview batch | 预览含逐行错误、重复和候选，答案字段仅导入所有者可见 |
+| POST `/content/question-imports/{id}/confirm` | `{itemIds,expectedVersion}`→200逐项导入结果 | 有效行逐项事务入草案，失败行可修正，幂等重试 |
+| GET `/content/questions`、GET `/content/questions/{id}/revisions/{revisionId}` | →题干、选项、知识点、来源及reviewState | 学习者响应无答案，正式使用经M4创建题目会话 |
+| POST `/content/questions/{id}/revisions` | `{baseRevisionId,expectedVersion,question,privateAnswer}`→201草案 | 修改产生新版本，旧作答固定旧版 |
+| POST `/content/publications` | `{targetKind,targetId,targetRevisionId,license}`→201草案 | 校验可再分发权限及全部依赖 |
+| POST `/content/publications/{id}/submit`、POST `.../review` | 提交`{expectedVersion}`；审核`{expectedVersion,decision,reason}` | 平台正式推荐内容管理员审核，固定审核摘要，失败不发布 |
+| POST `/content/publications/{id}/publish`、POST `.../withdraw` | `{expectedVersion}`→200发布状态 | 同事务更新授权门禁并写事件，409版本/审核未通过 |
+| POST `/content/publications/{id}/grants` | `{subjectKind,subjectId,permission}`→201/200 grant | owner或平台发布管理员，授权范围由license限制 |
+| DELETE `/content/publications/{id}/grants/{grantId}` | →204 | 即时撤销后异步清理该接受者私人衍生副本 |
+| GET `/sources/{id}/deletion-impact` | →`{impactVersion,counts,items,nextCursor}` | 本人依赖详情，其他主体只返回脱敏数量 |
+| POST `/sources/{id}/deletions` | `{impactVersion,expectedVersion}`→202 deletionId | 依赖变更409重新确认，提交即停止访问 |
+| GET `/content/deletions/{deletionId}` | →state/steps/failureCode | 删除任务保持本人可查，正文读取已被拒绝 |
+单元和题目发布复用publication操作，目录知识点状态由同一发布事务更新。R17的普通文本/块草案沿用unit revisions及预期版本，后续富交互内容引入新bodySchema并定义兼容读取。基础导出由M7的数据导出任务入口调用M2的exportManifest，M2返回当前授权内容与版本，打包前再次校验撤销清单。
+#### M2.6.4 错误与响应示例
+
+| 状态 | 错误码 | 调用方动作 |
+| --- | --- | --- |
+| 400 | INVALID_REQUEST / INVALID_CURSOR | 修正字段、查询参数或重新拉首页 |
+| 401 / 403 | AUTH_REQUIRED / CSRF_INVALID / OPERATION_FORBIDDEN | 恢复登录或CSRF，管理操作检查角色 |
+| 404 | CONTENT_NOT_FOUND | 显示不可访问或已移除，不暴露其他主体对象 |
+| 409 | VERSION_CONFLICT / IDEMPOTENCY_CONFLICT / REVIEW_REQUIRED / SOURCE_NOT_READABLE / STORAGE_QUOTA_EXCEEDED / UPLOADS_ACTIVE | 根据details恢复版本、校对、取消登记或清理空间 |
+| 413 / 415 / 422 | SOURCE_TOO_LARGE / UNSUPPORTED_SOURCE_FORMAT / VALIDATION_ERROR | 修正大小、格式或字段，保留用户已填信息 |
+| 429 | UPLOAD_CAPACITY_EXCEEDED / PROCESSING_QUEUE_FULL / QUOTA_EXCEEDED | 展示Retry-After及可操作原因，主动重试 |
+| 503 | CONTENT_UNAVAILABLE / SOURCE_STORAGE_UNAVAILABLE / PROCESSOR_UNAVAILABLE | 展示依赖不可用，保留已保存数据及任务ID |
+上传接收成功示例采用如下data。状态字段取提交后实际查询值，处理足够快时可以已终结。
+```json
+{
+  "requestId": "9d4a95cd-0e2a-46ac-8374-e7b6cfb3c8de",
+  "data": {
+    "source": {
+      "sourceId": "a23c3c38-38a4-4fce-998d-e0a2b59950b0",
+      "title": "MySQL基础", "kind": "file", "mediaType": "text/plain",
+      "format": "txt", "byteSize": 1200, "createdAt": "2026-11-25T08:00:00Z",
+      "originalAvailable": true, "storageCheckedAt": "2026-11-25T08:00:00Z",
+      "readable": false, "searchable": false, "planningEligible": false,
+      "isCurrentVersion": true
+    },
+    "sourceVersionId": "b30be92f-c314-4c37-b785-d1edc84e7146",
+    "reused": false, "linked": true, "selectedVersionId": "b30be92f-c314-4c37-b785-d1edc84e7146",
+    "processing": {
+      "jobId": "a2b90d82-67fe-4428-a64d-df936e1cacd9", "state": "queued",
+      "statusUrl": "/api/v1/sources/a23c3c38-38a4-4fce-998d-e0a2b59950b0/versions/b30be92f-c314-4c37-b785-d1edc84e7146/processing-jobs/a2b90d82-67fe-4428-a64d-df936e1cacd9"
+    }
+  },
+  "error": null
+}
+```
+### M2.7 文件接入与额度事务
+
+1. 浏览器向 Java 申请授权，仅发送文件名与声明字节数。服务端校验会话、Origin/CSRF、集合归属和启用格式，按账号→usage→集合加锁，预留声明大小，登记唯一上传 ID、对象键及过期时间。每次登记都是一次新导入，不接受目标source或预期原文版本。申请重放在同一绝对截止时间内返回同一登记的授权，到期必须重新申请。
+2. Java 在事务外签发 V4 预签名 PUT，绑定专用私有 OSS Bucket、唯一键、Content-Type、Content-Length 和 `x-oss-forbid-overwrite:true`。浏览器将 File 原字节直接 PUT 到 OSS。Java 上传链路无需本地目录。Bucket 禁用版本控制且禁止公开访问。浏览器使用固定来源的 CORS 规则，OSS 签名负责对象和操作授权。
+3. 确认时 Java 短事务领取验证租约，检查登记和归属。事务外 HEAD 核验实际长度，再用 OSS GET 按预留大小有界读流，检查文件头、计算可信 SHA-256 并核对实际读取长度。忽略浏览器提供的摘要、ETag 或 OSS 元数据摘要。只有验证完成才 CAS 为 sealed。对象只允许首次写入，签名仍有效时也不得覆盖。
+4. 发布事务按账号→必要来源授权根→usage→集合→上传登记锁定，重验归属、租约及额度。新对象把预留转为正式用量，复用对象释放预留。新的来源及其唯一原件快照、集合关联、admission、初始任务及确认响应一并提交；相同原字节命中去重时复用已有来源快照。重复确认返回持久化结果，冗余候选转 cleaning，不能因响应丢失再次扣额。
+5. 上传超时由客户端尝试确认原 uploadId。对象未到时返回409 UPLOAD_NOT_READY，可在原授权窗口内重试同一 PUT；确认竞争返回409 UPLOAD_VERIFYING。过期403系OSS签名失败，Java未提交的过期登记返回410 UPLOAD_EXPIRED。已提交登记可重放确认结果，授权到期不改变发布状态。
+6. 上传去重依据确认时的实际内容；内容变化建立独立sourceId，不覆盖任何已接收原件。若要替换旧资料，先通过来源删除流程检查并确认影响，再独立上传新文件。集合删除或权限撤销先提交时，确认不得发布，保留可追踪的清理记录。
+签名有效期初值5分钟，确认必须在其后5分钟内开始，有效验证租约可跨确认截止时间完成。失败候选只能在确认不再可领取、验证租约已隔离，且签名到期加迟到写入宽限后删除。对象删除之前保留禁止覆盖的现有对象，可防止仍有效的授权借删除重新写入。预留失败或重放按实际对象去重仅发生在确认时，空间满时可通过已有来源关联入口复用，不签发超额新授权。
+数据库隔离级别采用READ COMMITTED的显式行锁与唯一约束，时间和租约以数据库UTC为准。死锁/锁等待失败仅对纯数据库事务最多重试2次，初始退避50/150毫秒并加随机抖动；OSS及远程执行保持原登记ID。事务结果不确定先查命令/上传登记，禁止直接删除候选。
+<a id="upload-queue-cancellation"></a>
+
+#### M2.7.1 上传队列、进度与主动取消（前端已实现，后端取消待实施）
+
+**2026-11-28 前端实施记录：** `frontend/src/stores/uploadQueue.ts`统一调度传输，`UploadQueuePanel.vue`在App层显示队列；集合导入支持多选/拖放。字节进度、中止传输、429暂停、当前页重试及刷新后的登记查询已接入；按账号保存公开任务引用，不保存文件内容、文件名或授权URL。后端取消接口尚未实现，调用失败显示“取消待确认”，不能据此前端代码宣称名额已释放。前端build、lint及3项队列替身测试通过；真实浏览器视觉、OSS与端到端取消联调未执行。以下方案中的后端状态迁移、空间结算、清理与回退仍待实施。
+
+**原问题与后端现状：** 当前浏览器直传失败不通知Java取消登记；`pendingCount`仍统计receiving/sealed，账号达到2个登记后返回429。当前候选清理在confirmBy再加2分钟后领取，每分钟扫描；按现有5分钟授权及额外5分钟确认，通常登记创建约12～13分钟后才能释放名额。原前端仅在弹窗展示阶段文案，无持续队列、传输百分比和取消接口调用。本节替代“明确失败只能等超时释放名额”的目标行为，不宣称后端取消和清理代码已修改。对应AC-R9-11～14。
+
+**队列与界面：** 选择文件即创建浏览器内队列项，浏览器负责本地File传输调度，Java负责上传登记、来源发布及持久处理任务。队列由资料库页面上层持有，关闭弹窗、切换站内页面不销毁正在传输的任务；提供逐文件重试、取消和收起入口。等待、上传中、确认中、处理中、成功、失败、取消中和已取消分别展示。传输进度记录已发送字节/总字节，不能计算时显示阶段和不定进度；传输100%仅表示浏览器发送完毕，不能表示OSS核验、解析或检索成功。后端阶段以状态查询结果更新，取消中直至服务端确认才显示已取消。
+
+前端初值最多同时执行2个“申请授权→传输→确认”流水项；等待项不申请授权、不预留空间，确认完成后释放前端流水位置，解析不占浏览器传输位置。服务端每账号2个活跃登记的限制仍是权威约束，其他标签页/设备可能占用名额；429暂停领取新项、显示等待或取消提示，不自动密集重试。前端队列不引入消息中间件，后端解析继续使用既有持久任务。该并发值为沿用当前约束的实施初值，不是测量结果。
+
+**取消与失败：** 等待项可本地取消；已获得uploadId的项先停止浏览器传输，再发送受保护的取消请求。申请或确认响应丢失时，先用同一幂等键重放申请或查询登记，不新建登记猜测结果。明确直传失败的项自动尝试取消，网络超时等未知结果先查询/确认原登记；用户明确取消时不再主动推动发布。取消失败保留uploadId和原幂等键，显示“取消尚未确认”并允许重试；浏览器离线或退出时由后台超时回收兜底。取消生效后重试才建立新登记/新幂等键；未确认终态时复用原命令。取消上传不等于删除已发布来源，也不等于取消已启动的解析任务。
+
+取消与complete遵循同一账号→usage→集合→登记锁序及发布门禁。取消先提交则逻辑终态为cancelled，隔离核验租约，任何在途核验/迟到确认不得发布；发布先提交则取消返回409及业务提示，保留正式来源和处理任务。取消receiving/sealed不能触碰已有正式对象引用。重复取消返回同一状态，状态查询不重新签发URL。清理工作状态独立记录pending/running/blocked/succeeded，不把“已取消”显示为“文件已擦除”。当前receiving/sealed→cleaning/cleaned不足以表达该业务终态，实施时须迁移状态字段或新增独立取消标识与查询投影。
+
+**名额、空间与原件分别结算：** 取消事务立即释放活跃上传名额，取消登记不再计入pendingCount；仍可能写入的对象保留空间预留和可追踪清理责任。预签名地址不因数据库取消自动失效，不直接相信浏览器报告“403/失败/已中止”就退还空间。只有服务端核实不再可能写入且对象已清除，才幂等退还预留；正式对象仍按去重引用结算。未完成清理的取消登记不占活跃名额，但计入待清理字节及滞留登记上限；该上限、429退避与签名窗口须在实现前配置并验收，避免循环取消绕过额度或无限创建候选。
+
+取消立即禁止确认，不必继续等确认截止才允许进入清理准备；实际删除需签名写入窗口结束、在途租约隔离及迟到写入宽限满足。原件存在时先保留禁止覆盖保护，再按精确对象键异步删除和复查；迟到PUT不能产生正式来源或漏计空间。历史无取消标识的receiving登记沿用原超时扫描，不能迁移时直接删文件。签名5分钟、确认额外5分钟和清理宽限2分钟暂保留为当前初值，后续凭真实上传/网络证据调整，不作为用户取消后继续占活跃名额的理由。
+
+**接口增量（均为拟议，未实现；JSON沿用camelCase、ApiResponse及no-store）：**
+
+| 方法与路径 | 用途/鉴权 | 请求与响应 | 状态和幂等语义 |
+| --- | --- | --- | --- |
+| POST `/api/v1/collections/{collectionId}/source-uploads/{uploadId}/cancel` | 本人集合及登记；Cookie会话、Origin/CSRF校验；浏览器失败或用户取消调用 | 必须为空JSON对象`{}`，不接受owner、对象键或可信失败断言；返回uploadId、state、slotReleased布尔值、cleanupState、updatedAt；不返回签名URL | 200表示取消已持久化、活跃名额已释放，不表示物理删除完成；重复取消200；发布先提交409 UPLOAD_ALREADY_COMMITTED；无身份401、无权/不存在404、格式400、依赖503；业务状态本身幂等 |
+| GET `/api/v1/collections/{collectionId}/source-uploads/{uploadId}` | 既有查询增量，仅本人 | 保留既有state/expiresAt/confirmBy/result，新增slotReleased、cleanupState、updatedAt；取消状态及清理状态单独表达 | 200状态快照；401/404/503；现有消费者与历史登记字段默认值随Schema迁移明确 |
+
+进度采用浏览器支持上传字节事件且可中止的传输机制，实现前核对所选浏览器API，不依赖普通fetch提供上传百分比；不新增服务端转传文件。重新打开页面仅恢复服务端任务和安全的公开ID，本地File不持久存储，不能承诺刷新或关浏览器后继续传输。服务端返回已提交结果后按jobId恢复解析状态；需要重选文件时明确提示，不能伪造断点续传。持久化任务引用须按账号隔离并在退出清除，不存凭据、预签名URL或文件正文。
+
+**验证与兼容（待执行）：** 扩展DTO/状态Schema、迁移、Controller/Service、Mapper统计和候选清理器时同步更新协议与客户端类型；不改变Agent V10。至少验证排队不预留、实际字节进度、关闭弹窗继续、同账号多标签页429、明确失败取消、取消响应丢失重放、取消/确认双方先提交、核验迟到、签名有效期间取消后迟到PUT、清理失败重启、重复退额拦截、账号切换和刷新恢复。回退先关闭新上传/取消入口并停调度，保留取消标记、候选及额度；旧版若不识别取消发布门禁则不得恢复写入。真实OSS与浏览器联调仍待执行，不用静态检查替代。
+
+### M2.8 处理协议、页级恢复与结果发布
+
+本地和远程处理共用`source-processing-1`逻辑协议。执行输入包含jobId、sourceVersionId、attempt、leaseToken、processorId、processorVersion、configHash、inputHash、resultSchemaVersion、mediaType、original={objectId,rawSha256,byteSize}、limits和授权读取句柄。SHA在HTTP JSON编码为64位小写hex，入库转H。句柄由Java按任务签发，绑定job/attempt/object/epoch及5分钟有效期；Java流式读取入口逐次核验任务仍running，凭据通过Authorization传递。Python获取指定对象的字节，Bucket权限由Java持有。
+远程服务使用TLS和独立服务凭据，Java的原文授权同时验证服务身份与短期句柄。服务凭据通过运行环境注入并支持双key短期轮换，权限只含source-processing，禁止用户Cookie替代服务认证。内部接口POST `/internal/v1/source-processing-tasks`按(jobId,attempt,inputHash)幂等，GET `.../by-job/{jobId}?attempt=...`用于未知受理结果查询，GET `.../{taskId}`返回状态，GET `.../{taskId}/result`取候选，POST `.../{taskId}/cancel`幂等取消。Java轮询并调用自身结果Service应用，Python持久任务和候选采用独立表`source_processing_tasks`、`source_processing_page_results`，各自UNIQUE(jobId,attempt)及(taskId,pageNumber,inputHash,engineConfigHash)。
+结果必含schemaVersion、jobId、sourceVersionId、attempt、leaseToken、inputHash、processorId、processorVersion、configHash、blocks、qualitySummary、coverage、resultHash。租约只参与身份核对，resultHash覆盖除leaseToken/resultHash外的规范结果字段。configHash覆盖完整格式配置、规范化与分块参数及引擎版本，使用同M2.6规范JSON规则。双方测试向量覆盖空数组、中文、emoji、数值及键序。
+block包含blockId、ordinal、text、locator、quality。ordinal从0连续，blockId在revision内唯一。textRange={kind,startCodePoint,endCodePoint}，码点左闭右开，块长度必须等于end-start；pageRegion={kind,pageNumber,regions,readingOrder}，页码从1起，regions为可空数组，有坐标时x/y/width/height在0～1内且边界不越页。SQL、表格区域保留结构不可靠标记。TXT块最大2000码点、最多500块，单结果正文不超过需求文本总额度；PDF页内可多块，协议最多10000块，单块最大20000码点，结果JSON传输上限32 MiB。原始限制由服务端任务配置发出，结果超限明确失败。
+quality={state:usable/needs_review/excluded,method,signals,reviewedBy?}，信号含引擎原始置信信息及其量纲、乱码/结构检查和不确定项。coverage={totalPages?,usablePages,skippedPages,unresolvedPages}，TXT使用totalPages=null及空页数组。人工确认只能标注已核对的具体页/块，平台文案区分文本提取、OCR、人工校正和自动检查。
+PDF执行器按页读取文本层和版面质量，可靠文本页直接提取，扫描或质量差页渲染并OCR，同区域提取/OCR择优去重。渲染和OCR在受限独立进程内执行，应用配置初始单worker、每文档2 GiB内存、临时目录2 GiB、单页渲染不超过需求像素上限，任务总页数/窗口/单页时间引用需求10.2；超限停止对应页并记录RESOURCE_LIMIT。无密码解密流程的加密文件明确失败。引擎由M6配置适配器选择，依赖版本、语言包及模型摘要固定进任务config；实现时以标注样本确定具体引擎组合，现阶段协议不依赖厂商字段。
+页进度每完成一页就保存候选及摘要，工作器复用成功页前比较原文、页码、处理配置及引擎版本。任务中断后60秒内失联识别，2分钟内进入failed并可显式重试。新job可以引用兼容成功页，失败页和待核验页继续处理；已取消任务的成功页只供用户显式新请求引用。
+结果应用事务锁账号→来源→原件快照→任务，重验epoch、running、attempt/token、输入和结果摘要。相同job已成功且摘要相同返回原revision，摘要不同409 RESULT_CONFLICT。首次自动发布无疑难页时，同事务插revision/blocks/依赖、切active指针、写任务succeeded及index-requested事件；索引功能未启用时保持not_requested。存在疑难页时任务返回阶段`awaiting_review`进度但state保持running且释放执行资源，业务审核等待期限初始24小时，使用独立reviewDeadline，执行租约清空，恢复扫描按stage处理。用户校对完成后发布事务把同job置succeeded；到期failed/REVIEW_TIMEOUT，原候选按保留策略清理。stage枚举queued/executing/awaiting_review/finalizing/finished，约束awaiting_review仅允许无执行租约的running状态。
+`awaiting_review`由持有效执行租约的结果事务进入，进入后attempt固定，校对和发布改为账号/版本/job锁及expectedVersion检查，不接受旧worker后续输出。该阶段占用同配置活跃job唯一槽，释放工作器执行槽，队列容量按queued及真正执行中任务统计。校对输入corrections按pageNumber、baseBlockId和替换blocks明确表达，空页仅允许skip；修订已成功解析时使用基线revision，在新事务分配revisionNumber、job_id为空并保留base_revision_id，旧job终态保持稳定。
+渲染图和OCR中间文件登记到content_artifacts，服务器生成key为`learnweave/sources/{uploadId}/artifacts/{jobId}/{artifactId}`，原件继续使用`.../{uploadId}/original`。artifact授权读取绑定来源、页码、job、epoch，禁止客户端提交任意key。适配器采用原件/派生件两种受限key构造器，原件大小按启用格式的需求额度，派生件按任务磁盘与像素上限。artifact先登记receiving，事务外写OSS并核验后available，未知写入按登记清理；临时派生件在任务完成及恢复窗口后清理，用户原页核对所需渲染图可重建并受同一删除流程管理。
+规范JSON遵循RFC 8785的字符串、键排序及数值编码，所有摘要以UTF-8无BOM字节计算，服务端先校验字段/数值范围。Java/Python配置及结果各保留至少一组固定输入→规范字节→SHA-256测试向量，结果摘要不含租约身份字段；原文inputHash绑定objectId/rawSha256/byteSize、sourceVersionId、processor与configHash，续租不会改变输入摘要。
+### M2.9 调度、并发、重试和清理参数
+
+下列为建议实施初值，均需真实环境验证。需求额度、OCR时间及试用预算以需求第10节为主。
+| 项目 | 初始设计 | 超时/超额行为 |
+| --- | --- | --- |
+| 直传与确认 | 每账号最多2个未终结上传，全局初值20个；确认GET流全局2、每账号1 | 429及Retry-After；数据库锁控制登记数，确认流使用运行槽 |
+| 上传授权与确认 | PUT签名5分钟，确认截止为签名到期后5分钟；验证租约45秒、10秒心跳，取流硬上限30秒 | 租约失效停止读流和发布；确认过期转cleaning |
+| 文本工作器 | 全局1，轮询1秒，每次领1项，队列最多10项、等待5分钟 | 超额429，排队到期failed/QUEUE_TIMEOUT，原文保留 |
+| 执行租约 | 30秒、每10秒续租、每10秒扫描，文本执行窗口60秒 | 过期failed/WORKER_INTERRUPTED；只扫描stage=executing/finalizing |
+| 内部HTTP | 连接2秒、普通查询10秒，传输独立30秒，状态轮询2秒退避至10秒 | 受理未知按原job/attempt查询，重投最多2次且不超过业务deadline |
+| 候选对象清理 | 每分钟扫描，等待签名失效、确认截止及活跃租约退场，再加2分钟宽限，删除失败10秒起指数退避至10分钟 | 清理墓碑7天每小时复查迟到PUT；超过需求清理期限告警及blocked状态 |
+| 原文健康 | 读取时核验，后台每小时最多100个对象HEAD | missing/corrupt独立更新，正文有效且仍授权可读 |
+| 事件交付 | outbox短租约30秒，失败退避至10分钟 | 持续保留失败事件供重放，禁止静默丢弃撤销/删除事件 |
+多实例确认槽按全局→用户顺序取得，失败释放已得槽。租约与登记绑定，发布前再次验证。单实例可用Semaphore限制确认流，数据库登记与业务锁仍负责状态一致性。配置变更记录版本，能力端点返回生效限制。
+`content_runtime_slots`是运行设施表，字段slot_key VARCHAR(160) ASCII binary PK、holder_token P?、lease_until/heartbeat_at DATETIME(6)?，无通用自增id。上传和执行槽使用不同前缀，领取通过数据库时间CAS，token失效即失去发布权。`content_consumed_events`为消费者去重表，字段consumer VARCHAR(64)、event_id P、consumed_at DATETIME(6)，PK(consumer,event_id)，业务效果和去重记录同事务。登记reserved_bytes释放后写0，避免清理重试重复扣减；旧committed登记保留原对象引用事实。
+INVALID_TEXT、EMPTY_TEXT、TEXT_TOO_LARGE、UNSUPPORTED_FORMAT、INPUT_CORRUPT为不可原样重试失败；WORKER_INTERRUPTED、STORAGE_UNAVAILABLE、TEMPORARY_ENGINE_ERROR在依赖恢复后可重试；超时需用户明确重试且受预算限制。显式重试请求新Idempotency-Key创建新job，原失败job保留，重复重试依据命令及active唯一键返回同新任务。源版本撤回、删除和账号关闭优先阻止执行。
+### M2.10 索引发布、检索与引用定位
+
+解析版本发布后写outbox `content.parsing.published`，M6按revision、分块和embedding配置构建影子索引。每个chunk保留sourceVersionId、parsingRevisionId、blockId、页码/区域及原文范围，物理索引名含buildId。构建完成回报manifestHash、chunkCount和配置，Java校验构建身份及解析仍适用后CAS更新index head。新构建失败保留旧物理索引及失败记录，当前解析详情继续显示新版本未就绪。
+检索请求由Java发放限定sourceVersion/revision/build的manifest，M6只在其中过滤召回，再通过ContentEvidenceService取片段；回传引用必须属于manifest。source删除/授权撤销事务完成后，即使旧物理索引尚未清理，片段解析仍拒绝。M6不得直接把旧索引中私人正文返回给浏览器或新模型调用。缓存key包含主体、epoch、revision及build，授权检查每次执行。
+引用定位GET原文/blocks接口，固定历史revision，原文缺失时返回已授权解析及“原件暂不可用”状态。原文撤销后的引用仅保留必要标识与失效原因，清理历史回答、导出和派生正文的私人片段。全文搜索能力与向量检索分别度量，索引ready不代表内容已通过事实或教学质量验证。
+### M2.11 网页接入与手动同步流程
+
+WebSourceService规范化https URL，清理fragment、保留有语义查询参数，允许域名由部署配置白名单控制。抓取执行器在每次DNS解析、连接及重定向前验证目标IP为公网，拒绝loopback、私网、链路本地、组播、云元数据及IPv4映射绕过；实际连接固定到已校验IP并保持正确TLS域名验证。最多3次重定向，仍限制同允许站点，跳站需另行选定并通过允许规则。受控出口代理也执行相同网络边界。
+请求不携带学习者Cookie、Authorization或源站登录态，遵循站点访问许可，使用独立User-Agent，单页/批次限制和抓取时限引用需求10.3。响应读取按实际解压后字节数限额，拒绝解压炸弹及非允许媒体类型，正文去脚本、样式、导航等噪声后生成候选块，原始响应保存私有快照。URL中的用户信息拒绝，日志只记录请求ID和允许站点分类。
+首次抓取成功按文件接入相同对象/额度/任务事务登记，kind=web。手动同步固定当前source行版本和内容摘要作为基线，使用ETag/Last-Modified条件请求但仍按实际内容hash确认变更。304或相同内容返回unchanged；内容变化生成候选快照及解析，展示差异后用户确认才建立独立source，不覆盖旧来源或替换集合关联。基线已变返回409，抓取失败继续保留旧来源和旧索引。自动定时同步未来沿用相同命令及确认策略，授权未开启时仅提供手动入口。
+### M2.12 目录、知识关系、题库和共享发布
+
+平台目录由管理员维护，用户来源可标领域/知识点并建立私有单元草案。单元保存学习目标及引用内容，学习顺序和进度由M3另存。发布前锁领域/单元根对象，验证所有知识点属于同一领域、prerequisite无环、引用版本可用、正文Schema有效、依赖许可允许对应受众。并发图修改用domain.rowVersion串行化，发布后新编辑建立新revision，原路线保持旧revision。
+公开目录只投影已发布的领域/知识点元数据，内容正文、来源、单元、题目和资源仍逐项检查publication/grant。domain/knowledge每次变更保存catalog snapshot，发布后的code稳定，名称/描述/关系修改通过新rowVersion快照留痕，历史上下文固定snapshotId。目录撤回停止作为新推荐入口，历史材料阅读按其自身许可判断，来源撤销另按权限门禁处理。
+题库导入格式`question-import-1`包括clientItemId、kind、stem、options、privateAnswer、rubric、knowledgeIds、sourceRefs和gradingKind。JSON只接受定义字段，单次导入最多100题、文件5 MiB为增强功能建议初值。预览逐项返回路径化错误、规范化题干和重复摘要，答案仅导入所有者可见且按敏感内容处理。确认选定有效行后逐行短事务写question/revision/answer/knowledge及item结果。UNIQUE(batchId,clientItemId)与题目内容摘要匹配防重，重复内容提示复用/显式新版本，禁止偷偷覆盖旧题。
+题目reviewState为unreviewed/reviewed/rejected，发布需结构、答案完整、来源/许可及评分方式校验，SQL题的参考答案和数据集由隔离评测器验证，失配则拒绝发布。M2提供正式版本及隐藏负载的受控接口，M4另存题目是否暴露、是否辅助、题集用途和独立验证资格。导入或普通发布不会自动赋予独立验证资格。
+共享以publication固定来源/单元/资源/题目版本。作者声明用途及再分发许可；平台正式推荐需管理员审核，明确指定用户的私有分享也校验依赖权限和共享范围。许可不允许转授权的来源只能在原受众内引用。读者通过grant获取内容使用权，个人路线/进度保持独立，复制模板时M3建立新对象并保存模板版本。
+撤回publication或grant时锁publication根行并递增epoch，写撤销记录和outbox。通过受影响的grant生成的私人衍生正文也进入依赖清理；相同内容存在其他有效独立许可时先重新验证并重建授权链，避免凭失效grant继续读取。内容更新只创建新发布，旧发布可标outdated并提示差异，撤回后任何版本入口仍执行当前授权。
+### M2.13 删除、导出、备份与跨模块事件
+
+<a id="source-deletion-slice"></a>
+**2026-11-27 Java文本切片实施边界：** `SourceController`、`CollectionSourceController` / `SourceDeletionServiceImpl`、`SourceDeletionMapper` 与 V6 已落地成员移除、删除预览、确认撤销、持久清理及重试。该切片只清理当前Java持有的集合关联、处理任务、解析修订/块与原件；索引、路线、笔记、生成资源、导出和备份重放尚未接入，预览以 `unavailableScopes` 明示，不能把当前任务 succeeded 当作全平台R18验收。以下跨模块事件、撤销清单及备份方案仍为目标设计，未因本切片生成虚构消费者或空成功回执。接口与逐文件实现见[删除与重新导入教程](M2/M2_来源删除与重新导入.md)。
+
+当前接口均取登录身份，使用既有Origin/CSRF门禁和no-store：`DELETE /api/v1/collections/{collectionId}/source-links/{linkId}`只移除一个关联；`GET /api/v1/sources/{sourceId}/deletion-preview`返回影响摘要与impactVersion；`POST /api/v1/sources/{sourceId}/deletions`携带impactVersion确认，202表示已撤销且清理未完成；`GET /api/v1/sources/{sourceId}/deletions/{deletionId}`查询；相同路径追加`/retry`以POST空对象恢复blocked任务。外人和失效来源正文404；影响变化409；确认丢失响应后重发返回同一deletionId。前端调用方已接入`CollectionSourcesPage.vue`；浏览器及真实OSS端到端联调仍待执行。
+
+当前来源为active→deleting→deleted；删除任务为queued/running/blocked/succeeded，stage为database/original/done。数据库清理先断活动解析指针，再删块、修订、任务重试关联、任务、规范接入映射与唯一快照。仍有其他来源引用同一原件时保留原件及额度；最后一个引用移除时将原件标记deleting，阻止去重接入的新引用，持久化OSS清理计划。签名上传的确认窗口加2分钟宽限后再执行幂等删除，事务外OSS调用成功后才移除hash映射并退额度；原登记交回已有候选清理器复查迟到PUT。删除墓碑保留不含正文的来源ID、epoch和任务分类。不能回滚已物理清理的数据。
+
+当前调度每5秒领取一项、租约90秒，失败一分钟后重试，累计attempt达到5后失败转blocked，用户重试重置attempt但保留同一任务；进程中断由过期租约重新领取。时间显式以UTC写入，避免数据库会话时区使队列推迟。该参数是本切片实施初值；未验证24小时清理告警、生产多实例与备份恢复。源码级测试和真实MySQL/OSS替身证据见教程，真实OSS与浏览器待执行。
+
+删除影响预览聚合集合关联、唯一原件快照、单元/资源、路线、笔记、活跃任务及索引，生成impactVersion，摘要覆盖依赖ID及根对象版本。用户确认后事务按账号→usage→source→快照→任务→删除记录锁定，重算影响摘要，匹配才置deleting、增epoch、撤销授权、取消活跃任务、记录revocation及outbox、创建deletionJob。此刻后续读取返回404，删除任务仍可由原owner查询。
+清理步骤记录原对象、解析与页候选、渲染图、OCR中间件、索引、缓存、生成输入/候选/回答/资源及导出副本的逐项结果。M3/M4/M5保留无私人正文的必要证据ID和失效说明，复制片段及选段需擦除。原对象只在全部正式版本引用已撤销后转deleting，阻止新引用，OSS删除幂等确认后置deleted并清理key/hash映射。删除失败返回清理中或blocked，按需求24小时活跃副本期限告警，成功状态需所有负责方确认。
+| 事件 | 必要负载 | 消费方及幂等效果 |
+| --- | --- | --- |
+| content.source.received | eventId/sourceId/versionId/owner/epoch | M7观测接收，后台处理直接查询持久任务 |
+| content.parsing.published | versionId/revisionId/resultHash/coverage/epoch | M6建立指定索引，M3展示可用版本提醒 |
+| content.publication.revoked | publicationId/grantId?/epoch/revocationId | M3/M6停止新使用并清理受影响派生副本 |
+| content.source.deletion.requested | deletionId/sourceId/epoch/revocationId | M3～M7按依赖清理并回报步骤，重复eventId只应用一次 |
+| content.index.ready | buildId/versionId/revisionId/epoch | M6切检索入口，业务详情可查询新能力 |
+同Java库消费者可在应用内同事务完成即时门禁，异步事件采用outbox；跨服务采用至少一次投递和消费者`content_consumed_events(consumer,event_id)`复合唯一键去重。事件payload只含必要标识、版本和错误分类。发送成功但确认丢失可重发，consumer持久幂等记录和业务更新同事务提交。
+导出任务冻结对象版本列表，每次分批读取和交付前再核验权限及撤销epoch。包内Markdown/JSON格式和备份、审计保留沿用需求10.8。原文件按用户选择及许可单独受控导出，临时ZIP属于敏感副本，限时读取、一次授权并跟随删除清理。恢复时在隔离环境加载MySQL和OSS一致备份，先重放备份之后的revocation清单，再清理旧正文/索引，验证越权负例后开放服务。数据恢复目标按需求10.7测量。
+### M2.14 关键并发、失败与事务边界
+
+同一操作只锁涉及对象。当前Java文件路径按账号→usage→集合（涉及集合时）→来源授权根→快照→任务→修订/关联顺序；结果发布不涉及账号/usage，按来源根→任务。清理不依赖账号active状态，按usage→来源根→删除任务。此顺序与接入去重共用usage串行化，禁止删除先持来源根再反向等待usage。目标多对象路径的账号、同层来源/发布授权根分别排序，并在其依赖落地前验证全链锁序。source即授权根只锁一次；新文件接入按usage锁和canonical内容映射完成去重。发布授权、grant撤销及依赖应用共同锁其publication根，依赖所涉所有根在事务开始前解析并按统一顺序加锁，事务内重验根集合和epoch。跨M2/M3资源应用沿用授权根先行规则，数据库事务内执行所需模块方法。
+| 竞争或故障 | 明确裁决 |
+| --- | --- |
+| 同账号同文件并发上传 | usage行串行化额度，hash/admission/link/job唯一键兜底，失败候选进入清理 |
+| 重试与原worker迟到结果 | 新job/attempt及token检查隔离旧结果，原任务终态稳定 |
+| 取消与成功同时提交 | 锁任务CAS，先提交终态生效；成功先提交返回409取消失败，取消先提交拒绝结果 |
+| 两次人工校正同一页 | review.rowVersion和baseCandidateHash检测冲突，保留胜出内容，返回当前版本 |
+| 新解析与索引完成交错 | build固定revision，只有仍适用的解析CAS切head；历史索引不冒充最新 |
+| 删除与发布/生成应用交错 | 共同来源授权根锁与epoch复核决定先后，删除先提交则禁止新发布/应用 |
+| OSS成功但SQL回滚/响应丢失 | 回滚候选由登记回收；提交未知先查询登记/命令，已committed返回原结果 |
+| 网页抓取/OCR/AI服务失联 | 原文和已有正式结果保留，任务有分类失败及显式恢复入口 |
+| outbox投递失败 | 业务授权门禁已生效，异步清理继续退避和告警，记录每步未确认状态 |
+| 新版本过期或许可被撤销 | 应用前重验依赖与预期版本，409或superseded，原始候选按保留策略清理 |
+### M2.15 安全、运行观测与页面行为
+
+全部文件、网页文本、题目和模型候选作为不可信输入，经过大小、Schema、归属、版本和用途验证。内容读取与模型调用分开授权，私有原文按任务所需片段最小化传输。下载头防脚本执行，HTML/Markdown显示时按安全渲染规则处理，抓取与解析进程限制网络、内存、磁盘和执行时间。业务数据库及隔离SQL评测实例分别配置账号与网络。
+普通日志只包含requestId、公开任务/事件ID、阶段、耗时、分类错误及结果码，禁止原始文件名、URL查询串、正文、答案、凭据、签名URL和哈希。指标包括上传接收/拒绝数量、临时空间、reserved/used、队列年龄、租约失联、页失败/待校对、清理积压、索引延迟、重复应用拦截和实际费用。超过清理期限、恢复目标或依赖故障产生告警，指标目标以需求Q1～Q8和第10节为准。
+资料页面显示接收、处理、校对、索引分别状态，保留jobId后刷新可恢复。原件接收成功后处理失败显示失败原因与可重试性；索引失败仍可打开有效正文。文件内容修改按删除旧来源并重新上传处理，不做原件版本差异或切换；删除前展示依赖影响，提交后展示清理进度。表单失败保留输入，列表与创建错误独立呈现，字段错误与焦点、键盘和窄屏行为按AC-R2-04～06验收。普通读取不触发新付费任务。
+### M2.16 迁移、兼容和回退
+
+现有Java集合接口与V2保持兼容，以追加迁移扩展状态及复合索引，新详情DTO承载新增字段。新M2表由Flyway唯一管理，Python解析候选与物理索引由M6独占维护。资源表和M3关联需要共同事务，放入同Java配置数据源。历史Python领域/来源/题库/资源继续由旧后端维护，迁移通过显式旧ID→新ID映射导入，保存原有归属、内容和许可，无法确定归属的数据隔离待处理。
+现有集合表id为有符号BIGINT，追加关系表引用时保持其目标列类型，新的无符号id约定只用于全新表。账号公开ID长度和排序规则沿用V1，新增复合FK在迁移时逐项验证类型兼容。现有名称允许同名，name按Unicode码点校验，SQL使用utf8mb4。现有创建/列表的`IDENTITY_UNAVAILABLE`错误码保持兼容，新增内容端点采用本节CONTENT_UNAVAILABLE分类。
+现行文本导入只创建来源的首个原件快照；本次产品决定不提供同一来源的原件更新、历史列表、激活或回滚。现有V4表结构允许同一source有多个version_number；V6已追加`UNIQUE(source_id)`与`CHECK(version_number=1)`明确一对一不变量。迁移通过约束检查实际数据，对每个source至多一行且version_number=1的记录才建立约束。若发现多行或非1编号，迁移阻止继续并保留原记录，先补独立数据处理方案，不合并或删除历史。保留现有`sourceVersionId`、兼容的current/selected字段及处理接口路径，它们继续指向该来源唯一快照。单快照约束迁移失败时保留原数据，必要时由维护操作移除新增约束。V6还包含删除门禁；一旦存在删除墓碑，不得切回不识别lifecycle的旧应用。回退必须停止新写与清理、保留墓碑并使用兼容门禁的版本，不能删除来源、原件、解析结果或历史引用来处理迁移问题。
+新表和连接会话采用UTC，JDBC明确connectionTimeZone=UTC及forceConnectionTimeZoneToSession=true，Java时间转换使用Instant/UTC。现有DATETIME记录先核对实际写入实现和环境时间语义，确认有时区偏移的数据按有记录的迁移转换，时间语义不明的历史数据保留原值及来源标记，禁止仅更改连接时区后宣称已完成历史时间迁移。
+教程0.6的存储读取和DTO覆盖文本本地执行。接入实现时按本节统一storage的有界读取及摘要核验、阶段及reviewDeadline字段、完整结果quality/coverage/hash和租约身份，保留UTF-8算法作为首个处理器。PDF等格式的单文件额度由能力配置按mediaType解析，原件读取可流式传输，文本20 MiB常量仅用于文本profile。
+每个功能上线前生成并核对OpenAPI、Schema、迁移和适用测试，数据库修改采用可并存的追加字段/新表；发布开关按files/text/pdf/web/index/questions/sharing分别控制，能力端点反映实际已注册处理器。当前启动Java直接连接MySQL/Redis/私有OSS，M2使用受控OSS原文存储。依赖版本在构建文件锁定，PDF执行器语言包和引擎模型随配置记录摘要。
+回退先停止新写入口、工作器领取和清理任务，等待在途事务结束，记录切换点；保留已接收文件、任务和正式版本，旧代码通过兼容读取或只读入口提供已写入数据。恢复前重验epoch与租约，旧worker无法写入。禁止用删除新表或切回旧Python写入制造双主，已迁移对象保持唯一写入方；无法安全写入时明确只读。源数据、Schema版本和协议不兼容时返回明确失败并提供受控修复。
+### M2.17 设计覆盖与验证矩阵
+
+以下是编码阶段的验证设计，实际结果均为未执行。每项记录实现提交、环境、配置/样本版本、命令、预期/实际结果及原始证据路径。
+| 需求与验收 | 设计覆盖 | 验证数据及可观察断言 |
+| --- | --- | --- |
+| AC-R2-01～06 | M2.4、M2.6、M2.15 | A/B/admin、空集合、非法名称、未知owner、列表失败、键盘焦点，DTO无内部id |
+| AC-R9-06/07 | M2.7/8、接入子设计 | TXT/MD、BOM、CRLF、emoji、非法UTF-8、NUL、空白、伪装PDF及错配version/job；原文保留且失败可解释 |
+| AC-R9-08/09 | M2.7/9/14 | 同文件并发去重、空间临界、跨集合、不同字节形成独立source、PUT未知、SQL回滚、响应丢失、重启、旧token、迟到PUT；used/reserved准确且正式文件不误删 |
+| AC-R9-10；R18 | M2.13/14/16 | 删除影响变化、确认后立即拒绝旧source读取、异步清理OSS/解析/索引/派生依赖，再导入不同字节形成新source；新旧引用不互相改绑 |
+| AC-R9-01～05 | M2.8、PDF处理边界 | 文本/扫描/混合PDF、旋转中英文、图片、空白模糊页、SQL/表格，人工标注页/区域及质量；页恢复不混配置，待校对内容不入正式依据 |
+| R12 | M2.11 | 允许HTTPS、重定向、DNS重绑定、内网IPv6、超量/压缩、304/变化/失败/过期确认；同步失败保留现有来源，确认变化后新增source |
+| R2目录与知识关系 | M2.12 | 自环、前置环、跨领域引用、并发图修改、无许可依赖、版本切换，正式目录可追溯且个人进度独立 |
+| R13增强 | M2.6/12 | 100题/大小边界、逐行字段错误、答案不完整、重复确认、SQL参考答案失败、隐藏答案越权；M4独立资格不被导入自动赋予 |
+| R16增强及核心示例 | M2.3/12 | 授权示例、指定用户、无再分发许可、共享撤回、衍生资源及模板复制，个人笔记/答案/会话隔离 |
+| AC-R19-01～08 | 资源生命周期、M2.10/13/14 | 固定来源/解析/索引快照，生成后保存、补救、版本冲突、权限撤销及重复应用；原始质量分与失败分母保留 |
+| R18 | M2.13 | 删除影响变化、删除与上传/应用并发、临时ZIP、原对象/渲染/OCR/索引/问答清理、失败重试，恢复后墓碑重放无私人正文复活 |
+| R17候选 | M2.12、资源正文协议 | 草案基线、块定位、并发修订、发布依赖；富交互类型启用时另增Schema兼容与客户端测试 |
+| Q1～Q8 | M2.9/14/15/16 | 普通接口混合压测、解析资源峰值、授权负例、任务恢复、真实费用/质量抽检、备份恢复和第二设备使用，目标与实测分别报告 |
+本设计的功能边界和处理规则作为编码依据。待交付物为可执行OpenAPI/JSON Schema、Flyway/Alembic迁移、实现及测试、标注文档样本、OCR引擎实测选择、部署配置和恢复演练证据；这些交付物随实现验证，任何目标值均不得写成已达到的结果。
+<a id="text-source-import"></a>
+## M2 通用资料接入与处理子设计（待实现、待验证）
+
+本节属于[M2模块详细设计](#m2-detail-design)，集中解释文件接入主链。字段、扩展接口、全局事务锁序及处理协议以M2.4～M2.14的完整定义为准。
+### 1. 当前范围与长期边界
+
+本设计支撑 R2/R9，当前交付 UTF-8 TXT/Markdown；PDF、图片、OCR 和 Python 处理服务暂不实现、不开放上传。保留 `text-source-import` 锚点兼容已有链接，但接入模型不再以文本为中心。PDF 文本提取本身不一定需要模型；当前推迟是交付范围选择，不是把所有 PDF 处理等同于 AI。
+已确认原文件保存在阿里云 OSS 私有 Bucket，Java 从 IDE/Maven 启动。MySQL 保存权限、来源/版本、接入登记、处理任务、解析结果和额度；Java M2 是这些正式业务数据唯一写入方。Python 后续执行解析/OCR，不能直接更新来源权限、业务状态或正式版本。
+当前需要实现稳定的接入、任务及解析结果边界，但不预建消息队列、复杂插件平台或未使用的 PDF 执行器。新增格式通常增加校验策略、处理器、配置和测试，既有上传路径、OSS 生命周期和消费者协议应继续可用；真正不兼容变更必须版本化迁移，不承诺永远不改代码。
+### 2. 调用链与组件职责
+
+通用接入链：`浏览器 → SourceUploadController申请授权 → SourceImportService → SourceFileStorage签名`，随后 `浏览器 → 私有OSS PUT`，最后 `浏览器 → SourceUploadController确认 → SourceImportService → SourceFileStorage有界读取 / SourceAcceptancePolicy → 接入事务 → SourceMapper`。
+- Controller 处理登记、查询和确认的 JSON 请求；登记和确认各自限制容量，文件字节由 OSS 接收。
+- SourceImportService 编排接收、私有对象核验和来源登记，不调用文本解码器、OCR 或模型。
+ - SourceAcceptancePolicy 依据启用能力检查文件名、实际字节数、媒体类型/签名及支持情况。TXT/Markdown 格式规则是策略分支；PDF 未启用时返回415，不能仅因扩展名在未来支持列表就接收。
+- SourceFileStorage/OssSourceFileStorage 只管理私有对象，不知道正文、解析页数或知识点。
+- SourceImportServiceImpl 在OSS操作完成后用TransactionTemplate执行短接入事务，提交来源唯一快照、集合关联、额度和处理任务；不新增SourceAdmissionService，不要求正文同时存在。
+统一处理链：`SourceProcessingDispatcher → SourceProcessorRegistry → SourceProcessor → SourceProcessingResultService`。
+当前注册 `Utf8TextProcessor`，运行在 Java 后台执行器；后续注册 `PythonDocumentProcessor` 适配器，调用 Python 文档服务。Registry 根据格式及处理配置唯一选择处理器，禁止巨大 Controller switch 或多个处理器随机命中。两条链通过不可变 sourceVersionId 和持久 processingJobId 衔接，接入不依赖处理完成。
+#### 包组织与依赖约束
+
+沿用现有 `business-backend/src/main/java/com/example/learnweave/content/` 的技术分层，不另建 upload、acceptance、persistence 包。目标目录为：
+```text
+content/
+  controller/       SourceUploadController、SourceController、CollectionSourceController
+  dto/              接收请求/响应、任务状态、解析结果协议对象
+  entity/           来源、唯一原件快照、任务、解析修订与块的持久化模型
+  mapper/           SourceMapper、SourceDeletionMapper
+  service/          SourceImportService、SourceProcessingResultService、SourceDeletionService
+    impl/           对应实现；SourceAcceptancePolicy专责校验类
+  storage/          SourceFileStorage、OssSourceFileStorage
+  processing/       SourceProcessor、SourceProcessorRegistry、Utf8TextProcessor
+  task/             SourceProcessingDispatcher、上传清理/租约恢复任务
+  config/           OSS/导入配置、属性绑定、执行器与任务装配
+```
+上述Controller与Mapper布局对应当前实现，其余未接入格式/实体仍为目标范围；已有Collection组件保留，不要求重组其他模块。Controller按资源归属聚合，来源读、处理与删除不再按动作拆类；上传登记在产生sourceId前独立管理。业务Service按事务和工作流划分，删除Service/Mapper保留独立职责，不要求各层一一对应。Service接口放service、实现放service.impl；校验辅助类 `service.impl.SourceAcceptancePolicy` 不作为独立业务Service，也不为一个类建立独立包。storage隔离OSS依赖，processing隔离格式算法，task管理调度/领取/续租/恢复；接口和实现放一起的存储/处理器扩展点不等于业务Service实现混放。
+SourceImportServiceImpl直接使用TransactionTemplate划定短事务，持久化来源快照/额度/任务；OSS调用位于事务外，不为事务单独新增SourceAdmissionService。任务调用SourceProcessingResultService接口提交结果，不直接在调度器里编排跨表事务。SourceAcceptancePolicy不产正文；处理器不更新正式业务表，也不依赖Controller。Mapper只做SQL映射，不执行OSS网络操作。扩展PDF主要增加processing适配器及配置、测试，不要求新增一套Controller、接入Service或包层级。
+普通业务事务不放 LangGraph。Python 是否使用 LangGraph 由具体文档处理需要决定，不能把读取文本包装成 Agent 工作流。
+### 3. 对象、状态和不变量
+
+`source` 是账号拥有的逻辑资料，`sourceVersion` 是不可变原始字节及媒体类型快照的兼容实体，每个source唯一一条；`collectionSource` 是同账号集合与来源关联。`sourceObject` 保存同账号原始内容对象及哈希，原始对象去重与处理配置去重分开。
+`processingJob` 绑定唯一来源快照、processorId、processorVersion、configHash、resultSchemaVersion，记录 state、attempt、leaseToken、leaseUntil、failureCode、resultId。`parsingRevision` 是不可变解析修订，含按序 blocks、质量信号和定位；`sourceVersion.activeParsingRevisionId` 是该原件当前可用解析指针，接收原文件时为空。重试或校对可产生新的解析修订，不会生成原件版本。
+接入登记状态仍为 receiving/sealed/committed/cleaning/cleaned，仅管理文件和补偿。处理状态独立为 queued/running/succeeded/failed/cancelled；索引状态独立为 not_requested/queued/building/ready/failed。原文件 available/missing/corrupt 与正文、索引可用性独立。
+必须满足：只有 OSS 核验后才登记正式来源；来源登记可无正文；succeeded 必须关联完整且 Schema 合法的解析版本；没有可用解析版本不能 readable=true；searchable 只在当前解析版本对应索引 ready 时为 true。解析失败不撤销原文件、不删除集合关联、不回滚已接收额度。reading 不代表掌握，解析成功不表示内容事实已核实。
+### 4. 对外接口
+
+所有 JSON camelCase，沿用 ApiResponse，登录 Cookie、no-store；写接口另需 Origin/CSRF。owner 只取服务端身份，未知 JSON 字段和查询参数拒绝，不存在与无权限统一404。账号和管理员均不能旁路读取他人资料。
+| 接口 | 输入与作用 | 成功结果 | 主要失败 |
+| --- | --- | --- | --- |
+| POST `/api/v1/collections/{collectionId}/source-uploads` | JSON `{fileName:string,byteSize:integer}`，带 Idempotency-Key | 201 `{uploadId,expiresAt,confirmBy,upload:{method,url,headers}}`，重放200 | 404归属，413大小，415未启用格式，409额度，429容量 |
+| PUT 授权返回的 OSS URL | File 作为请求体，按授权发送 headers | OSS 2xx | OSS 4xx/超时，平台尚未登记正式来源 |
+| GET `/api/v1/collections/{collectionId}/source-uploads/{uploadId}` | 查询本人登记 | 200 `{state,expiresAt,confirmBy,result}` | 404归属 |
+| POST `/api/v1/collections/{collectionId}/source-uploads/{uploadId}/complete` | JSON `{}` | 201新建/200复用，返回来源及处理任务 | 409待上传/确认中，410过期，415文件头指向未启用格式，422大小不符，503依赖 |
+| GET `/api/v1/collections/{collectionId}/sources` | limit默认20/最多50，cursor | `{items:[{source,linkedAt}],nextCursor}` | 400参数/游标；404集合 |
+| GET `/api/v1/sources/{sourceId}` | 来源与唯一原件快照/解析信息 | `{source,sourceVersionId,activeParsingRevisionId,processing,indexing}` | 404来源；503依赖 |
+| GET `/api/v1/sources/{sourceId}/versions/{versionId}/text` | 读取当前可用解析文本的兼容投影 | `{sourceId,sourceVersionId,parsingRevisionId,text}` | 404来源/错配版本；409 SOURCE_NOT_READABLE |
+| GET `/api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}` | 查询处理状态，ID必须逐级匹配 | `{jobId,state,attempt,failureCode,retryable,resultId,updatedAt}` | 404归属/关联；503依赖 |
+| POST `/api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}/retry` | 原任务失败后显式重试 | 202，返回新jobId、retryOfJobId | 409非失败状态/已有活跃任务/配置停用；404归属 |
+确认201表示来源及任务已持久化，不保证处理完成；响应返回 `processing={jobId,state,statusUrl}`。同步文本也通过后台任务执行，不能返回值随文件类型改变成功含义。TXT非法编码等处理错误通过任务 failed/INVALID_TEXT 展示，已经接收的原文件保留；未支持PDF在接收阶段415且不形成正式来源。
+SourceSummary字段及联合列表以M2.6定义为准，规划资格由解析范围/质量及授权判断，文本首片返回false。列表按关联(created_at,link_id)倒序，游标签名绑定owner/集合/limit；列表只读取摘要元数据。唯一原件快照与解析修订分别稳定标识，引用必须绑定二者；接口路径中的`versionId`只是快照ID。
+
+2026-11-26 文本首片实施：Java 已提供 source 分支的集合来源分页列表，V5 增量加入来源/关联时间、公开 linkId、linkVersion 及联合索引；历史关联时间若原来未记录，新增值是迁移时刻，不冒充原始时间。列表未实时访问 OSS，`originalAvailable`/`storageCheckedAt` 返回 null 表示未知，`readable` 由唯一原件快照的活动解析指针决定，`searchable`/`planningEligible` 为 false；当前导入实现仅创建原件快照编号1，`isCurrentVersion`为兼容字段且为true。complete/retry明确要求application/json空对象并拒绝额外字段，当前资料接口拒绝未知及重复查询参数。分页/归属和迁移已有独立MySQL验证，真实OSS/浏览器和本节其他拟议接口仍待实现或验收，证据见[文本导入教程](M2/M2_文本资料导入.md)。
+### 5. 存储结构与去重
+
+新表 `content_sources`、`content_source_objects`、`content_source_versions`、`content_collection_sources`、`content_file_uploads`、`content_storage_usage`、`content_processing_jobs`、`content_parsing_revisions`、`content_parsing_blocks` 由后续Flyway创建。此表是待生成DDL的约束，不是已存在运行表；不改V1/V2。
+- sources：公开ID、owner、title、created_at；UNIQUE(owner,sourceId)。每个source仅有一个原件快照；文件内容变化后按删除旧来源、导入新来源处理，不提供同一source的原件版本更新。
+- source_objects：objectId、owner、storageKey、rawSha256、byteSize、health、checkedAt；UNIQUE(owner,rawSha256)、UNIQUE(storageKey)、FK到同owner上传登记。同一用户相同原字节只计一次空间，跨用户不复用。SHA碰撞或长度不符不静默复用。
+- source_versions：versionId、sourceId、owner、objectId、versionNumber、mediaType、format、activeParsingRevisionId可空；UNIQUE(sourceId)，versionNumber固定1，复合owner外键防串用户。初次上传去重采用(owner,objectId,mediaType)，通过唯一接入映射复用canonical source/快照；内容不同的文件创建独立source。
+- collection_sources：同owner复合关联集合与source，UNIQUE(collectionId,sourceId)，INDEX(collectionId,created_at DESC,link_id DESC)，selectedVersionId固定指向source唯一快照，不提供选择操作。同文件跨集合关联不重复计费。
+- processing_jobs：jobId、owner、versionId、processorId/version、configHash、resultSchemaVersion、state、attempt、leaseToken/Until、retryOfJobId可空、resultId可空、failureCode可空、created/updatedAt。版本行加锁限制同版本同配置一个活跃任务；初次任务唯一键/受理命令表防重复受理，不能仅靠Java先查后插。
+- parsing_revisions：revisionId、versionId、revisionNumber、jobId唯一、schemaVersion、processor版本、configHash、qualitySummary、createdAt；UNIQUE(versionId,revisionNumber)。blocks：revisionId、blockId、ordinal、text、locator、quality，UNIQUE(revisionId,blockId/ordinal)。block大小和数量有处理协议上限，正文总字符额度来自需求，禁止静默截断。
+- uploads：uploadId、owner、storageKey唯一、state、leaseToken/Until、ioDeadline、nextCleanupAt、size/hash可空、created/updatedAt。usage：owner唯一、usedBytes；用usage行锁串行化原文计费。
+内部主键BIGINT自增，公开ID CHAR(36) ASCII二进制比较，owner与identity_user.public_id相容，时间UTC DATETIME(6)，文本utf8mb4。外键RESTRICT；解析指针用(versionId,revisionId)复合外键限制指向本版本。原文更新与解析更新分开：新解析不多扣原文空间，不覆盖历史blocks，旧引用继续可追溯。
+### 6. OSS 接收、事务与补偿
+
+Bucket采用专用私有、未启用版本控制的配置，阻止公共访问并固定公网HTTPS endpoint。CORS只允许部署页面 Origin、PUT 和签名所需请求头。服务端RAM权限限制到专用对象前缀，签名只授权固定对象PUT，禁止客户端设置ACL，RAM不授予PutObjectAcl。key由服务器生成，签名URL作为短期写入凭据不入库、不进日志。
+上传授权的Content-Length由浏览器对File自动生成，应用脚本只设置Content-Type与禁止覆盖头。上线前在真实Bucket验证：篡改长度、移除禁止覆盖头、再次上传同键及访问匿名读均被拒绝。若环境无法可靠验证签名的长度或禁止覆盖约束，保持直传开关关闭。服务器确认仍需HEAD和有界流核验，不以签名成功代替实际校验。
+确认与发布按M2.7执行。候选清理器只处理无正式引用的精确key，过期后按M2.9延迟清理并复查迟到写入。暂不开放的PDF在申请阶段即拒绝。已启用文本的非法UTF-8由后台任务判定，确认保留原字节。
+### 7. 处理器协议、任务执行与恢复
+
+统一协议`source-processing-1`，处理器输入仅含jobId、sourceVersionId、mediaType、processor/config版本、原文读取句柄及限制；不得含用户可控任意URL/Bucket。当前本地处理器由授权服务打开OSS流，严格UTF-8解码，去首BOM、统一换行，保留正文空格；空白、NUL/非法控制、乱码和超字符上限产生可解释失败。
+处理结果：`{schemaVersion,jobId,sourceVersionId,processorId,processorVersion,configHash,blocks,qualitySummary}`。每block含`blockId,ordinal,text,locator,quality`。TXT locator为文本块及规范化字符范围，Markdown可增加章节路径；PDF将用物理页码和可选区域，图片用页/区域，不能伪造同一种定位。代码/SQL符号不确定时质量标记，不能靠模型补写当原文。
+Java工作器在短事务领取queued，生成attempt/leaseToken并续租；处理在事务外，写结果前检查任务仍running且token/attempt有效。结果校验Schema、版本、总字符/块数、定位与归属；同事务写parsingRevision/blocks、CAS更新activeParsingRevisionId、任务succeeded/resultId。崩溃前未提交则无半份结果，提交后重复结果由jobId唯一键和结果摘要幂等返回；冲突结果拒绝。任务失败只记录脱敏failureCode/retryable，原对象和来源保留。
+执行阶段running租约过期转failed/WORKER_INTERRUPTED；awaiting_review阶段按reviewDeadline处理，阶段门禁见M2.8。用户显式重试创建新job并关联retryOfJobId，在版本锁下结合active唯一键防重复活跃任务。接收请求重复复用来源及现有任务。重新处理时保留旧active解析版本，成功后原子切换，失败继续显示旧正文和最近失败状态。
+未来Python适配器使用服务认证和`/internal/v1/source-processing-tasks`，以jobId/attempt/inputHash受理幂等任务，查询状态及结果；Java提供短期授权原文读取，不给全Bucket凭据。Python只产候选，Java执行正式结果提交。内部超时先按业务任务ID查询，避免新建重复任务；过期attempt、被取消任务和已删除来源的迟到结果不得应用。没有Python执行器时不注册PDF处理器，任务不会虚构成功。具体服务认证/传输Schema和超时参数须在该执行器上线前生成并做协议测试，不表示当前已有远程接口。
+### 8. 当前实施、兼容与验收
+
+当前必须实现：通用接入/OSS补偿、来源与任务分离、持久任务领取及恢复、Utf8TextProcessor、统一解析版本/blocks、只读接口和任务查询/重试。当前不实现：PDF/OCR执行器、联网接入、索引构建、批量和复杂编辑。未来开启PDF前必须补格式策略、处理配置、Python适配器及样本质量/页级恢复验收，不能只加扩展名。
+新接口尚未发布，现有文本专用教程示例未集成；本次直接替换其旧设计，不将以前的示例编译结果当新方案验证。V10、旧Python表、检查点与历史结果不变。Flyway与OpenAPI应随当前实施生成，版本DDL/Schema尚未执行，不能声称接口或数据库已交付。
+AC-R9-06～10覆盖接收/任务状态/文本结果、归属、同字节跨配置空间复用、并发额度、OSS补偿、任务恢复、迟到结果及按R18删除后重新导入；PDF/OCR仍归AC-R9-01～05。接收成功后解析失败是有效来源+失败任务，不能用“无可见半份资料”要求回滚来源。
+Java/真实MySQL/OSS分别验证：未启用PDF无正式记录；任务创建与来源同事务；接收后重启能处理；解析失败仍保留文件；结果多表写入原子；重复/过期结果不覆盖；读取不要求诊断或AI。备份同时涵盖OSS对象、来源、任务与解析版本，暂停发布/结果应用/清理取得一致恢复点；回退关闭新入口和工作器保留数据，不DROP表。私人资料删除与备份恢复仍需R18交付后才能生产开放。
 
 ## LangGraph 使用范围
 
@@ -114,24 +687,24 @@ Java 是业务资源、权限、节点关联和学习状态的唯一写入方；
 
 | 逻辑对象 | 关键标识与数据 | 唯一写入方 |
 | --- | --- | --- |
-| Resource（资源） | `resource_id`、owner/授权范围、领域、类型、用途、`current_revision_id`、父资源/补救关系 | Java M2 |
-| ResourceRevision（资源版本） | `revision_id`、资源 ID、版本号、基础版本、结构化正文、正文 Schema 版本/摘要、适用目标与基础、来源快照引用、生成依据、质量报告、可用状态 | Java M2 |
-| ResourceRequest（业务请求） | `resource_request_id`、幂等键/请求摘要、用户与学习者、触发原因、输入快照、基础版本、预期节点关联版本、AI 任务 ID、结果应用状态 | Java M2，通过 M3 应用节点关联 |
-| AiTask（执行任务） | `ai_task_id`、业务请求 ID、工作流版本、输入摘要、租约/执行轮次、检查点、候选、检查报告、用量和终态 | Python M6 |
+| Resource（资源） | `resourceId`、owner/授权范围、领域、类型、用途、`currentRevisionId`、父资源/补救关系 | Java M2 |
+| ResourceRevision（资源版本） | `revisionId`、资源 ID、版本号、基础版本、结构化正文、正文 Schema 版本/摘要、适用目标与基础、来源快照引用、生成依据、质量报告、可用状态 | Java M2 |
+| ResourceRequest（业务请求） | `resourceRequestId`、幂等键/请求摘要、用户与学习者、触发原因、输入快照、基础版本、预期节点关联版本、AI 任务 ID、结果应用状态 | Java M2，通过 M3 应用节点关联 |
+| AiTask（执行任务） | `aiTaskId`、业务请求 ID、工作流版本、输入摘要、租约/执行轮次、检查点、候选、检查报告、用量和终态 | Python M6 |
 | NodeResourceBinding（节点资源关联） | 路线/节点 ID、资源版本 ID、主资源/补救用途、关联版本号 | Java M3 |
 | ResourceProgress（个人使用记录） | 学习者、资源版本、阅读位置、完成标记、并发版本与更新时间 | Java M3 |
 | LearningEvidence（学习证据） | 原始提交、题目/任务版本、资源版本、知识范围、提示/答案暴露与独立性、结果和时间 | Java M4；M5 基于证据形成分析投影 |
 | AdjustmentProposal（调整建议） | 触发反馈/证据 ID、目标资源版本、建议动作、受影响范围、理由、接受/拒绝状态 | Java 业务模块保存；Python 提供建议 |
 
 这些是逻辑对象。首批持久化至少独立管理资源、不可变版本、业务请求、节点关联和个人进度；证据与调整建议优先演进现有模型。不得仅以文件名、任务 ID 或 JSON 数组位置代替稳定业务标识。
+- `resourceId` 表示同一份资源的身份，`revisionId` 精确标识正文与出处；正文、来源引用和生成依据发布后不原地覆盖。重新生成形成新版本，状态及后续复核以审计记录关联，不改写旧检查结果。
+- 版本正文使用带 `schemaVersion` 的结构，包含目标、基础假设、分节讲解、例子、练习/实践入口和引用映射；普通文字可用 Markdown。基础结构不要求富文本块编辑器。
 
-- `resource_id` 表示同一份资源的身份，`revision_id` 精确标识正文与出处；正文、来源引用和生成依据发布后不原地覆盖。重新生成形成新版本，状态及后续复核以审计记录关联，不改写旧检查结果。
-- 版本正文使用带 `schema_version` 的结构，包含目标、基础假设、分节讲解、例子、练习/实践入口和引用映射；普通文字可用 Markdown。基础结构不要求富文本块编辑器。
 - 正文类型区分讲解、练习和实操任务；首次学习、补救和挑战属于用途，不要求每个任务生成所有类型。此分类属于新工作流设计，不替换当前 V10 资源枚举。
 - 引用至少包含来源 ID、来源版本、解析/OCR 版本、片段 ID、适用页码/区域及内容摘要；网页引用保存快照与抓取时间，不能只保存可变 URL。
 - 个性化依据保存实际使用的证据 ID/版本及最小必要摘要；自述基础与测评结果分开标记。未诊断可以生成，但不能编造能力分。
 - 练习答案与解析在服务端受控保存，作答接口只返回当前允许展示的部分；资源列表或正文接口不得直接泄露独立验证题、答案和测试数据。
-- `UNIQUE(resource_id, revision_number)`、按用户/操作范围唯一的幂等键、每请求唯一的结果应用记录作为数据库约束；进度、节点绑定和当前版本引用使用乐观锁。具体 DDL 在对应迁移切片生成。
+- `UNIQUE(resourceId, revisionNumber)`、按用户/操作范围唯一的幂等键、每请求唯一的结果应用记录作为数据库约束；进度、节点绑定和当前版本引用使用乐观锁。具体 DDL 在对应迁移切片生成。
 
 ### 3. 分离状态与转换规则
 
@@ -139,11 +712,10 @@ Java 是业务资源、权限、节点关联和学习状态的唯一写入方；
 | --- | --- | --- |
 | Python 执行任务 | `queued → running → succeeded / failed / cancelled / timed_out` | `succeeded` 仅表示候选和最终检查结果已持久化；检查未通过可作为 `failed`，仍保留诊断候选 |
 | Java 业务请求 | `pending_dispatch → processing → applied`，或 `failed / cancelled / superseded` | 只有 Java 事务提交资源版本及必要关联后才是 `applied`；`superseded` 表示相关输入/基础版本已改变，结果不能自动应用 |
-| 资源版本 | `candidate → available`；后续可转 `review_needed / withdrawn` | 必要检查通过且业务验证成功才可用；候选不作为正式学习内容展示，复核后保留依据再恢复可用 |
-| 个人学习过程 | `not_started / in_progress / read_completed` | 阅读完成只反映个人操作；练习完成与掌握证据另外统计 |
+| 资源版本 | `candidate → available`；后续可转 `reviewNeeded / withdrawn` | 必要检查通过且业务验证成功才可用；候选不作为正式学习内容展示，复核后保留依据再恢复可用 |
+| 个人学习过程 | `not_started / in_progress / readCompleted` | 阅读完成只反映个人操作；练习完成与掌握证据另外统计 |
 | 掌握验证 | 未测、证据不足、验证通过或未通过 | 从 M4 原始证据和规则得出，不能因资源可用或已读直接通过 |
-
-`review_needed` 用于来源变化、质量争议等情况；界面能说明原因，不能仍以“最新已核实”展示。可保留仍允许访问的历史版本供追溯，已知事实错误、失去权限或来源被删除时停止相关正文和新练习使用。删除同时触发派生清理，保留不含私人正文的必要关联。
+`reviewNeeded` 用于来源变化、质量争议等情况；界面能说明原因，不能仍以“最新已核实”展示。可保留仍允许访问的历史版本供追溯，已知事实错误、失去权限或来源被删除时停止相关正文和新练习使用。删除同时触发派生清理，保留不含私人正文的必要关联。
 
 状态转移均带预期版本；终态不被普通进度事件回退。重试与恢复记录新的执行轮次，但不能重复应用业务结果。用户对失败/超时任务主动重试创建关联原请求的新业务请求，以便分别审计输入、费用和结果。
 
@@ -191,7 +763,8 @@ check_candidate -> fail_with_reason                           不可修复或达
 
 ### 7. 打开、学习和作答
 
-- 资源详情解析到明确 `revision_id`，同时返回当前可用版本和历史状态提示；来源引用仍需服务端鉴权。重开同一版本不生成新任务。
+- 资源详情解析到明确 `revisionId`，同时返回当前可用版本和历史状态提示；来源引用仍需服务端鉴权。重开同一版本不生成新任务。
+
 - 阅读位置以稳定分节/内容锚点保存，使用进度版本避免多个标签页互相覆盖；冲突返回最新位置与可选择的继续位置，不能默默丢失已保存进度。
 - 练习会话固定资源版本、题目版本、数据集和评分规则。用户修改资源或切换新版本后，已开始的作答仍可追溯原版；原内容被撤回时停止受影响会话并说明。
 - 看提示、看答案和重复原题记录为辅助或巩固，不计作新的独立验证。独立验证使用 M4 受控题集，题目暴露记录同样适用。
@@ -217,13 +790,12 @@ check_candidate -> fail_with_reason                           不可修复或达
 | 业务操作 | 拟议接口/职责 | 主要约束 |
 | --- | --- | --- |
 | 请求生成、补充或修订 | `POST /api/v1/study/resource-requests` | `Idempotency-Key`，明确操作、目标范围、基础版本和预期关联版本；受理返回 202 和业务请求 ID，复用返回 200 和资源版本 |
-| 查询/取消请求 | `GET /api/v1/study/resource-requests/{id}`；`POST /api/v1/study/resource-requests/{id}/cancel` | 展示执行与应用状态，取消命令幂等；任务已应用返回冲突，不伪装为已撤销资源 |
-| 列表、详情与历史 | `GET /api/v1/study/resources`；`GET /api/v1/study/resources/{id}`；`GET /api/v1/study/resources/{id}/revisions/{revision_id}` | 沿用鉴权，详情显式带版本；不能跨资源查询版本或泄露候选与隐藏答案 |
-| 保存阅读进度 | `PUT /api/v1/study/resource-revisions/{revision_id}/progress` | 当前身份推导学习者，携带 `expected_version`；冲突返回 409 及可恢复信息 |
-| 资源反馈 | `POST /api/v1/study/resource-revisions/{revision_id}/feedback` | 关联稳定版本、选段与可选作答证据；反馈保存不隐式扣额 |
+| 查询/取消请求 | `GET /api/v1/study/resource-requests/{requestId}`；`POST /api/v1/study/resource-requests/{requestId}/cancel` | 展示执行与应用状态，取消命令幂等；任务已应用返回冲突，不伪装为已撤销资源 |
+| 列表、详情与历史 | `GET /api/v1/study/resources`；`GET /api/v1/study/resources/{resourceId}`；`GET /api/v1/study/resources/{resourceId}/revisions/{revisionId}` | 沿用鉴权，详情显式带版本；不能跨资源查询版本或泄露候选与隐藏答案 |
+| 保存阅读进度 | `PUT /api/v1/study/resource-revisions/{revisionId}/progress` | 当前身份推导学习者，携带 `expectedVersion`；冲突返回 409 及可恢复信息 |
+| 资源反馈 | `POST /api/v1/study/resource-revisions/{revisionId}/feedback` | 关联稳定版本、选段与可选作答证据；反馈保存不隐式扣额 |
 | 服务内部 AI 执行 | 提交、按业务请求查询、查询任务、取消、拉取候选与有序事件 | 受限网络与服务认证，协议携带身份范围、输入摘要、版本和事件序号；不能接收浏览器凭据冒充服务身份 |
-
-保留 `schema_version`、`request_id`、`data/error` 响应约定。前端为核心操作提供等待、空状态、失败、复用、保存中和过期提示。SSE 从 Java 业务入口提供授权事件，使用事件 ID 断线恢复；事件仅通知状态，资源详情以 Java 已应用记录为准。
+新 Java API 沿用现有 `ApiResponse` 的 `requestId/data/error` 响应约定，正文/执行协议分别携带自身 `schemaVersion`；旧 Python REST 维持原协议直到完成迁移。前端为核心操作提供等待、空状态、失败、复用、保存中和过期提示。SSE 从 Java 业务入口提供授权事件，使用事件 ID 断线恢复；事件仅通知状态，资源详情以 Java 已应用记录为准。
 
 ### 10. 取消、异常与可恢复行为
 
@@ -276,7 +848,7 @@ check_candidate -> fail_with_reason                           不可修复或达
 
 ### 13. 细化范围与交付缺口
 
-当前以完整 MySQL 学习流程决定设计深度，不把 M1–M7 逐个写成完整详细设计后才开发。第 14–20 节提供资源链路的具体方案，其中的表、协议和迁移步骤按实际切片采用；它们不是每次交付都必须全量完成的任务清单。
+当前按用户确认先完成[M2模块详细设计](#m2-detail-design)，再按功能编码。M2相关的资源生成、保存和应用由本节继续细化，其他模块按跨模块依赖展开。第14～20节提供资源链路方案，功能范围沿用需求等级。
 
 | 处理方式 | 当前边界 |
 | --- | --- |
@@ -311,36 +883,31 @@ check_candidate -> fail_with_reason                           不可修复或达
 
 | 字段 | 类型与约束 | 业务含义 |
 | --- | --- | --- |
-| `schema_version` | 常量字符串 `resource-body-1` | 正文格式版本 |
+| `schemaVersion` | 常量字符串 `resource-body-1` | 正文格式版本 |
 | `title`、`objectives` | 标题 1–200 字符；1–8 条目标，每条 1–300 字符 | 明确本份资源的学习任务 |
-| `knowledge_ids` | 非空引用 ID 数组 | 属于请求知识范围，不能由模型发明正式知识点 |
-| `basis` | `{kind, evidence_ids, assumptions, adaptation_reason}` | kind 为 `unknown/self_report/assessment/mixed`；依据只能来自输入快照，未知起点保留假设，无证据不出现测评能力分 |
-| `sections` | 1–32 个分节；每节 `{section_id, kind, title, markdown, citation_ids, activity_ids}` | kind 为 `concept/example/checkpoint/summary`；分节 ID 稳定，用于进度、反馈与差异定位 |
-| `activities` | 活动数组，可为空；每项 `{activity_id, kind, prompt_md, options, public_dataset_ref}` | kind 为 `objective/sql_query`；客观题提供选项，SQL 提供公开表结构/示例数据引用，其他条件不适用时字段省略 |
-| `citations` | 非空引用数组；每项 `{citation_id, source_id, source_version, parsing_version, chunk_id, locator}` | 所有正文引用必须在本数组存在，服务端再与实际召回证据核对 |
+| `knowledgeIds` | 非空引用 ID 数组 | 属于请求知识范围，不能由模型发明正式知识点 |
+| `basis` | `{kind, evidenceIds, assumptions, adaptationReason}` | kind 为 `unknown/selfReport/assessment/mixed`；依据只能来自输入快照，未知起点保留假设，无证据不出现测评能力分 |
+| `sections` | 1–32 个分节；每节 `{sectionId, kind, title, markdown, citationIds, activityIds}` | kind 为 `concept/example/checkpoint/summary`；分节 ID 稳定，用于进度、反馈与差异定位 |
+| `activities` | 活动数组，可为空；每项 `{activityId, kind, promptMd, options, publicDatasetRef}` | kind 为 `objective/sql_query`；客观题提供选项，SQL 提供公开表结构/示例数据引用，其他条件不适用时字段省略 |
+| `citations` | 非空引用数组；每项 `{citationId, sourceId, sourceVersion, parsingVersion, chunkId, locator}` | 所有正文引用必须在本数组存在，服务端再与实际召回证据核对 |
 | `limitations` | 字符串数组，可为空 | 来源缺口、适用范围或需要核验的限制，不用笼统免责声明替代失败处理 |
 
 `locator` 以 `kind=page` 保存从 1 开始的物理页码和可选归一化区域 `[x0,y0,x1,y1]`；区域坐标在 `[0,1]` 内且起点不大于终点。文本/网页使用 `kind=section`、章节路径与块标识，不伪造页码；扫描图片按一页处理。网页可变 URL 由内容服务解析为快照，模型只引用受控来源 ID。
 
 资源正文的规范 JSON 上限建议为 256 KiB；服务端执行结构、UTF-8 大小与引用完整性校验。Markdown 渲染禁用原始 HTML，链接限制协议并经安全过滤；正文中的 SQL 只显示，执行须经过 M4 独立受控入口。来源文档和用户反馈均作为不可信数据，不能授予工具权限。
-
-答案、解析解锁规则、SQL 参考答案、隐藏测试集和评分配置保存在 `private_payload` 中，仅检查器与 M4 可读取。详情、导出和 SSE 均从显式白名单投影生成，不能序列化完整持久化对象再靠前端隐藏字段。查看提示/答案通过测评接口写入暴露记录；普通资源内已讲解的示例不能充作独立验证题。
+答案、解析解锁规则、SQL 参考答案、隐藏测试集和评分配置保存在 `privatePayload` 中，仅检查器与 M4 可读取。详情、导出和 SSE 均从显式白名单投影生成，不能序列化完整持久化对象再靠前端隐藏字段。查看提示/答案通过测评接口写入暴露记录；普通资源内已讲解的示例不能充作独立验证题。
 
 补充内容获得新资源与分节 ID，并关联父版本；修订对语义未变的分节保留 ID，新加或替换分节使用新 ID。反馈选段保存版本、分节、选段摘要及可选偏移；版本不匹配时不把同一偏移套到新正文。差异摘要由基础版本和新版本确定性比较生成，记录新增/改写/移除分节与来源变化，模型给出的修改理由单独保存。
-
-局部修订显式携带 target_section_ids。生成器仅返回受影响分节及其活动/引用变更，服务端以基础版本组装完整候选；未授权修改的分节、活动和出处必须保持一致。需要扩大范围时先返回原因，不能把“局部修订”实现成整份无差别重生成；用户明确选中全部分节时才允许整份修订。检查仍覆盖组合后的完整候选及变更依赖，避免局部正确却破坏其他引用。
-
-**质量结果：** `rule_version`、`checks[]`、`decision` 必填。每项检查包含 `name`、`status=passed/failed/unknown/not_applicable`、`required`、受影响分节/活动/引用 ID、理由和工具/模型版本。只有当前场景全部必要检查为 passed 才可应用；必要检查为 unknown 也不能放行。检查原始结果不可为了发布阈值改分。结构/权限/来源存在性由规则完成，事实支持和适配由独立检查完成，SQL 结果由隔离执行完成；规则及轮数引用需求第 10.6 节。
-
-必要检查集合及适用条件由业务侧锁定的 rule_version 推导，不能信任候选自行把 required 改为 false 或省略检查。Java 校验报告项目齐全、检查版本/摘要一致、所有必要项实际通过；缺项、未知规则版本或候选摘要不匹配均拒绝应用，不能仅判断 producer 返回的 decision=passed。
+局部修订显式携带 targetSectionIds。生成器仅返回受影响分节及其活动/引用变更，服务端以基础版本组装完整候选；未授权修改的分节、活动和出处必须保持一致。需要扩大范围时先返回原因，不能把“局部修订”实现成整份无差别重生成；用户明确选中全部分节时才允许整份修订。检查仍覆盖组合后的完整候选及变更依赖，避免局部正确却破坏其他引用。
+**质量结果：** `ruleVersion`、`checks[]`、`decision` 必填。每项检查包含 `name`、`status=passed/failed/unknown/notApplicable`、`required`、受影响分节/活动/引用 ID、理由和工具/模型版本。只有当前场景全部必要检查为 passed 才可应用；必要检查为 unknown 也不能放行。检查原始结果不可为了发布阈值改分。结构/权限/来源存在性由规则完成，事实支持和适配由独立检查完成，SQL 结果由隔离执行完成；规则及轮数引用需求第 10.6 节。
+必要检查集合及适用条件由业务侧锁定的 ruleVersion 推导，不能信任候选自行把 required 改为 false 或省略检查。Java 校验报告项目齐全、检查版本/摘要一致、所有必要项实际通过；缺项、未知规则版本或候选摘要不匹配均拒绝应用，不能仅判断 producer 返回的 decision=passed。
 
 <a id="resource-http-contract"></a>
 
 ### 15. 外部接口字段、错误与交互
 
-本节均为拟议接口。前缀固定为 `/api/v1/study`；写操作沿用登录 Cookie、CSRF 和服务端归属校验，客户端不提交 `learner_id`、角色、费用、质量通过标记或候选正文。跨用户不可见 ID 统一返回 404，已认证但无此类操作权限返回 403；可见对象的版本冲突返回 409。
-
-响应沿用现有信封：`schema_version="1.0"`、`request_id`、UTC `timestamp`，以及互斥的 `data`/`error`。错误含 `code/message/details`；details 只放允许客户端看到的字段名、冲突版本与后续动作，不返回私人正文或模型凭据。以下示例中的业务 ID 为占位符，实施夹具使用真实 UUID。
+本节均为拟议接口。前缀固定为 `/api/v1/study`；写操作沿用登录 Cookie、CSRF 和服务端归属校验，客户端不提交 `learnerId`、角色、费用、质量通过标记或候选正文。跨用户不可见 ID 统一返回 404，已认证但无此类操作权限返回 403；可见对象的版本冲突返回 409。
+响应沿用现有信封：`schemaVersion="1.0"`、`requestId`、UTC `timestamp`，以及互斥的 `data`/`error`。错误含 `code/message/details`；details 只放允许客户端看到的字段名、冲突版本与后续动作，不返回私人正文或模型凭据。以下示例中的业务 ID 为占位符，实施夹具使用真实 UUID。
 
 #### 15.1 创建与复用
 
@@ -349,21 +916,20 @@ check_candidate -> fail_with_reason                           不可修复或达
 | 字段 | 类型/默认值 | 条件与校验 |
 | --- | --- | --- |
 | `operation` | `generate/supplement/revise`，必填 | 改路线走 M3 建议确认，不把 `adjust_plan` 当生成操作 |
-| `scope` | 对象，必填 | `{domain_code, knowledge_ids, source_version_ids, goal_id?, goal_version?, learning_goal?, path?}`；goal_id 与其版本成对，否则提供 1–1000 字符 learning_goal；知识范围与来源数组非空且去重 |
-| `scope.path` | 可选对象 | `{path_id, node_id, path_version, expected_binding_version}` 全部必填；路径/节点必须属于当前学习者，绑定尚不存在时版本为 0 |
-| `resource_kind`、`purpose` | 第 14 节枚举，必填 | 由业务规则核对操作、目标及是否适用 SQL 验证 |
-| `self_report` | 可选字符串，最多 1000 字符 | 只形成自述依据，不允许提交任意能力分；测评证据由服务端取得 |
-| `base_revision_id` | 可选 ID | supplement/revise 必填且属于可访问资源，generate 时禁止；修订必须基于当前可修订版本 |
-| `target_section_ids` | 分节 ID 数组，可选 | revise 必填且非空；supplement 可选；generate 禁止。均须属于基础版本，限定修订/补救范围 |
-| `feedback_id`、`evidence_id` | 可选引用 ID | 校验归属、范围及与基础版本的关联；反馈自身不直接触发扣费 |
-| `expected_resource_version` | 正整数，可选 | revise 必填，其他操作禁止；用于当前版本引用 CAS |
-| `allow_reuse` | 布尔，默认 true | 仅 generate 可复用；false 明确请求重新生成并参与摘要，不用于绕过限额 |
-| `allow_external_search` | 布尔，默认 false | 须有可用配置和明确选择，不因来源不足自动开启 |
-| `retry_of_request_id` | 可选 ID | 仅引用本人的失败/超时/已取消终态请求，使用新幂等键；输入可变但重新快照，不自动复制过期依据 |
+| `scope` | 对象，必填 | `{domainCode, knowledgeIds, sourceVersionIds, goalId?, goalVersion?, learningGoal?, path?}`；goalId 与其版本成对，否则提供 1–1000 字符 learningGoal；知识范围与来源数组非空且去重 |
+| `scope.path` | 可选对象 | `{pathId, nodeId, pathVersion, expectedBindingVersion}` 全部必填；路径/节点必须属于当前学习者，绑定尚不存在时版本为 0 |
+| `resourceKind`、`purpose` | 第 14 节枚举，必填 | 由业务规则核对操作、目标及是否适用 SQL 验证 |
+| `selfReport` | 可选字符串，最多 1000 字符 | 只形成自述依据，不允许提交任意能力分；测评证据由服务端取得 |
+| `baseRevisionId` | 可选 ID | supplement/revise 必填且属于可访问资源，generate 时禁止；修订必须基于当前可修订版本 |
+| `targetSectionIds` | 分节 ID 数组，可选 | revise 必填且非空；supplement 可选；generate 禁止。均须属于基础版本，限定修订/补救范围 |
+| `feedbackId`、`evidenceId` | 可选引用 ID | 校验归属、范围及与基础版本的关联；反馈自身不直接触发扣费 |
+| `expectedResourceVersion` | 正整数，可选 | revise 必填，其他操作禁止；用于当前版本引用 CAS |
+| `allowReuse` | 布尔，默认 true | 仅 generate 可复用；false 明确请求重新生成并参与摘要，不用于绕过限额 |
+| `allowExternalSearch` | 布尔，默认 false | 须有可用配置和明确选择，不因来源不足自动开启 |
+| `retryOfRequestId` | 可选 ID | 仅引用本人的失败/超时/已取消终态请求，使用新幂等键；输入可变但重新快照，不自动复制过期依据 |
 
 所有枚举、数组与长度在生成的 Schema 中固定；知识/来源数组各最多 64 个引用作为初始协议上限。服务端检查来源确实覆盖当前范围，不能只依据数组非空受理。`scope.path` 的版本改变或关键依据失效可使请求过期；单纯阅读位置变化不在输入摘要中。
-
-revise 继承原资源 kind/purpose，传入值不一致拒绝；其路径槽必须当前绑定该资源，不能借修订请求替换别的主资源。supplement 可选择讲解/练习等新类型，但基础版本与目标节点范围必须相容，新的补救槽 expected_binding_version=0。自述、评分或单次错误反馈只作为依据；事实问题经检查确认后才按业务规则将受影响版本标为 review_needed/withdrawn，不由任意反馈直接改写正文或掌握。
+revise 继承原资源 kind/purpose，传入值不一致拒绝；其路径槽必须当前绑定该资源，不能借修订请求替换别的主资源。supplement 可选择讲解/练习等新类型，但基础版本与目标节点范围必须相容，新的补救槽 expectedBindingVersion=0。自述、评分或单次错误反馈只作为依据；事实问题经检查确认后才按业务规则将受影响版本标为 reviewNeeded/withdrawn，不由任意反馈直接改写正文或掌握。
 
 无路线的初次学习请求示例（知识/来源引用仅为示意，尚未导入）：
 
@@ -371,53 +937,50 @@ revise 继承原资源 kind/purpose，传入值不一致拒绝；其路径槽必
 {
   "operation": "generate",
   "scope": {
-    "domain_code": "mysql_basics",
-    "learning_goal": "理解多表关联，并保留没有订单的客户",
-    "knowledge_ids": ["mysql_join"],
-    "source_version_ids": ["mysql-guide-v1"]
+    "domainCode": "mysql_basics",
+    "learningGoal": "理解多表关联，并保留没有订单的客户",
+    "knowledgeIds": ["mysql_join"],
+    "sourceVersionIds": ["mysql-guide-v1"]
   },
-  "resource_kind": "lesson",
+  "resourceKind": "lesson",
   "purpose": "initial",
-  "self_report": "会写单表 SELECT，还没有学过 JOIN",
-  "allow_reuse": true,
-  "allow_external_search": false
+  "selfReport": "会写单表 SELECT，还没有学过 JOIN",
+  "allowReuse": true,
+  "allowExternalSearch": false
 }
 ```
-
-幂等的 `command_hash` 只包含补齐默认值、规范排序后的客户端命令，不包含受理时变化的画像/来源状态。第一次受理另存服务端 `input_hash` 与完整快照；同键重放先检查当前访问权限，再返回原请求，不重新取最新证据计算命令是否相同。相同键不同命令返回 409。复用也创建已应用的请求记录，但不创建 AI 任务或预算预占；复用前重新检查权限、范围、依据适配和来源状态，首版只做明确匹配规则，不建立向量相似度自动跨人复用。
+幂等的 `commandHash` 只包含补齐默认值、规范排序后的客户端命令，不包含受理时变化的画像/来源状态。第一次受理另存服务端 `inputHash` 与完整快照；同键重放先检查当前访问权限，再返回原请求，不重新取最新证据计算命令是否相同。相同键不同命令返回 409。复用也创建已应用的请求记录，但不创建 AI 任务或预算预占；复用前重新检查权限、范围、依据适配和来源状态，首版只做明确匹配规则，不建立向量相似度自动跨人复用。
 
 首次受理返回 202；同步复用或已应用请求重放返回 200。响应 `data` 为：
 
 ```json
 {
-  "resource_request_id": "<request-id>",
+  "resourceRequestId": "<request-id>",
   "state": "pending_dispatch",
-  "state_version": 0,
-  "execution_state": null,
+  "stateVersion": 0,
+  "executionState": null,
   "stage": "accepted",
   "result": null,
   "reused": false,
-  "status_url": "/api/v1/study/resource-requests/<request-id>"
+  "statusUrl": "/api/v1/study/resource-requests/<requestId>"
 }
 ```
-
-应用后的 `result` 为 `{resource_id, revision_id, resource_version, binding_version}`；无路线时 binding_version 为 null。查询可增加 `failure={code,message,retryable}` 和 `updated_at`，不返回内部任务输入、检查点或隐藏答案。state_version 对应业务请求 lock_version，每次业务状态/可见阶段改变递增，终态不回退。原请求进入失败/取消等终态后用原键重放只查询该结果，不隐式重新收费。
-
-首版复用指纹包含 learner_id、领域/知识范围、目标内容与版本、实际基础证据/自述、来源/解析/索引版本、kind/purpose 及质量规则版本；不包含请求 ID、阅读位置和 allow_reuse。仅完全匹配且当前仍可用的版本可复用，保存 `reuse_fingerprint` 便于确定性查询。复用指纹是缩小候选范围的索引，最终仍检查归属、授权、内容有效性与目标节点兼容，不以哈希命中直接放行。
+应用后的 `result` 为 `{resourceId, revisionId, resourceVersion, bindingVersion}`；无路线时 bindingVersion 为 null。查询可增加 `failure={code,message,retryable}` 和 `updatedAt`，不返回内部任务输入、检查点或隐藏答案。stateVersion 对应业务请求内部 lock_version，每次业务状态/可见阶段改变递增，终态不回退。原请求进入失败/取消等终态后用原键重放只查询该结果，不隐式重新收费。
+首版复用指纹包含 learnerId、领域/知识范围、目标内容与版本、实际基础证据/自述、来源/解析/索引版本、kind/purpose 及质量规则版本；不包含请求 ID、阅读位置和 allowReuse。仅完全匹配且当前仍可用的版本可复用，保存 `reuseFingerprint` 便于确定性查询。复用指纹是缩小候选范围的索引，最终仍检查归属、授权、内容有效性与目标节点兼容，不以哈希命中直接放行。
 
 #### 15.2 读取、进度、反馈与取消
 
 | 接口 | 输入/输出 | 规则 |
 | --- | --- | --- |
-| `GET /resources` | domain_code、可选 goal_id、limit 默认 20/最多 50、cursor；返回 `{items,next_cursor}` | 按 `(created_at,id)` 倒序游标分页，游标绑定身份与过滤条件，不混入旧资源数组或候选 |
-| `GET /resources/{id}` | 返回资源身份、当前版本和 resource_version，已保存正文、引用、质量摘要及个人进度 | 当前不可用时返回原因与允许的动作，不能自动回退到被撤回版本或触发生成；无权限不暴露元数据 |
-| `GET /resources/{id}/revisions` | 同样游标分页，返回版本摘要/状态/差异，不含全部正文 | 版本归属必须匹配资源；历史版本仍受当前授权约束 |
-| `GET /resources/{id}/revisions/{revision_id}` | 返回该版本的学习者投影，`is_current` 明示 | 已知错误/撤回不供新学习，允许的追溯与正文可读性分开 |
-| `GET /resource-revisions/{id}/progress` | 返回 `{progress_version, section_id, offset, read_completed}` | 未开始时版本为 0、位置为空，不创建能力证据 |
-| `PUT /resource-revisions/{id}/progress` | `{expected_version, section_id, offset, read_completed, client_event_id}` | offset 为非负整数且在该分节规范文本范围内；事件 ID 为 UUID。相同事件重放成功，不同正文同事件冲突；版本过期返回最新进度供选择 |
-| `POST /resource-revisions/{id}/feedback` | 幂等键；`{kind, section_id?, selected_text?, comment?, evidence_id?}` | kind 为 `confusing/too_easy/too_hard/factual_issue/other`；选段/评论分别最多 1000/2000 字符。校验选段对应当前版本；返回 feedback_id 与建议动作，保存反馈不创建付费任务 |
-| `POST /resource-requests/{id}/cancel` | 无正文；返回请求状态 | 同一取消可重复；应用先提交返回 409，取消先提交则迟到结果不得应用；已经失败/取消的终态直接返回原状态 |
-| `GET /resource-requests/{id}/events` | SSE，支持 Last-Event-ID | 仅状态/阶段、版本和结果 ID；事件过期发送 resync 提示再查询状态，不发送正文/候选/答案，断线不影响执行 |
+| `GET /resources` | domainCode、可选 goalId、limit 默认 20/最多 50、cursor；返回 `{items,nextCursor}` | 按 `(createdAt,id)` 倒序游标分页，游标绑定身份与过滤条件，不混入旧资源数组或候选 |
+| `GET /resources/{id}` | 返回资源身份、当前版本和 resourceVersion，已保存正文、引用、质量摘要及个人进度 | 当前不可用时返回原因与允许的动作，不能自动回退到被撤回版本或触发生成；无权限不暴露元数据 |
+| `GET /resources/{resourceId}/revisions` | 同样游标分页，返回版本摘要/状态/差异，不含全部正文 | 版本归属必须匹配资源；历史版本仍受当前授权约束 |
+| `GET /resources/{resourceId}/revisions/{revisionId}` | 返回该版本的学习者投影，`isCurrent` 明示 | 已知错误/撤回不供新学习，允许的追溯与正文可读性分开 |
+| `GET /resource-revisions/{revisionId}/progress` | 返回 `{progressVersion, sectionId, offset, readCompleted}` | 未开始时版本为 0、位置为空，不创建能力证据 |
+| `PUT /resource-revisions/{revisionId}/progress` | `{expectedVersion, sectionId, offset, readCompleted, clientEventId}` | offset 为非负整数且在该分节规范文本范围内；事件 ID 为 UUID。相同事件重放成功，不同正文同事件冲突；版本过期返回最新进度供选择 |
+| `POST /resource-revisions/{revisionId}/feedback` | 幂等键；`{kind, sectionId?, selectedText?, comment?, evidenceId?}` | kind 为 `confusing/too_easy/too_hard/factual_issue/other`；选段/评论分别最多 1000/2000 字符。校验选段对应当前版本；返回 feedbackId 与建议动作，保存反馈不创建付费任务 |
+| `POST /resource-requests/{requestId}/cancel` | 无正文；返回请求状态 | 同一取消可重复；应用先提交返回 409，取消先提交则迟到结果不得应用；已经失败/取消的终态直接返回原状态 |
+| `GET /resource-requests/{requestId}/events` | SSE，支持 Last-Event-ID | 仅状态/阶段、版本和结果 ID；事件过期发送 resync 提示再查询状态，不发送正文/候选/答案，断线不影响执行 |
 
 详情使用 `Cache-Control: no-store`，首次切片不引入私人正文的 CDN/浏览器持久缓存。只保存响应进度到界面不等于保存到服务器；前端显示“保存中/已保存/保存失败”，版本冲突由用户选择后重新提交。读取和相同事件重放均不产生新的学习掌握证据。
 
@@ -436,7 +999,7 @@ revise 继承原资源 kind/purpose，传入值不一致拒绝；其路径槽必
 
 ### 16. 表结构、索引与数据保留
 
-以下是拟议物理模型，尚未建表。Java 首批使用独立 schema `learnweave_study`、Flyway 管理迁移；Python 新工作流使用 `learnweave_ai`、Alembic 管理，账户仅访问各自 schema。现有表与迁移继续由旧后端维护。可共用 MySQL 实例，但不建立跨 schema 外键；跨服务引用由协议和服务校验。
+以下是拟议物理模型，尚未建表。Java 业务表由Flyway管理，M1/M2/M3共事务表使用同一配置数据源，开发库当前为`learnweave_dev`；Python新工作流使用独立AI数据源（建议名`learnweave_ai`）、Alembic管理，账户仅访问各自schema。现有表与迁移继续由旧后端维护。可共用 MySQL 实例，但不建立跨 schema 外键；跨服务引用由协议和服务校验。
 
 现有 Python 原型继续使用历史 schema `yunchuan_zhihui`。切换 schema 前必须通过显式迁移复制并核验数据；不能只改连接串，否则现有数据会不可见。
 
@@ -475,22 +1038,19 @@ revise 继承原资源 kind/purpose，传入值不一致拒绝；其路径槽必
 
 | 内部接口 | 请求与结果 |
 | --- | --- |
-| `POST /internal/v1/resource-tasks` | `{protocol_version,workflow_version,business_request_id,input_hash,context,budget_grant}`；context 含归属、目标/基础/路线版本、来源 manifest、必要学习证据、操作与基础版本；同 business_request_id/hash 返回同 ai_task_id，hash 不同 409 |
+| `POST /internal/v1/resource-tasks` | `{protocolVersion,workflowVersion,businessRequestId,inputHash,context,budgetGrant}`；context 含归属、目标/基础/路线版本、来源 manifest、必要学习证据、操作与基础版本；同 businessRequestId/hash 返回同 aiTaskId，hash 不同 409 |
 | `GET /internal/v1/resource-tasks/by-request/{id}` | Java 投递超时后查询；404 仅表示当前未查到，可按同 ID 重投，不据此新建业务请求 |
-| `GET /internal/v1/resource-tasks/{id}` | 返回业务请求关联、input_hash、workflow_version、状态/轮次、candidate_hash、检查结果、用量对账状态；无业务归属的服务请求拒绝 |
-| `GET /internal/v1/resource-tasks/{id}/result` | 仅 succeeded 可取 `{candidate,private_payload,quality_report,candidate_hash}`；候选与检查报告绑定同一摘要，未就绪 409；通过服务授权获取，不产生公开下载 URL |
+| `GET /internal/v1/resource-tasks/{id}` | 返回业务请求关联、inputHash、workflowVersion、状态/轮次、candidateHash、检查结果、用量对账状态；无业务归属的服务请求拒绝 |
+| `GET /internal/v1/resource-tasks/{id}/result` | 仅 succeeded 可取 `{candidate,privatePayload,qualityReport,candidateHash}`；候选与检查报告绑定同一摘要，未就绪 409；通过服务授权获取，不产生公开下载 URL |
 | `POST /internal/v1/resource-tasks/{id}/cancel` | 幂等取消；已终态返回原状态；取消与获取任务 ID 交错时先查询业务请求映射，Java 应用门禁独立生效 |
-| `POST /internal/v1/content/evidence:resolve`（Java 内容入口） | Python 提交 business_request_id、来源/片段引用与预期版本；Java 根据当前主体授权和来源 manifest 返回允许内容或拒绝；不是让 Python 查业务表 |
+| `POST /internal/v1/content/evidence:resolve`（Java 内容入口） | Python 提交 businessRequestId、来源/片段引用与预期版本；Java 根据当前主体授权和来源 manifest 返回允许内容或拒绝；不是让 Python 查业务表 |
 
 `context` 必须由服务端快照构建，保存目标/知识范围、basis、来源与解析/索引版本、操作/基础版本、正文/质量规则版本和联网选择；原始命令和执行上下文分别摘要。摘要采用约定的规范 JSON（对象键排序、禁止 NaN、UTF-8），双方以测试向量验证；客户端摘要不能作为可信依据。候选摘要覆盖正文、隐藏负载与检查所依赖的输入标识，不能只比较标题。
-
-Java 发放有限额/有效期的预算授权，Python 每次模型/embedding 调用前向 M7 领取 invocation_id 并确认剩余额度与当前业务请求可执行；调用最大输出、模型价格和重试/修订范围都受授权约束。无法确认权限或预算时停止新调用。外部调用已经发出后不能保证撤回或免费，记录不确定用量并进入对账，不将取消等同于费用归零。
+Java 发放有限额/有效期的预算授权，Python 每次模型/embedding 调用前向 M7 领取 invocationId 并确认剩余额度与当前业务请求可执行；调用最大输出、模型价格和重试/修订范围都受授权约束。无法确认权限或预算时停止新调用。外部调用已经发出后不能保证撤回或免费，记录不确定用量并进入对账，不将取消等同于费用归零。
 
 检索先使用授权范围与版本筛选索引，片段正文通过受控内容入口取得；每次重新读取、补检索及新模型调用都重新校验请求和来源授权。撤销事务提交后阻止后续授权读取/应用；已经发送给供应商的数据无法靠任务取消收回，界面不承诺撤回既有传输。索引、授权或内容服务不可用时失败关闭，不静默扩大资料范围。
-
-图 State 至少包括：不可变 input_hash/context_ref、evidence_refs、candidate_ref/hash、quality_report_ref、revision_count、issue_ids、下一动作和错误分类。普通进度与费用存任务/调用记录，不由模型改写。prepare/retrieve/generate/check/finalize 各有结构化输入输出及独立运行记录；生成和事实检查使用分开的提示与调用，SQL 工具独立执行。图仅产生候选，不写 Java 正式资源和画像。
-
-Worker 用数据库时间获取租约并增加 attempt，所有检查点关联和终态提交都校验 lease_token/attempt。建议初始心跳间隔 10 秒、租约 30 秒，失联扫描每 10 秒执行；这些是为满足需求恢复目标的待测实现参数，扫描器故障也要监控。接管时先验证快照/预算/检查点兼容，再恢复已完成节点；调用状态未知时先对账，不立即重复请求。旧轮次失去写终态权限，但已发生的调用费用仍以独立流水入账。
+图 State 至少包括：不可变 inputHash/contextRef、evidenceRefs、candidateRef/hash、qualityReportRef、revisionCount、issueIds、下一动作和错误分类。普通进度与费用存任务/调用记录，不由模型改写。prepare/retrieve/generate/check/finalize 各有结构化输入输出及独立运行记录；生成和事实检查使用分开的提示与调用，SQL 工具独立执行。图仅产生候选，不写 Java 正式资源和画像。
+Worker 用数据库时间获取租约并增加 attempt，所有检查点关联和终态提交都校验 leaseToken/attempt。建议初始心跳间隔 10 秒、租约 30 秒，失联扫描每 10 秒执行；这些是为满足需求恢复目标的待测实现参数，扫描器故障也要监控。接管时先验证快照/预算/检查点兼容，再恢复已完成节点；调用状态未知时先对账，不立即重复请求。旧轮次失去写终态权限，但已发生的调用费用仍以独立流水入账。
 
 网络投递和结果轮询采用有上限的退避，受任务截止时间、队列和预算约束；模型适配器的单调用重试与局部内容修订分别计数，不能层层嵌套成无限调用。工作流版本不兼容的检查点明确失败，不能自动换成另一拓扑继续。
 
@@ -578,7 +1138,7 @@ A 的预期行依次为 `(1,1,100.00)`、`(2,1,200.00)`、`(3,0,0.00)`。数据�
 
 ## PDF 与扫描件处理边界（目标，尚未实现）
 
-对应 [R9 资料导入与验收](requirements.md#requirement-r9)。本节定义处理边界和验证方法，物理存储、页级协议、引擎选择及样本集仍待细化。
+对应[R9资料导入与验收](requirements.md#requirement-r9)。物理存储、页级协议、校对/取消状态、资源限制和索引发布已在[M2详细设计](#m2-detail-design)定义。本节保留M6文档执行与样本质量要求，具体引擎组合和依赖版本需通过实现时的标注样本实测确定。
 
 首版支持文本 PDF、扫描 PDF、混合 PDF 和 JPEG/PNG 扫描图片。Java 内容模块持有权限、来源版本、页级处理状态、校对与正式解析版本；Python 文档处理 worker 按页选择文本提取或 OCR，执行方向校正和必要预处理，输出文本块、阅读顺序、可用的坐标及质量信号。任务默认使用本地 CPU OCR，具体引擎在实现时以中英文、混合页和代码/表格样本验证后选择，不在需求中固定供应商。
 
@@ -595,8 +1155,7 @@ A 的预期行依次为 `(1,1,100.00)`、`(2,1,200.00)`、`(3,0,0.00)`。数据�
 | AC-R9-03 | 页级成功后中断或取消再主动重试，核对缓存键、引擎/配置版本、成功页是否复用及旧执行结果是否受控 |
 | AC-R9-04 | 校正 SQL 符号或数字后建立新解析/索引版本，验证新旧引用映射和未就绪状态；不以可执行 SQL 代替原文核对 |
 | AC-R9-05 | 按需求额度边界导入超限/损坏文件及部分失败批次，重复提交与重试，核对拒绝、去重和各阶段状态 |
-
-上述新验收均未执行。切片实现前/过程中需要补齐：M2 的原文件与解析版本数据结构、文件/渲染图的受控存储与访问协议、页级状态转换及取消竞态；M6 的引擎选择依据、质量判定/路由规则、可恢复结果 Schema、像素/内存/临时空间限制和索引发布协议；内容维护者与技术维护者共同固定校对样本和通过判据。记录环境、页数、识别差异、失败率、耗时与峰值资源，限额引用需求第 10.2 节，不复制为另一套参数。恢复及删除策略同时验证原文、图像和中间数据，不只检查数据库行。
+上述新验收均未执行。编码阶段据M2设计生成迁移、结果Schema、存储/授权适配和页级执行器，落实M6引擎配置与路由规则；内容及技术维护者固定标注样本及判据。记录页数、识别差异、失败率、耗时、资源峰值和引擎版本，需求额度以第10.2节为准。恢复及删除验证原文、图像和中间结果。
 
 ## MySQL 教学评测边界（目标，尚未实现）
 
@@ -633,7 +1192,7 @@ SQL AST 与允许语句/函数范围、只读数据库权限、结果行数及�
 
 ## 对外运行
 
-生产前端构建、HTTPS、同源 API、受控数据库端口、独立密钥、容量限制、费用额度、数据与索引恢复、日志脱敏和多设备验收需逐项落地。当前 Compose 是本地演示环境，现有启动方式见 [部署说明](deployment.md)。
+生产前端构建、HTTPS、同源 API、受控数据库端口、独立密钥、容量限制、费用额度、数据与索引恢复、日志脱敏和多设备验收需逐项落地。本地启动方式见 [部署说明](deployment.md)。
 
 ## 关键工程设计与验证边界
 
@@ -665,8 +1224,29 @@ CI 在合并前执行适用检查和镜像构建，发布执行数据库迁移�
 
 ## 变更记录
 
+- 2026-11-28，1.11：细化集合删除与活动上传登记竞态；有未取消登记时返回UPLOADS_ACTIVE，完成取消或超时回收后方可删除。
+- 2026-11-28，1.10：补充待实施的上传队列、字节进度、失败取消、名额与空间分离结算、取消竞态及接口增量；保留当前超时清理事实。
+
+- 2026-11-27，1.9：交付Java来源删除文本切片、V6、统一锁序和教程；当前清理范围与跨模块/备份目标分别标注，验收以教程证据为准。
+- 2026-11-27，1.8：按确认将个人来源定义为不可变快照；修改文件通过移除旧来源并重新导入，不提供来源原件历史、激活或回滚。保留`sourceVersionId`作为处理/引用快照ID及解析修订；补充单快照约束的兼容迁移、网页刷新创建独立来源和R18删除后重导入验收设计。
+- 2026-11-25，1.7：按确认改为浏览器直传私有OSS，Java负责签名、核验和正式登记，统一上传授权、确认幂等和候选清理。
+- 2026-11-25，1.6：完成M2模块级详细设计，统一集合、来源、处理/校对、索引、网页同步、目录、题库、共享、资源及删除导出，补充数据字典、接口、协议、事务、恢复和验证矩阵；移出M1中夹入的集合设计，统一Java共事务数据源和ApiResponse。新增参数为待测实施初值，代码、Schema、迁移及业务验收待交付。
+- 2026-11-25，1.5：统一content分包为现有技术分层及storage/processing/task等专责包；接入和结果事务归独立业务Service，移除upload/acceptance/persistence独立包方案。
+- 2026-11-25，1.4：以通用资料接入替换文本专用主链；分离原文受理与处理结果，明确持久任务、处理器、统一解析版本和未来Python边界，当前仅实现文本。
+- 2026-11-25，1.3：按用户确认使用阿里云 OSS 私有 Bucket；替换本地卷/原子移动设计，补齐对象核验、发布、迟到 PUT 清理、权限及备份边界，待实施。
+- 2026-11-25，1.2：按用户确认改用受控文件存储保存原文件，补齐上传登记、租约、封存、事务发布、清理和双存储恢复；仍待实现验证。
+- 2026-11-25，1.1：新增 M2 文本资料导入详细设计，明确受限文本数据库原子存储、来源版本、接口、输入安全、去重额度、事务恢复和验收；待代码及运行验证。
+
 - 2026-11-16，0.1：首次建立统一文档版本，明确当前架构与目标方案；为资源生命周期和 PDF/OCR 关联稳定 AC 编号、验证方法及开发细化缺口。所有新增业务验收标为未执行，本轮不改变运行栈或 V10 契约。
 - 2026-11-16，0.2：细化资源正文/隐藏答案边界、独立 study 路由、条件字段与错误、双 schema 表约束、执行租约和预算协议、事务竞态、JOIN 双数据集及首片迁移/回退；与旧接口保持隔离，协议/迁移/业务测试尚未实现。
 - 2026-11-16，0.3：按用户确认收敛设计深度，区分当前流程必要设计、最小实现、条件方案与后续扩展；保留必要权限/质量/费用/恢复约束，不将全模块详细设计或资源方案全量落地作为开发前置条件。
-- 2026-11-16，0.4：收敛目标技术栈，明确 MyBatis/Flyway/Maven、FastAPI/LangGraph/worker、内部 HTTP 与 SDK 边界、Compose/Nginx 的目标状态；保留现有运行栈，依赖版本和检查点适配器在首次实现时锁定验证。
+- 2026-11-16，0.4：收敛目标技术栈，明确 MyBatis/Flyway/Maven、FastAPI/LangGraph/worker、内部 HTTP 与 SDK 边界、Nginx 的目标状态；保留现有运行栈，依赖版本和检查点适配器在首次实现时锁定验证。
 - 2026-11-16，0.5：按用户决定继续沿用 ChromaDB，不开展向量库迁移；明确 Java 模块化单体、独立 Python AI API/worker 的架构方向，以及整体架构、切片详设与实际运行验证的区别。
+- 2026-11-16，0.6：补充 M1 账号访问详细设计、权限与会话、接口与表结构、迁移回退及验证映射；业务验收未执行。
+- 2026-11-17，0.7：按用户决定将账号角色收敛为普通用户 user 和管理员 admin；使用单值 role，移除角色关联表，同步接口、身份协议与验证场景。
+- 2026-11-23，0.8：补充 M2 个人私有资料集合首片的接口、所有权、存储与验收细化；仍待实现和业务验收。
+- 2026-11-23，0.9：补充 M2 页面状态、字段级无障碍反馈、Jackson 未知字段拒绝和公开响应字段验收；仍待代码验证。
+- 2026-11-23，1.0：新 Java REST 与 Java/Python JSON 契约统一 camelCase；明确 SQL/Redis 与旧 Python 协议保持原命名；前端技术可重用也可重写。
+### Java M1 CSRF 实现修订（2026-11-25）
+
+CsrfFilter 保留双重提交校验；Cookie 仓库改为只读，SessionManager 统一编排 CSRF Cookie。新会话按服务端密钥、域前缀与随机 sid 稳定派生 token，Redis 仍只保存摘要。有效 access 会话可经 GET csrf 恢复，不修改摘要或延长会话；旧随机会话保留原 Cookie 时兼容，丢失后重新登录。完整实现、回退和验证边界见 [登录教程](M1/M1_账号登录.md)。

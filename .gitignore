@@ -9,8 +9,8 @@ __pycache__/
 node_modules/
 dist/
 coverage/
+# Ignore legacy local Chroma data.
 
-# Legacy local Chroma files are not part of the Docker service runtime.
 data/chroma/*
 !data/chroma/.gitkeep
 
@@ -70,3 +70,13 @@ backend/uv.lock
 
 # Local prototype materials
 /docs/prototype/
+
+# Local documentation contracts and temporary files.
+/docs/contracts/
+/docs/tmp/
+.idea/
+.obsidian/
+.pnpm-store/
+
+# External reference source copies kept locally.
+/third_party/

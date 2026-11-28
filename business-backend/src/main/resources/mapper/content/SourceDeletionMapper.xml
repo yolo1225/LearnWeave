@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.learnweave.content.mapper.SourceDeletionMapper">
+<!-- Explicit constructor mapping protects record field order and nullable cleanup IDs. -->
+<resultMap id="jobRow" type="com.example.learnweave.content.mapper.SourceDeletionMapper$Job"><constructor>
+<arg column="id" javaType="_long"/>
+<arg column="public_id" javaType="string"/>
+<arg column="owner" javaType="string"/>
+<arg column="source_public_id" javaType="string"/>
+<arg column="source_id" javaType="_long"/>
+<arg column="state" javaType="string"/>
+<arg column="stage" javaType="string"/>
+<arg column="object_id" javaType="java.lang.Long"/>
+<arg column="upload_id" javaType="string"/>
+<arg column="byte_size" javaType="java.lang.Long"/>
+<arg column="attempt" javaType="_int"/>
+<arg column="failure_code" javaType="string"/>
+<arg column="requested_at" javaType="java.time.LocalDateTime"/>
+<arg column="updated_at" javaType="java.time.LocalDateTime"/>
+</constructor></resultMap>
+<resultMap id="originalRow" type="com.example.learnweave.content.mapper.SourceDeletionMapper$Original"><constructor>
+<arg column="object_id" javaType="_long"/><arg column="upload_id" javaType="string"/><arg column="byte_size" javaType="_long"/>
+</constructor></resultMap>
+<sql id="jobColumns">d.id,d.public_id,s.owner,s.public_id AS source_public_id,d.source_id,d.state,d.stage,d.object_id,d.upload_id,d.byte_size,d.attempt,d.failure_code,d.requested_at,d.updated_at</sql>
+<select id="job" resultMap="jobRow">SELECT <include refid="jobColumns"/> FROM content_source_deletions d JOIN content_sources s ON s.id=d.source_id WHERE s.owner=#{owner} AND s.public_id=#{source}</select>
+<select id="due" resultMap="jobRow">SELECT <include refid="jobColumns"/> FROM content_source_deletions d JOIN content_sources s ON s.id=d.source_id
+WHERE d.next_attempt_at&lt;=UTC_TIMESTAMP(6) AND (d.state='queued' OR (d.state='running' AND d.lease_until&lt;=UTC_TIMESTAMP(6))) ORDER BY d.id LIMIT 1</select>
+<!-- Include IDs and task states, so equal counts cannot conceal changed dependencies. -->
+<select id="impact" resultType="string">
+SELECT value FROM (
+ SELECT CONCAT('link:',link_id) AS value FROM content_collection_sources WHERE source_id=#{source}
+ UNION ALL SELECT CONCAT('job:',j.public_id,':',j.state) FROM content_processing_jobs j JOIN content_source_versions v ON v.id=j.version_id WHERE v.source_id=#{source}
+ UNION ALL SELECT CONCAT('revision:',r.public_id) FROM content_parsing_revisions r JOIN content_source_versions v ON v.id=r.version_id WHERE v.source_id=#{source}
+ UNION ALL SELECT CONCAT('object-ref:',w.public_id) FROM content_source_versions v JOIN content_source_versions w ON w.object_id=v.object_id WHERE v.source_id=#{source}
+) dependencies ORDER BY value
+</select>
+<select id="collections" resultType="string">SELECT c.collection_public_id FROM content_collection_sources cs JOIN learning_collection c ON c.id=cs.collection_id WHERE cs.source_id=#{source} ORDER BY c.collection_public_id</select>
+<select id="shared" resultType="int">SELECT COUNT(*) FROM content_source_versions v JOIN content_source_versions w ON w.object_id=v.object_id AND w.source_id!=v.source_id WHERE v.source_id=#{source}</select>
+<update id="cancel">UPDATE content_processing_jobs j JOIN content_source_versions v ON v.id=j.version_id SET j.state='failed',j.failure_code='SOURCE_DELETED',j.retryable=FALSE,j.lease_token=NULL,j.lease_until=NULL,j.updated_at=UTC_TIMESTAMP(6) WHERE v.source_id=#{source} AND j.state IN ('queued','running')</update>
+<select id="original" resultMap="originalRow">SELECT o.id AS object_id,u.upload_id,o.byte_size FROM content_source_versions v JOIN content_source_objects o ON o.id=v.object_id JOIN content_file_uploads u ON u.id=o.upload_id WHERE v.source_id=#{source}</select>
+<update id="clearActive">UPDATE content_source_versions SET active_revision_id=NULL WHERE source_id=#{source}</update>
+<delete id="blocks">DELETE b FROM content_parsing_blocks b JOIN content_parsing_revisions r ON r.id=b.revision_id JOIN content_source_versions v ON v.id=r.version_id WHERE v.source_id=#{source}</delete>
+<delete id="revisionsDelete">DELETE r FROM content_parsing_revisions r JOIN content_source_versions v ON v.id=r.version_id WHERE v.source_id=#{source}</delete>
+<update id="retryLinks">UPDATE content_processing_jobs j JOIN content_source_versions v ON v.id=j.version_id SET j.retry_of=NULL WHERE v.source_id=#{source}</update>
+<delete id="jobsDelete">DELETE j FROM content_processing_jobs j JOIN content_source_versions v ON v.id=j.version_id WHERE v.source_id=#{source}</delete>
+<delete id="admissions">DELETE a FROM content_source_admissions a JOIN content_source_versions v ON v.id=a.version_id WHERE v.source_id=#{source}</delete>
+<!-- Wait out signed PUT/confirmation windows before removing the immutable raw object. -->
+<update id="planOriginal">UPDATE content_source_deletions d JOIN content_file_uploads u ON u.upload_id=#{upload}
+SET d.stage='original',d.state='queued',d.object_id=#{object},d.upload_id=#{upload},d.byte_size=#{bytes},d.lease_token=NULL,d.lease_until=NULL,
+d.next_attempt_at=GREATEST(UTC_TIMESTAMP(6),u.confirm_by+INTERVAL 2 MINUTE),d.updated_at=UTC_TIMESTAMP(6) WHERE d.id=#{job}</update>
+</mapper>

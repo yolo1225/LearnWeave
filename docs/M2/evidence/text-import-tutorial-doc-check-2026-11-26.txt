@@ -1,0 +1,34 @@
+LearnWeave text-import tutorial documentation verification
+Run date: 2026-11-26 (Asia/Shanghai)
+Command: python .check_text_tutorial.py (temporary documentation checker)
+Scope: documentation only; Java compile / MySQL / OSS / HTTP / business AC NOT RUN.
+Reference: HEAD 43a40bc0dab0acaae59925839efc6af2e0776fcd plus uncommitted workspace.
+Local links and explicit anchors checked: 9
+Complete unique Java/SQL examples checked against workspace: 23
+Comparison: comments and outer whitespace ignored; string literals preserved.
+Code fences: 58; code blocks: 29
+Result: PASS
+Source file hashes at verification:
+business-backend/src/main/java/com/example/learnweave/content/config/SourceStorageProperties.java sha256=abf43f77daeaa1ceac2d3c99d701758b348d7b0d3f178276b5430966f414299c
+business-backend/src/main/java/com/example/learnweave/content/config/SourceStorageConfiguration.java sha256=d4010ee7b62d907aafef9edf4f5ca46cd54fd276ad738bd66f77a8711d5c3862
+business-backend/src/main/java/com/example/learnweave/BusinessBackendApplication.java sha256=eda3831e047d79397b76c393ba924e44f0a0c80874c511e6fd907576410e62b1
+business-backend/src/main/java/com/example/learnweave/content/storage/SourceFileStorage.java sha256=6612b8cd66ecd8e9385a74c1d19017c2f9c3717ebebfb8126657dd42ea89bde7
+business-backend/src/main/java/com/example/learnweave/content/storage/OssSourceFileStorage.java sha256=b087410ba5825dc073bb972e1ce6637f9758728a95a0cf649a92018d2de290a0
+business-backend/src/main/java/com/example/learnweave/content/service/impl/SourceAcceptancePolicy.java sha256=8f1316ffc9d46732fc74e1970ee09cfd8af371594c96cee56aa37f7b7afd8a76
+business-backend/src/main/java/com/example/learnweave/content/dto/SourceProcessingInput.java sha256=6415c8e4447362b26a5aec420df34f760663a075f01e1159ee0b790e5a825319
+business-backend/src/main/java/com/example/learnweave/content/dto/SourceProcessingResult.java sha256=0964e3d8bf13ca138572fe404bb4e6162d6f7a65251f2ac87fe26c02ab8802d4
+business-backend/src/main/java/com/example/learnweave/content/processing/SourceProcessingException.java sha256=45b9aa5ab66eef45a29b6a70b769a4ffb502e69cf88a59ff1c36df395929fd1b
+business-backend/src/main/java/com/example/learnweave/content/processing/SourceProcessor.java sha256=e9ad8662a780e021161f2751c3c96be519c7d794c20686815e6746ebc9a78165
+business-backend/src/main/java/com/example/learnweave/content/processing/SourceProcessorRegistry.java sha256=55581701342c6815a30e0b358c1e05b4faadb38539edb5ae51ae830374d3fece
+business-backend/src/main/java/com/example/learnweave/content/processing/Utf8TextProcessor.java sha256=23c997c1f919bee7d7e197c8767d5cd6626ba7d7889e9d34df020ccc9e2c2eab
+business-backend/src/main/resources/db/migration/V3_create_text_import.sql sha256=3995df85275afc3f989ccbc1655e66c6253cdf13cafee9ca394005eba60242bf
+business-backend/src/main/resources/db/migration/V4_create_source_processing.sql sha256=8d21146925b5c351d6abd7786e50b2907d3359f94c8b660593f9d414f808d050
+business-backend/src/main/java/com/example/learnweave/content/mapper/SourceMapper.java sha256=cebd712fb4a4fa3f1e6a1336cf04230a8c9221b79f44eca43c6e81166c5f12dc
+business-backend/src/main/java/com/example/learnweave/content/service/SourceImportService.java sha256=be5ca1fb10fde7a8167fb8b61f525c7fda5046ac46ee5d2a5fdef3c43e0ff0f9
+business-backend/src/main/java/com/example/learnweave/content/service/impl/SourceImportServiceImpl.java sha256=b425459b01238a1f504fd1964d9f65f8389966465dfa152634bd693f871c65ad
+business-backend/src/main/java/com/example/learnweave/content/service/SourceProcessingResultService.java sha256=6174ba9541c0df4ddbb65de14c5323cd1ea2d3e71346eda7b7d070476ce38379
+business-backend/src/main/java/com/example/learnweave/content/service/impl/SourceProcessingResultServiceImpl.java sha256=c5227b193867e0a471effabc7fbd545e1596617d2552ec0486d050d868faebf8
+business-backend/src/main/java/com/example/learnweave/content/task/SourceProcessingDispatcher.java sha256=8581d7f2f73cf3b9399961ccfc2024684c644196e23415c1537d555d47755e81
+business-backend/src/main/java/com/example/learnweave/content/task/SourceUploadCleanup.java sha256=37ca27b02cfd6f484adca8f22987d5b9d89a9f0d5d5682ac8019531ac8e0bc08
+business-backend/src/main/java/com/example/learnweave/content/controller/SourceController.java sha256=99659ac3fd681c2e5cbada95e47f15b518a6573168abe1148a490dca62f70800
+business-backend/src/main/java/com/example/learnweave/content/controller/SourceReadController.java sha256=e97100c7402a81cfe1e1210bef0b5b2c424d669f456f66124e8b18fcb3de438f

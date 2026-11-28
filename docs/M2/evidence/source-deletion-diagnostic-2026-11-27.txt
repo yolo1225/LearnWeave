@@ -1,0 +1,80 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] --------------------< org.example:business-backend >--------------------
+[INFO] Building business-backend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ business-backend ---
+[INFO] Copying 2 resources from src\main\resources to target\classes
+[INFO] Copying 8 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ business-backend ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 70 source files with javac [debug parameters release 21] to target\classes
+[INFO] /C:/Users/loyo/Desktop/01_������Ŀ/2026.6��ս��/LearnWeave/business-backend/src/main/java/com/example/learnweave/common/ApiExceptionHandler.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /C:/Users/loyo/Desktop/01_������Ŀ/2026.6��ս��/LearnWeave/business-backend/src/main/java/com/example/learnweave/common/ApiExceptionHandler.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ business-backend ---
+[INFO] skip non existing resourceDirectory C:\Users\loyo\Desktop\01_������Ŀ\2026.6��ս��\LearnWeave\business-backend\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ business-backend ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 7 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /C:/Users/loyo/Desktop/01_������Ŀ/2026.6��ս��/LearnWeave/business-backend/src/test/java/com/example/learnweave/content/SourceMysqlTest.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /C:/Users/loyo/Desktop/01_������Ŀ/2026.6��ս��/LearnWeave/business-backend/src/test/java/com/example/learnweave/content/SourceMysqlTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] 
+[INFO] --- surefire:3.5.6:test (default-test) @ business-backend ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.example.learnweave.content.SourceMysqlTest
+13:50:27.223 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:3306/lw_source_test_870392a05db04bdc8cc8b56201975e17?connectionTimeZone=UTC (MySQL 8.0)
+13:50:27.373 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `lw_source_test_870392a05db04bdc8cc8b56201975e17`.`flyway_schema_history` does not exist yet
+13:50:27.383 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 6 migrations (execution time 00:00.075s)
+13:50:27.420 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `lw_source_test_870392a05db04bdc8cc8b56201975e17`.`flyway_schema_history` ...
+13:50:27.594 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `lw_source_test_870392a05db04bdc8cc8b56201975e17`: << Empty Schema >>
+13:50:27.624 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_870392a05db04bdc8cc8b56201975e17` to version "1 - create identity tables"
+13:50:27.864 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_870392a05db04bdc8cc8b56201975e17` to version "2 - create learning collection"
+13:50:27.992 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_870392a05db04bdc8cc8b56201975e17` to version "3 - create text import"
+13:50:28.252 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_870392a05db04bdc8cc8b56201975e17` to version "4 - create source processing"
+13:50:29.216 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_870392a05db04bdc8cc8b56201975e17` to version "5 - add source list metadata"
+13:50:29.590 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_870392a05db04bdc8cc8b56201975e17` to version "6 - source deletion"
+13:50:30.187 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 6 migrations to schema `lw_source_test_870392a05db04bdc8cc8b56201975e17`, now at version v6 (execution time 00:02.331s)
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 7.592 s <<< FAILURE! -- in com.example.learnweave.content.SourceMysqlTest
+[ERROR] com.example.learnweave.content.SourceMysqlTest.deletionRevokesImmediatelyCleansDurablyAndReimportGetsIndependentIdentity -- Time elapsed: 7.557 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+
+expected: "original"
+ but was: "database"
+	at com.example.learnweave.content.SourceMysqlTest.deletionRevokesImmediatelyCleansDurablyAndReimportGetsIndependentIdentity(SourceMysqlTest.java:319)
+
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Failures: 
+[ERROR]   SourceMysqlTest.deletionRevokesImmediatelyCleansDurablyAndReimportGetsIndependentIdentity:319 
+expected: "original"
+ but was: "database"
+[INFO] 
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  24.277 s
+[INFO] Finished at: 2026-11-27T13:50:33+08:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.6:test (default-test) on project business-backend: There are test failures.
+[ERROR] 
+[ERROR] See C:\Users\loyo\Desktop\01_������Ŀ\2026.6��ս��\LearnWeave\business-backend\target\surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

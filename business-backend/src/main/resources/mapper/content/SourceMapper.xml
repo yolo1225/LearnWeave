@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.learnweave.content.mapper.SourceMapper">
+    <!-- Publication and revocation serialize on the same source root. -->
+    <select id="lockActiveVersion" resultType="long">
+        SELECT s.id FROM content_sources s JOIN content_source_versions v ON v.source_id=s.id
+        WHERE v.id=#{version} AND s.lifecycle='active' FOR UPDATE OF s
+    </select>
+    <!-- record 使用显式构造映射；SQL 列名和顺序不再隐式决定构造参数。 -->
+    <resultMap id="version" type="com.example.learnweave.content.mapper.SourceMapper$Version">
+        <constructor>
+            <arg column="source_id" javaType="_long"/>
+            <arg column="source_public_id" javaType="string"/>
+            <arg column="version_id" javaType="_long"/>
+            <arg column="version_public_id" javaType="string"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="work" type="com.example.learnweave.content.mapper.SourceMapper$Work">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="job_public" javaType="string"/>
+            <arg column="version_id" javaType="_long"/>
+            <arg column="version_public" javaType="string"/>
+            <arg column="upload_id" javaType="string"/>
+            <arg column="byte_size" javaType="_long"/>
+            <arg column="digest" javaType="string"/>
+            <arg column="media_type" javaType="string"/>
+            <arg column="processor_version" javaType="string"/>
+            <arg column="config_hash" javaType="string"/>
+            <arg column="attempt" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="job" type="com.example.learnweave.content.mapper.SourceMapper$Job">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="version_id" javaType="_long"/>
+            <arg column="job_id" javaType="string"/>
+            <arg column="state" javaType="string"/>
+            <arg column="attempt" javaType="_int"/>
+            <arg column="failure_code" javaType="string"/>
+            <arg column="retryable" javaType="_boolean"/>
+            <arg column="result_id" javaType="string"/>
+            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+            <arg column="processor_version" javaType="string"/>
+            <arg column="config_hash" javaType="string"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="textHead" type="com.example.learnweave.content.mapper.SourceMapper$TextHead">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="revision" javaType="string"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="candidate" type="com.example.learnweave.content.mapper.SourceMapper$Candidate">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="owner" javaType="string"/>
+            <arg column="upload_id" javaType="string"/>
+            <arg column="reserved_bytes" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="sourceListRow" type="com.example.learnweave.content.mapper.SourceMapper$SourceListRow">
+        <constructor>
+            <arg column="link_id" javaType="string"/>
+            <arg column="linked_at" javaType="java.time.LocalDateTime"/>
+            <arg column="link_version" javaType="_long"/>
+            <arg column="source_id" javaType="string"/>
+            <arg column="title" javaType="string"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="source_version_id" javaType="string"/>
+            <arg column="media_type" javaType="string"/>
+            <arg column="format" javaType="string"/>
+            <arg column="byte_size" javaType="_long"/>
+            <arg column="parsing_revision_id" javaType="string"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 多字段上传登记；与空间预留在同一事务提交，参数仍使用 #{} 绑定。 -->
+    <insert id="insertTicket">
+        INSERT INTO content_file_uploads
+            (upload_id,owner,collection_id,storage_key,original_name,declared_size,
+             reserved_bytes,expires_at,confirm_by,request_key_hash,created_at,updated_at)
+        VALUES (#{ticket.uploadId},#{owner},#{collection},
+                CONCAT('learnweave/sources/',#{ticket.uploadId},'/original'),
+                #{ticket.originalName},#{ticket.declaredSize},#{ticket.declaredSize},
+                #{ticket.expiresAt},#{ticket.confirmBy},UNHEX(SHA2(#{key},256)),
+                UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))
+    </insert>
+
+    <!-- 未过确认期限，且没有有效执行者时才可领取，保留原有租约条件。 -->
+    <update id="claim">
+        UPDATE content_file_uploads
+        SET lease_token=#{token},lease_until=UTC_TIMESTAMP(6)+INTERVAL 90 SECOND
+        WHERE id=#{id} AND state='receiving' AND cancelled=FALSE
+          AND confirm_by&gt;UTC_TIMESTAMP(6)
+          AND (lease_until IS NULL OR lease_until&lt;=UTC_TIMESTAMP(6))
+    </update>
+
+    <!-- 原件与媒体类型决定规范来源；不将处理配置混入原字节去重。 -->
+    <select id="canonical" resultMap="version">
+        SELECT s.id AS source_id,s.public_id AS source_public_id,
+               v.id AS version_id,v.public_id AS version_public_id
+        FROM content_source_admissions a
+        JOIN content_source_versions v ON a.version_id=v.id
+        JOIN content_sources s ON v.source_id=s.id
+        WHERE a.object_id=#{object} AND a.media_type=#{media}
+    </select>
+
+    <!-- 只锁任务行；队列跳过已锁行，提交领取事务后再读取 OSS 和解析。 -->
+    <select id="next" resultMap="work">
+        SELECT j.id,j.public_id AS job_public,v.id AS version_id,
+               v.public_id AS version_public,u.upload_id,o.byte_size,
+               HEX(o.digest) AS digest,v.media_type,j.processor_version,j.config_hash,j.attempt
+        FROM content_processing_jobs j
+        JOIN content_source_versions v ON v.id=j.version_id
+        JOIN content_source_objects o ON o.id=v.object_id
+        JOIN content_file_uploads u ON u.id=o.upload_id
+        JOIN content_sources s ON s.id=v.source_id
+        WHERE j.state='queued' AND s.lifecycle='active'
+        ORDER BY j.id LIMIT 1
+        FOR UPDATE OF j SKIP LOCKED
+    </select>
+
+    <!-- 账号、来源、版本和任务一起约束；不能仅凭任务 UUID 读取。 -->
+    <select id="job" resultMap="job">
+        SELECT j.id,j.version_id,j.public_id AS job_id,j.state,j.attempt,
+               j.failure_code,j.retryable,r.public_id AS result_id,
+               j.updated_at,j.processor_version,j.config_hash
+        FROM content_processing_jobs j
+        JOIN content_source_versions v ON v.id=j.version_id
+        JOIN content_sources s ON s.id=v.source_id
+        LEFT JOIN content_parsing_revisions r ON r.job_id=j.id
+        WHERE s.owner=#{owner} AND s.public_id=#{source} AND s.lifecycle='active'
+          AND v.public_id=#{version} AND j.public_id=#{job}
+    </select>
+
+    <!-- 以解析版本定位块的所属记录；与其他块及任务终态共用发布事务。 -->
+    <insert id="block">
+        INSERT INTO content_parsing_blocks
+            (revision_id,block_id,ordinal,start_code_point,end_code_point,body)
+        SELECT id,#{blockId},#{ordinal},#{start},#{end},#{text}
+        FROM content_parsing_revisions
+        WHERE public_id=#{revision}
+    </insert>
+
+    <!-- 解析记录须属于同一来源版本，避免把活动指针更新到别的版本。 -->
+    <update id="activate">
+        UPDATE content_source_versions v
+        JOIN content_parsing_revisions r ON r.version_id=v.id
+        SET v.active_revision_id=r.id
+        WHERE v.id=#{version} AND r.public_id=#{revision}
+    </update>
+
+    <!-- LEFT JOIN 允许尚未可读的来源存在，授权通过后由 Service 返回 409。 -->
+    <select id="textHead" resultMap="textHead">
+        SELECT v.id,r.public_id AS revision
+        FROM content_source_versions v
+        JOIN content_sources s ON s.id=v.source_id
+        LEFT JOIN content_parsing_revisions r ON r.id=v.active_revision_id
+        WHERE s.owner=#{owner} AND s.public_id=#{source} AND v.public_id=#{version} AND s.lifecycle='active'
+    </select>
+
+    <!-- 上游已固定并授权解析版本，按块序读取，不能混用活动指针的新值。 -->
+    <select id="bodies" resultType="string">
+        SELECT b.body
+        FROM content_parsing_blocks b
+        JOIN content_parsing_revisions r ON r.id=b.revision_id
+        WHERE r.public_id=#{revision}
+        ORDER BY b.ordinal
+    </select>
+
+    <!-- 已取消候选等待签名过期宽限后清理；旧候选仍按原窗口回收。 -->
+    <select id="due" resultMap="candidate">
+        SELECT id,owner,upload_id,reserved_bytes
+        FROM content_file_uploads
+        WHERE (cancelled=TRUE AND cleanup_state IN ('pending','blocked')
+               AND next_cleanup_at&lt;=UTC_TIMESTAMP(6)
+               AND (lease_until IS NULL OR lease_until&lt;=UTC_TIMESTAMP(6)))
+           OR (cancelled=FALSE AND state='receiving'
+               AND confirm_by+INTERVAL 2 MINUTE&lt;=UTC_TIMESTAMP(6)
+               AND (lease_until IS NULL OR lease_until&lt;=UTC_TIMESTAMP(6)))
+           OR (state IN ('cleaning','cleaned') AND next_cleanup_at&lt;=UTC_TIMESTAMP(6))
+        ORDER BY id LIMIT 20
+    </select>
+
+    <!-- NOT EXISTS 保护正式对象；复查时匹配预留值，避免重复结算。 -->
+    <update id="claimCleanup">
+        UPDATE content_file_uploads u
+        SET state='cleaning',cleanup_state='running',lease_token=NULL,lease_until=NULL,
+            next_cleanup_at=UTC_TIMESTAMP(6)+INTERVAL 5 MINUTE,
+            cleanup_attempt=cleanup_attempt+1
+        WHERE u.id=#{id} AND u.reserved_bytes=#{reserved}
+          AND NOT EXISTS (SELECT 1 FROM content_source_objects o WHERE o.upload_id=u.id)
+          AND ((u.cancelled=TRUE AND u.cleanup_state IN ('pending','blocked')
+                AND u.next_cleanup_at&lt;=UTC_TIMESTAMP(6))
+            OR (u.cancelled=FALSE AND u.state='receiving'
+                AND u.confirm_by+INTERVAL 2 MINUTE&lt;=UTC_TIMESTAMP(6)
+                AND (u.lease_until IS NULL OR u.lease_until&lt;=UTC_TIMESTAMP(6)))
+            OR (u.state IN ('cleaning','cleaned') AND u.next_cleanup_at&lt;=UTC_TIMESTAMP(6)))
+    </update>
+
+    <!-- 只返回摘要，owner 谓词不可省略；联合游标保持相同时间戳下的稳定顺序。 -->
+    <select id="listSources" resultMap="sourceListRow">
+        SELECT cs.link_id,cs.created_at AS linked_at,cs.link_version,
+               s.public_id AS source_id,s.title,s.created_at,
+               v.public_id AS source_version_id,v.media_type,v.format,o.byte_size,
+               r.public_id AS parsing_revision_id
+        FROM content_collection_sources cs
+        JOIN learning_collection c ON c.id=cs.collection_id
+        JOIN content_sources s ON s.id=cs.source_id
+        JOIN content_source_versions v ON v.id=cs.version_id AND v.source_id=s.id
+        JOIN content_source_objects o ON o.id=v.object_id AND o.owner=s.owner
+        LEFT JOIN content_parsing_revisions r ON r.id=v.active_revision_id AND r.version_id=v.id
+        WHERE c.owner_user_public_id=#{owner}
+          AND c.collection_public_id=#{collection} AND c.state='active'
+          AND s.owner=#{owner} AND s.lifecycle='active'
+        <if test="afterAt != null">
+          AND (cs.created_at &lt; #{afterAt}
+            OR (cs.created_at=#{afterAt} AND cs.link_id &lt; #{afterId}))
+        </if>
+        ORDER BY cs.created_at DESC,cs.link_id DESC LIMIT #{fetch}
+    </select>
+
+    <!-- 来源详情采用显式构造映射，防止 SQL 列顺序变化造成字段错位。 -->
+    <resultMap id="sourceDetail" type="com.example.learnweave.content.mapper.SourceMapper$SourceDetailRow">
+        <constructor>
+            <arg column="source_id" javaType="string"/>
+            <arg column="title" javaType="string"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="version_id" javaType="string"/>
+            <arg column="media_type" javaType="string"/>
+            <arg column="format" javaType="string"/>
+            <arg column="byte_size" javaType="_long"/>
+            <arg column="revision_id" javaType="string"/>
+            <arg column="job_id" javaType="string"/>
+            <arg column="job_state" javaType="string"/>
+            <arg column="attempt" javaType="java.lang.Integer"/>
+            <arg column="failure_code" javaType="string"/>
+            <arg column="retryable" javaType="java.lang.Boolean"/>
+            <arg column="result_id" javaType="string"/>
+            <arg column="job_updated_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="original" type="com.example.learnweave.content.mapper.SourceMapper$OriginalRow">
+        <constructor>
+            <arg column="source_id" javaType="string"/>
+            <arg column="version_id" javaType="string"/>
+            <arg column="upload_id" javaType="string"/>
+            <arg column="original_name" javaType="string"/>
+            <arg column="media_type" javaType="string"/>
+            <arg column="byte_size" javaType="_long"/>
+            <arg column="epoch" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <select id="sourceDetail" resultMap="sourceDetail">
+        SELECT s.public_id AS source_id, s.title, s.created_at,
+        v.public_id AS version_id, v.media_type, v.format, o.byte_size,
+        r.public_id AS revision_id, j.public_id AS job_id, j.state AS job_state,
+        j.attempt, j.failure_code, j.retryable,
+        CASE WHEN j.state='succeeded' AND r.job_id=j.id THEN r.public_id ELSE NULL END AS result_id,
+        j.updated_at AS job_updated_at
+        FROM content_sources s
+        JOIN content_source_versions v ON v.source_id = s.id
+        JOIN content_source_objects o ON o.id = v.object_id AND o.owner = s.owner
+        LEFT JOIN content_parsing_revisions r
+        ON r.id = v.active_revision_id AND r.version_id = v.id
+        LEFT JOIN content_processing_jobs j ON j.id = (
+        SELECT MAX(j2.id) FROM content_processing_jobs j2 WHERE j2.version_id = v.id
+        )
+        WHERE s.owner = #{owner} AND s.public_id = #{source}
+        AND s.lifecycle = 'active' AND v.version_number = 1
+    </select>
+
+    <!-- 文件名来自通过接收校验的登记；客户端不能提交对象键或快照版本。 -->
+    <select id="original" resultMap="original">
+        SELECT s.public_id AS source_id, v.public_id AS version_id,
+        u.upload_id, u.original_name, v.media_type, o.byte_size, s.epoch
+        FROM content_sources s
+        JOIN content_source_versions v ON v.source_id = s.id
+        JOIN content_source_objects o ON o.id = v.object_id AND o.owner = s.owner
+        JOIN content_file_uploads u ON u.id = o.upload_id
+        WHERE s.owner = #{owner} AND s.public_id = #{source}
+        AND v.public_id = #{version} AND s.lifecycle = 'active'
+        AND v.version_number = 1
+    </select>
+
+    <!-- 在打开 OSS 流后、发送首字节前再次核对授权代数。 -->
+    <select id="activeEpoch" resultType="long">
+        SELECT s.epoch
+        FROM content_sources s
+        JOIN content_source_versions v ON v.source_id = s.id
+        WHERE s.owner = #{owner} AND s.public_id = #{source}
+        AND v.public_id = #{version} AND s.lifecycle = 'active'
+    </select>
+</mapper>

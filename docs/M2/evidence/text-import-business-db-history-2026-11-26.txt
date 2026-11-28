@@ -1,0 +1,4 @@
+MySQL version: 8.0.42
+Relevant tables: ['flyway_schema_history']
+Migration history: (('1', 'V1__create_identity_tables.sql', 1), ('2', 'V2__create_learning_collection.sql', 1))
+Temporary source test schemas remaining: 0

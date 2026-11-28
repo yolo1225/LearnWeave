@@ -1,0 +1,21 @@
+Command: mvnw.cmd -o -Dtest=SourceHttpTest,SourceListCursorTest,AuthHttpTest,LoggingTest test
+Environment: Windows / JDK 21.0.9 / synthetic HTTP inputs; no live OSS
+-------------------------------------------------------------------------------
+Test set: com.example.learnweave.content.SourceHttpTest
+-------------------------------------------------------------------------------
+Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.263 s -- in com.example.learnweave.content.SourceHttpTest
+
+-------------------------------------------------------------------------------
+Test set: com.example.learnweave.content.SourceListCursorTest
+-------------------------------------------------------------------------------
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.078 s -- in com.example.learnweave.content.SourceListCursorTest
+
+-------------------------------------------------------------------------------
+Test set: com.example.learnweave.identity.security.AuthHttpTest
+-------------------------------------------------------------------------------
+Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.875 s -- in com.example.learnweave.identity.security.AuthHttpTest
+
+-------------------------------------------------------------------------------
+Test set: com.example.learnweave.common.LoggingTest
+-------------------------------------------------------------------------------
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.404 s -- in com.example.learnweave.common.LoggingTest

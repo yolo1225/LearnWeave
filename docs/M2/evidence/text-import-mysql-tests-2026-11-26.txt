@@ -1,0 +1,192 @@
+[INFO] Scanning for projects...
+[INFO] Loaded 24643 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO] 
+[INFO] --------------------< org.example:business-backend >--------------------
+[INFO] Building business-backend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[WARNING] The POM for org.apache.maven.plugins:maven-clean-plugin:jar:3.5.0 is missing, no dependency information available
+[INFO] Loaded 24643 auto-discovered prefixes for remote repository maven-central (prefixes-maven-central.txt)
+[INFO] 
+[INFO] --- clean:3.5.0:clean (default-clean) @ business-backend ---
+[WARNING] The POM for org.apache.maven.plugins:maven-clean-plugin:jar:3.5.0 is missing, no dependency information available
+[INFO] ------------------------------------------------------------------------
+[ERROR] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  2.829 s
+[INFO] Finished at: 2026-11-26T20:15:50+08:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-clean-plugin:3.5.0:clean (default-clean) on project business-backend: Execution default-clean of goal org.apache.maven.plugins:maven-clean-plugin:3.5.0:clean failed: A required class was missing while executing org.apache.maven.plugins:maven-clean-plugin:3.5.0:clean: org/codehaus/plexus/util/Os
+[ERROR] -----------------------------------------------------
+[ERROR] realm =    plugin>org.apache.maven.plugins:maven-clean-plugin:3.5.0
+[ERROR] strategy = org.codehaus.plexus.classworlds.strategy.SelfFirstStrategy
+[ERROR] urls[0] = file:/C:/Users/loyo/.m2/repository/org/apache/maven/plugins/maven-clean-plugin/3.5.0/maven-clean-plugin-3.5.0.jar
+[ERROR] Number of foreign imports: 1
+[ERROR] import: Entry[import  from realm ClassRealm[maven.api, parent: null]]
+[ERROR] 
+[ERROR] -----------------------------------------------------: org.codehaus.plexus.util.Os
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/PluginContainerException
+
+--- Retrying with dependency resolution enabled ---
+[INFO] Scanning for projects...
+[INFO] Loaded 24643 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO] 
+[INFO] --------------------< org.example:business-backend >--------------------
+[INFO] Building business-backend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+Downloading from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-clean-plugin/3.5.0/maven-clean-plugin-3.5.0.pom
+Progress (1): 797 B
+Progress (1): 847 B
+Progress (1): 2.3 kB
+Progress (1): 5.1 kB
+Progress (1): 5.7 kB
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-clean-plugin/3.5.0/maven-clean-plugin-3.5.0.pom (5.7 kB at 5.0 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-plugins/44/maven-plugins-44.pom
+Progress (1): 771 B
+Progress (1): 829 B
+Progress (1): 2.4 kB
+Progress (1): 5.1 kB
+Progress (1): 7.0 kB
+Progress (1): 8.4 kB
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-plugins/44/maven-plugins-44.pom (8.4 kB at 24 kB/s)
+[INFO] Loaded 24643 auto-discovered prefixes for remote repository maven-central (prefixes-maven-central.txt)
+[WARNING] Could not transfer metadata /.meta/prefixes.txt from/to flyway-community-db-support (https://maven.pkg.github.com/flyway/flyway-community-db-support): HTTP Status: 401
+[WARNING] Could not transfer metadata /.meta/prefixes.txt from/to jvnet-nexus-releases (https://maven.java.net/content/repositories/releases/): PKIX path validation failed: java.security.cert.CertPathValidatorException: validity check failed
+[INFO] 
+[INFO] --- clean:3.5.0:clean (default-clean) @ business-backend ---
+[INFO] Deleting C:\Users\loyo\Desktop\01_������Ŀ\2026.6��ս��\LearnWeave\business-backend\target
+
+--- Retrying with dependency resolution enabled ---
+[INFO] Scanning for projects...
+[INFO] Loaded 24643 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO] 
+[INFO] --------------------< org.example:business-backend >--------------------
+[INFO] Building business-backend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] Loaded 24643 auto-discovered prefixes for remote repository maven-central (prefixes-maven-central.txt)
+[WARNING] Could not transfer metadata /.meta/prefixes.txt from/to flyway-community-db-support (https://maven.pkg.github.com/flyway/flyway-community-db-support): HTTP Status: 401
+[WARNING] Could not transfer metadata /.meta/prefixes.txt from/to jvnet-nexus-releases (https://maven.java.net/content/repositories/releases/): PKIX path validation failed: java.security.cert.CertPathValidatorException: validity check failed
+[INFO] 
+[INFO] --- clean:3.5.0:clean (default-clean) @ business-backend ---
+[INFO] Deleting C:\Users\loyo\Desktop\01_������Ŀ\2026.6��ս��\LearnWeave\business-backend\target
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ business-backend ---
+[INFO] Copying 2 resources from src\main\resources to target\classes
+[INFO] Copying 5 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ business-backend ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 65 source files with javac [debug parameters release 21] to target\classes
+[INFO] /C:/Users/loyo/Desktop/01_������Ŀ/2026.6��ս��/LearnWeave/business-backend/src/main/java/com/example/learnweave/common/ApiExceptionHandler.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /C:/Users/loyo/Desktop/01_������Ŀ/2026.6��ս��/LearnWeave/business-backend/src/main/java/com/example/learnweave/common/ApiExceptionHandler.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ business-backend ---
+[INFO] skip non existing resourceDirectory C:\Users\loyo\Desktop\01_������Ŀ\2026.6��ս��\LearnWeave\business-backend\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ business-backend ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 7 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /C:/Users/loyo/Desktop/01_������Ŀ/2026.6��ս��/LearnWeave/business-backend/src/test/java/com/example/learnweave/content/SourceMysqlTest.java: ĳЩ�����ļ�ʹ�û򸲸����ѹ�ʱ�� API��
+[INFO] /C:/Users/loyo/Desktop/01_������Ŀ/2026.6��ս��/LearnWeave/business-backend/src/test/java/com/example/learnweave/content/SourceMysqlTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:deprecation ���±��롣
+[INFO] 
+[INFO] --- surefire:3.5.6:test (default-test) @ business-backend ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.example.learnweave.content.SourceMysqlTest
+20:17:50.455 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:3306/lw_source_test_f44462c0b29d497cb70f4107018a5032?connectionTimeZone=UTC (MySQL 8.0)
+20:17:50.541 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `lw_source_test_f44462c0b29d497cb70f4107018a5032`.`flyway_schema_history` does not exist yet
+20:17:50.546 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 5 migrations (execution time 00:00.046s)
+20:17:50.569 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `lw_source_test_f44462c0b29d497cb70f4107018a5032`.`flyway_schema_history` ...
+20:17:50.681 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `lw_source_test_f44462c0b29d497cb70f4107018a5032`: << Empty Schema >>
+20:17:50.700 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_f44462c0b29d497cb70f4107018a5032` to version "1 - create identity tables"
+20:17:50.872 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_f44462c0b29d497cb70f4107018a5032` to version "2 - create learning collection"
+20:17:50.963 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_f44462c0b29d497cb70f4107018a5032` to version "3 - create text import"
+20:17:51.175 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_f44462c0b29d497cb70f4107018a5032` to version "4 - create source processing"
+20:17:51.869 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_f44462c0b29d497cb70f4107018a5032` to version "5 - add source list metadata"
+20:17:52.203 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 5 migrations to schema `lw_source_test_f44462c0b29d497cb70f4107018a5032`, now at version v5 (execution time 00:01.358s)
+20:17:54.421 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:3306/lw_source_test_698b08940f064588903895d5d62e8f81?connectionTimeZone=UTC (MySQL 8.0)
+20:17:54.441 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `lw_source_test_698b08940f064588903895d5d62e8f81`.`flyway_schema_history` does not exist yet
+20:17:54.448 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 5 migrations (execution time 00:00.013s)
+20:17:54.466 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `lw_source_test_698b08940f064588903895d5d62e8f81`.`flyway_schema_history` ...
+20:17:54.548 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `lw_source_test_698b08940f064588903895d5d62e8f81`: << Empty Schema >>
+20:17:54.548 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_698b08940f064588903895d5d62e8f81` to version "1 - create identity tables"
+20:17:54.709 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_698b08940f064588903895d5d62e8f81` to version "2 - create learning collection"
+20:17:54.798 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_698b08940f064588903895d5d62e8f81` to version "3 - create text import"
+20:17:55.016 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_698b08940f064588903895d5d62e8f81` to version "4 - create source processing"
+20:17:55.691 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_698b08940f064588903895d5d62e8f81` to version "5 - add source list metadata"
+20:17:56.000 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 5 migrations to schema `lw_source_test_698b08940f064588903895d5d62e8f81`, now at version v5 (execution time 00:01.298s)
+20:17:56.840 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:3306/lw_source_test_13163370b90b429a8faac7182bd3e3f5?connectionTimeZone=UTC (MySQL 8.0)
+20:17:56.857 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `lw_source_test_13163370b90b429a8faac7182bd3e3f5`.`flyway_schema_history` does not exist yet
+20:17:56.857 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 5 migrations (execution time 00:00.010s)
+20:17:56.867 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `lw_source_test_13163370b90b429a8faac7182bd3e3f5`.`flyway_schema_history` ...
+20:17:56.951 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `lw_source_test_13163370b90b429a8faac7182bd3e3f5`: << Empty Schema >>
+20:17:56.954 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_13163370b90b429a8faac7182bd3e3f5` to version "1 - create identity tables"
+20:17:57.098 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_13163370b90b429a8faac7182bd3e3f5` to version "2 - create learning collection"
+20:17:57.181 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_13163370b90b429a8faac7182bd3e3f5` to version "3 - create text import"
+20:17:57.371 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_13163370b90b429a8faac7182bd3e3f5` to version "4 - create source processing"
+20:17:58.048 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_13163370b90b429a8faac7182bd3e3f5` to version "5 - add source list metadata"
+20:17:58.349 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 5 migrations to schema `lw_source_test_13163370b90b429a8faac7182bd3e3f5`, now at version v5 (execution time 00:01.298s)
+20:17:59.663 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:3306/lw_source_test_1069959a797f496cba49ee4f1f9a00c6?connectionTimeZone=UTC (MySQL 8.0)
+20:17:59.680 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `lw_source_test_1069959a797f496cba49ee4f1f9a00c6`.`flyway_schema_history` does not exist yet
+20:17:59.681 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 5 migrations (execution time 00:00.009s)
+20:17:59.681 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `lw_source_test_1069959a797f496cba49ee4f1f9a00c6`.`flyway_schema_history` ...
+20:17:59.766 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `lw_source_test_1069959a797f496cba49ee4f1f9a00c6`: << Empty Schema >>
+20:17:59.769 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_1069959a797f496cba49ee4f1f9a00c6` to version "1 - create identity tables"
+20:17:59.898 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_1069959a797f496cba49ee4f1f9a00c6` to version "2 - create learning collection"
+20:17:59.972 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_1069959a797f496cba49ee4f1f9a00c6` to version "3 - create text import"
+20:18:00.213 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_1069959a797f496cba49ee4f1f9a00c6` to version "4 - create source processing"
+20:18:00.931 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_1069959a797f496cba49ee4f1f9a00c6` to version "5 - add source list metadata"
+20:18:01.290 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 5 migrations to schema `lw_source_test_1069959a797f496cba49ee4f1f9a00c6`, now at version v5 (execution time 00:01.434s)
+20:18:01.883 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:3306/lw_source_test_5459734864954951b068c946619777e0?connectionTimeZone=UTC (MySQL 8.0)
+20:18:01.900 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `lw_source_test_5459734864954951b068c946619777e0`.`flyway_schema_history` does not exist yet
+20:18:01.901 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 5 migrations (execution time 00:00.009s)
+20:18:01.911 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `lw_source_test_5459734864954951b068c946619777e0`.`flyway_schema_history` ...
+20:18:02.047 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `lw_source_test_5459734864954951b068c946619777e0`: << Empty Schema >>
+20:18:02.047 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_5459734864954951b068c946619777e0` to version "1 - create identity tables"
+20:18:02.200 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_5459734864954951b068c946619777e0` to version "2 - create learning collection"
+20:18:02.286 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_5459734864954951b068c946619777e0` to version "3 - create text import"
+20:18:02.464 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_5459734864954951b068c946619777e0` to version "4 - create source processing"
+20:18:03.195 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_5459734864954951b068c946619777e0` to version "5 - add source list metadata"
+20:18:03.522 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 5 migrations to schema `lw_source_test_5459734864954951b068c946619777e0`, now at version v5 (execution time 00:01.375s)
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\loyo\.m2\repository\net\bytebuddy\byte-buddy-agent\1.17.8\byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+20:18:05.419 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:3306/lw_source_test_548a3b85d52a4e7b85a123c7df57e162?connectionTimeZone=UTC (MySQL 8.0)
+20:18:05.449 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table `lw_source_test_548a3b85d52a4e7b85a123c7df57e162`.`flyway_schema_history` does not exist yet
+20:18:05.451 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 5 migrations (execution time 00:00.016s)
+20:18:05.465 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table `lw_source_test_548a3b85d52a4e7b85a123c7df57e162`.`flyway_schema_history` ...
+20:18:05.565 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema `lw_source_test_548a3b85d52a4e7b85a123c7df57e162`: << Empty Schema >>
+20:18:05.577 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_548a3b85d52a4e7b85a123c7df57e162` to version "1 - create identity tables"
+20:18:05.728 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_548a3b85d52a4e7b85a123c7df57e162` to version "2 - create learning collection"
+20:18:05.819 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_548a3b85d52a4e7b85a123c7df57e162` to version "3 - create text import"
+20:18:05.999 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_548a3b85d52a4e7b85a123c7df57e162` to version "4 - create source processing"
+20:18:06.845 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema `lw_source_test_548a3b85d52a4e7b85a123c7df57e162` to version "5 - add source list metadata"
+20:18:07.249 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 5 migrations to schema `lw_source_test_548a3b85d52a4e7b85a123c7df57e162`, now at version v5 (execution time 00:01.561s)
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 18.79 s -- in com.example.learnweave.content.SourceMysqlTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  38.831 s
+[INFO] Finished at: 2026-11-26T20:18:08+08:00
+[INFO] ------------------------------------------------------------------------

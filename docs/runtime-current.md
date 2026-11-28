@@ -232,9 +232,9 @@ Markdown、难度、精确来源、知识覆盖和原子审核声明。
 ## 10. 验证入口
 
 ```powershell
-docker compose exec backend python -m ruff check app tests
-docker compose exec backend python -m pytest -q
-docker compose exec backend python -m app.scripts.evaluate_rag --split development --live --json
+python -m ruff check app tests
+python -m pytest -q
+python -m app.scripts.evaluate_rag --split development --live --json
 ```
 
 离线 `test_script` 提供可复现评测记录。真实模型评测必须绑定案例集、模型、知识版本和 Candidate
