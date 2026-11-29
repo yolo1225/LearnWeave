@@ -375,10 +375,13 @@ public class SessionManager {
     private IdentityResponse identity(IdentityUser user) {
         // 查询该用户绑定的学习者身份；缺失说明账号尚未完成身份初始化
         String learnerId = learnerLinkMapper.findLearnerIdByUserId(user.getId());
-        if (learnerId == null) throw error(HttpStatus.SERVICE_UNAVAILABLE,
-                "IDENTITY_UNAVAILABLE", "账号学习身份尚未就绪，请联系管理员");
         return new IdentityResponse(user.getPublicId(), user.getUsername(),
                 user.getDisplayName(), user.getRole(), user.getStatus(), learnerId);
+    }
+
+    /** 清除浏览器当前凭据；数据库 auth_version 由改密事务负责撤销所有设备。 */
+    public void clearCookies(HttpServletResponse response) {
+        cookieSessionWriter.clear(response);
     }
 
     /**

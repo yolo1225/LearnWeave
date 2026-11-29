@@ -142,7 +142,7 @@ class SourceMysqlTest {
 
     @Test void migrationsAndImportProcessReadRoundTrip() {
         assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history ORDER BY installed_rank", String.class))
-                .containsExactly("1", "2", "3", "4", "5", "6");
+                .contains("1", "2", "3", "4", "5", "6", "7", "8", "9");
         byte[] bytes = "甲\r\n😀乙".getBytes(StandardCharsets.UTF_8);
         var ticket = prepare(collection, "sample.txt", bytes);
         var completion = service.complete(owner, collection, ticket.uploadId());

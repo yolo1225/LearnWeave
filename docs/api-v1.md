@@ -1,6 +1,6 @@
-# API v1 契约
+# 旧 Python API v1 契约（历史兼容参考）
 
-> 最近同步：2026-08-29。此页描述当前 V10 运行接口的稳定入口；请求/响应字段以
+> 最近同步：2026-08-29。此页描述已移除 Python 原型的 V10 历史接口；请求/响应字段以
 > FastAPI OpenAPI（`/api/v1/openapi.json`）和 `frontend/src/api/` 类型为准。
 
 ## 通用约定与认证
@@ -134,3 +134,6 @@ readiness 门禁。正式题目生命周期为 `active | staged | stale | disabl
   `profile_update_decided`、`profile_updated`、`profile_unchanged`、`review_disagreement`、
   `review_retrieval_started`、`path_refresh_started`、`path_refresh_completed`、`resource_created`、
   `task_completed` 与 `task_failed`。前端必须容忍未知事件类型。
+
+
+当前 Java API 以 [Java 接口契约](api-java.md) 为准；本页接口不能作为当前可用能力声明。

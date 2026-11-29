@@ -37,4 +37,9 @@ public class AuthServiceImpl implements AuthService {
     public String csrf(HttpServletRequest request,HttpServletResponse response){
         return sessionManager.csrf(request,response);
     }
+
+    @Override
+    public void clearCookies(HttpServletResponse response) {
+        sessionManager.clearCookies(response);
+    }
 }

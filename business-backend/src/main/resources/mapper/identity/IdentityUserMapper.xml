@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.learnweave.identity.mapper.IdentityUserMapper">
+    <resultMap id="adminUserRow" type="com.example.learnweave.identity.mapper.AdminUserRow">
+        <constructor>
+            <arg column="user_id" javaType="java.lang.String"/>
+            <arg column="username" javaType="java.lang.String"/>
+            <arg column="display_name" javaType="java.lang.String"/>
+            <arg column="role" javaType="java.lang.String"/>
+            <arg column="status" javaType="java.lang.String"/>
+            <arg column="learner_id" javaType="java.lang.String"/>
+            <arg column="version" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <select id="listAdminUsers" resultMap="adminUserRow">
+        SELECT u.public_id AS user_id, u.username, u.display_name, u.role, u.status,
+               l.learner_public_id AS learner_id, u.version
+        FROM identity_user u
+        LEFT JOIN identity_learner_link l ON l.user_id = u.id
+        <where>
+            <if test="status != null">
+                AND u.status = #{status}
+            </if>
+            <if test="after != null">
+                AND u.public_id &gt; #{after}
+            </if>
+        </where>
+        ORDER BY u.public_id ASC
+        LIMIT #{limit}
+    </select>
+    <select id="lockUsers" resultType="com.example.learnweave.identity.entity.IdentityUser">
+        SELECT id, public_id AS publicId, username, password_hash AS passwordHash,
+               display_name AS displayName, role, status, auth_version AS authVersion,
+               version, password_changed_at AS passwordChangedAt,
+               created_at AS createdAt, updated_at AS updatedAt
+        FROM identity_user
+        WHERE public_id IN (#{actorId}, #{targetId})
+        ORDER BY public_id
+        FOR UPDATE
+    </select>
+</mapper>
+
+

@@ -11,4 +11,5 @@ public interface AuthService {
     void refresh(HttpServletRequest request, HttpServletResponse response);
     void logout(HttpServletRequest request,HttpServletResponse response);
     String csrf(HttpServletRequest request,HttpServletResponse response);
+    void clearCookies(HttpServletResponse response);
 }

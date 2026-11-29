@@ -1,30 +1,36 @@
 package com.example.learnweave.identity.controller;
 
 import com.example.learnweave.common.ApiResponse;
+import com.example.learnweave.common.BusinessException;
 import com.example.learnweave.common.RequestIdFilter;
 import com.example.learnweave.identity.dto.IdentityResponse;
+import com.example.learnweave.identity.dto.ChangePasswordRequest;
+import com.example.learnweave.identity.dto.PasswordChangeResponse;
 import com.example.learnweave.identity.dto.LoginRequest;
 import com.example.learnweave.identity.dto.RegisterRequest;
 import com.example.learnweave.identity.service.AccountService;
 import com.example.learnweave.identity.service.AuthService;
-import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import lombok.Data;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
-@Data
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
     private final AccountService accountService;
     private final AuthService authService;
+
+    public AuthController(AccountService accountService, AuthService authService) {
+        this.accountService = accountService;
+        this.authService = authService;
+    }
+
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<IdentityResponse>> register(@Valid @RequestBody RegisterRequest body, HttpServletRequest request){
         IdentityResponse identityResponse = accountService.register(body);
@@ -68,6 +74,21 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Map<String,Boolean>>> logout(HttpServletRequest request,HttpServletResponse response){
         authService.logout(request,response);
         return ok(request,Map.of("loggedOut",true));
+    }
+
+    @PutMapping(value = "/password", consumes = "application/json")
+    public ResponseEntity<ApiResponse<PasswordChangeResponse>> changePassword(
+            @AuthenticationPrincipal IdentityResponse identity,
+            @Valid @RequestBody ChangePasswordRequest body,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        if (identity == null) {
+            throw new BusinessException(HttpStatus.UNAUTHORIZED, "AUTH_REQUIRED", "请重新登录");
+        }
+        accountService.changePassword(identity.userId(), body.currentPassword(), body.newPassword(), requestId(request));
+        authService.clearCookies(response);
+        return ResponseEntity.ok().header("Cache-Control", "no-store")
+                .body(ApiResponse.success(requestId(request), new PasswordChangeResponse(true, true)));
     }
 
     /**

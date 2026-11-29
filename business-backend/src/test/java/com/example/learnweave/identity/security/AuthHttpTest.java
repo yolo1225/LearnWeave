@@ -3,7 +3,10 @@ package com.example.learnweave.identity.security;
 import com.example.learnweave.common.*;
 import com.example.learnweave.identity.config.AuthProperties;
 import com.example.learnweave.identity.controller.AuthController;
+import com.example.learnweave.identity.controller.AdminUserController;
 import com.example.learnweave.identity.dto.IdentityResponse;
+import com.example.learnweave.identity.dto.AdminUserPage;
+import com.example.learnweave.identity.dto.AdminUserSummary;
 import com.example.learnweave.identity.entity.IdentityUser;
 import com.example.learnweave.identity.mapper.*;
 import com.example.learnweave.identity.service.AccountService;
@@ -43,7 +46,8 @@ class AuthHttpTest {
     @Configuration
     @EnableWebMvc
     @EnableWebSecurity
-    @Import({SecurityConfig.class, AuthController.class, ApiExceptionHandler.class, AuthServiceImpl.class})
+    @Import({SecurityConfig.class, AuthController.class, AdminUserController.class,
+            ApiExceptionHandler.class, AuthServiceImpl.class})
     static class Config {
         @Bean AuthProperties properties() {
             return new AuthProperties(Base64.getEncoder().encodeToString(new byte[32]),
@@ -72,6 +76,7 @@ class AuthHttpTest {
     @Autowired RedisSessionStore store;
     @Autowired LoginRateLimiter limiter;
     @Autowired CookieSessionWriter writer;
+    @Autowired AccountService accounts;
     // 集合业务用替身隔离；该测试只验证真实安全链是否允许合法创建请求。
     final com.example.learnweave.content.service.CollectionService collectionService =
             mock(com.example.learnweave.content.service.CollectionService.class);
@@ -80,9 +85,10 @@ class AuthHttpTest {
     Map<String, Map<String, String>> sessions;
 
     @BeforeEach void setup() {
-        reset(users, learners, store, limiter, collectionService);
-        mvc = MockMvcBuilders.standaloneSetup(context.getBean(AuthController.class),
+        reset(users, learners, store, limiter, accounts, collectionService);
+        mvc = MockMvcBuilders.standaloneSetup(context.getBean(AuthController.class), context.getBean(AdminUserController.class),
                         new com.example.learnweave.content.controller.CollectionController(collectionService))
+                .setCustomArgumentResolvers(new org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver())
                 .setControllerAdvice(context.getBean(ApiExceptionHandler.class))
                 .setMessageConverters(new JacksonJsonHttpMessageConverter(
                         JsonMapper.builder()
@@ -162,6 +168,42 @@ class AuthHttpTest {
                 .andExpect(status().isBadRequest());
         verify(accounts, times(1)).register(any());
     }
+
+    @Test void accountPasswordChangeRevokesCurrentCookieAndAdminRoutesRequireAdminRole() throws Exception {
+        Cookie[] userCookies = login();
+        var passwordResponse = mvc.perform(put("/api/v1/auth/password").servletPath("/api/v1/auth/password")
+                        .cookie(userCookies).header("Origin", "http://localhost:5173")
+                        .header("X-CSRF-Token", csrf(userCookies)).contentType("application/json")
+                        .content("{\"currentPassword\":\"password123\",\"newPassword\":\"new-password-123\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.changed").value(true))
+                .andExpect(jsonPath("$.data.reloginRequired").value(true))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andReturn().getResponse();
+        assertThat(Arrays.stream(passwordResponse.getCookies()).filter(c -> c.getName().equals("access_token"))
+                .map(Cookie::getMaxAge).toList()).contains(0);
+        verify(accounts).changePassword(eq("user-one"), eq("password123"),
+                eq("new-password-123"), anyString());
+
+        Cookie[] regularCookies = login();
+        mvc.perform(get("/api/v1/admin/users").servletPath("/api/v1/admin/users").cookie(regularCookies))
+                .andExpect(status().isForbidden());
+        verify(accounts, never()).listUsers(anyString(), any(), any(), anyInt());
+
+        user.setRole("admin");
+        Cookie[] adminCookies = login();
+        when(accounts.listUsers("user-one", null, null, 20)).thenReturn(new AdminUserPage(
+                List.of(new AdminUserSummary("user-one", "alice", "Alice", "admin", "active",
+                        "learner-one", 0)), null));
+        mvc.perform(get("/api/v1/admin/users?limit=20").servletPath("/api/v1/admin/users").cookie(adminCookies))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[0].userId").value("user-one"))
+                .andExpect(jsonPath("$.data.items[0].passwordHash").doesNotExist());
+        mvc.perform(get("/api/v1/admin/users?owner=other").servletPath("/api/v1/admin/users")
+                        .cookie(adminCookies))
+                .andExpect(status().isBadRequest());
+    }
+
 
     @Test void loginRejectsSnakeCaseOrUnknownRequestFields() throws Exception {
         mvc.perform(post("/api/v1/auth/login").servletPath("/api/v1/auth/login")

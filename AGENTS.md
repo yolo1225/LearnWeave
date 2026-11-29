@@ -20,7 +20,7 @@ The first refactoring example is MySQL basics and SQL practice (`mysql_basics`),
 4. `docs/design.md`: current stack versus proposed Java/Python architecture.
 5. `docs/project-conventions.md`: engineering rules.
 
-Current user instructions take precedence. Requirements own product goals and acceptance, modules own responsibility boundaries, design owns architecture. Do not maintain a separate iteration plan. Delete superseded planning documents and repair their references; retain raw measurement evidence and active runtime contracts.
+Current user instructions take precedence. Requirements own product goals and acceptance, modules own responsibility boundaries, design owns architecture, and `docs/development-roadmap.md` is the single project-wide source for implementation sequence and phase gates. Do not create parallel plans. Delete superseded planning documents and repair their references; retain raw measurement evidence and active runtime contracts.
 
 ## Current stack and migration direction
 
