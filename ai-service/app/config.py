@@ -54,7 +54,7 @@ class Settings:
         e = self.data["embedding"]
         # 凭据不进入向量空间指纹；改用量记录策略不需要重建向量。
         return digest({k: e[k] for k in ("provider", "baseUrl", "model", "dimensions")} | {
-            "chunking": self.data["chunking"], "structureVersion": "structure-1", "metric": "cosine"})
+            "chunking": self.data["chunking"], "structureVersion": "structure-2", "metric": "cosine"})
 
     @property
     def blocked(self):

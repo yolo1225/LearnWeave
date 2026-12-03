@@ -159,6 +159,9 @@ public interface SourceMapper {
     // 复杂 SQL 与结果映射位于 mapper/content/SourceMapper.xml。
     Work next();
 
+    Work processingInput(@Param("job") String job, @Param("attempt") int attempt,
+                         @Param("token") String token);
+
     @Update("""
             UPDATE content_processing_jobs SET state='running',attempt=attempt+1,lease_token=#{token},lease_until=UTC_TIMESTAMP(6)+INTERVAL 90 SECOND,updated_at=UTC_TIMESTAMP(6) WHERE id=#{id} AND state='queued'
             """)

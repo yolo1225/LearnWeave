@@ -53,6 +53,8 @@ B=`/sources/{sourceId}/versions/{versionId}`，均在/api/v1下；普通浏览�
 
 以上成功返回200（包含幂等重试/重建受理），不返回leaseToken、物理集合名或完整索引清单。现有来源详情保留indexing字符串并新增indexBuild可空摘要，searchable按有效活动head计算。Python内部API请求Schema见[生成OpenAPI](../ai-service/openapi.json)，Java不是通过PythonCookie调用。
 
+TXT/Markdown 解析使用内部服务身份。Java 调用 Python 的 `POST /internal/v1/source-processing-tasks` 生成候选。Python 通过 `GET /internal/v1/source-processing-inputs/{job}?attempt={attempt}` 读取原件，请求携带 `X-Task-Token`，租约失效或来源已删除返回 404。Java 在提交响应丢失时按任务与次数查询短期候选，正式发布仍校验任务租约。字段与错误状态见[迁移教程](M2/M2_LangChain文档与检索迁移.md)。
+
 Java提供GET `/internal/v1/index-inputs/{buildId}?attempt=...`：独立服务Bearer身份加X-Task-Token，当前任务/epoch/租约均有效才返回正式blocks。用户Cookie不能替代服务凭据，该安全链不改变/api/v1的CSRF策略。
 
 新增Flyway V10仅创建索引请求、构建、头、命令及队列锁表；回退关闭learnweave.index.enabled并停止派发，保留表与墓碑。Python独立AI数据库用Alembic0001～0002，不和Java共表或共事务。实际验证及未执行项见[教程证据](M2/evidence/s3/verification-2026-11-29.md)。

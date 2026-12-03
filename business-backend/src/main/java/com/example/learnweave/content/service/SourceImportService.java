@@ -3,6 +3,7 @@ package com.example.learnweave.content.service;
 import com.example.learnweave.content.storage.SourceFileStorage.UploadGrant;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 public interface SourceImportService {
     // HTTP 层根据 replayed 选择 200 或 201，公开响应仅包含授权及其期限。
@@ -39,5 +40,6 @@ public interface SourceImportService {
     JobStatus jobStatus(String owner, String source, String version, String job);
     Text text(String owner, String source, String version);
     Retry retry(String owner, String source, String version, String job);
+    byte[] readProcessingInput(UUID job, int attempt, UUID token);
 
 }

@@ -3,8 +3,8 @@ package com.example.learnweave.content;
 import com.example.learnweave.common.BusinessException;
 import com.example.learnweave.content.dto.SourceProcessingResult;
 import com.example.learnweave.content.mapper.SourceMapper;
-import com.example.learnweave.content.processing.SourceProcessorRegistry;
-import com.example.learnweave.content.processing.Utf8TextProcessor;
+import com.example.learnweave.content.processing.SourceProcessingException;
+import com.example.learnweave.content.storage.SourceProcessingClient;
 import com.example.learnweave.content.service.SourceImportService;
 import com.example.learnweave.content.service.SourceProcessingResultService;
 import com.example.learnweave.content.service.impl.*;
@@ -136,8 +136,24 @@ class SourceMysqlTest {
     }
 
     private SourceProcessingDispatcher dispatcher() {
-        return new SourceProcessingDispatcher(mapper, storage,
-                new SourceProcessorRegistry(List.of(new Utf8TextProcessor())), results, manager);
+        var processor = mock(SourceProcessingClient.class);
+        when(processor.process(any(), anyString())).thenAnswer(call -> {
+            SourceMapper.Work work = call.getArgument(0);
+            String token = call.getArgument(1);
+            var bytes = storage.objects.get(UUID.fromString(work.uploadId()));
+            if (bytes[0] == (byte) 0xc3 && bytes[1] == 0x28) {
+                throw new SourceProcessingException("INVALID_TEXT");
+            }
+            return textCandidate(work, token, new String(bytes, StandardCharsets.UTF_8).replace("\r\n", "\n"));
+        });
+        return new SourceProcessingDispatcher(mapper, processor, results, manager);
+    }
+
+    private SourceProcessingResult textCandidate(SourceMapper.Work work, String token, String text) {
+        return new SourceProcessingResult("source-processing-1", work.jobPublic(), work.versionPublic(),
+                work.attempt() + 1, token, work.processorVersion(), work.configHash(),
+                List.of(new SourceProcessingResult.Block("block-0", 0, text,
+                        new SourceProcessingResult.TextLocator(0, text.codePointCount(0, text.length())))));
     }
 
     @Test void migrationsAndImportProcessReadRoundTrip() {
@@ -375,9 +391,7 @@ class SourceMysqlTest {
             mapper.start(row.id(), token);
             return row;
         });
-        var result = new Utf8TextProcessor().process(new com.example.learnweave.content.dto.SourceProcessingInput(
-                work.jobPublic(),work.versionPublic(),work.attempt()+1,token,work.mediaType(),
-                work.processorVersion(),work.configHash(),"late".getBytes(StandardCharsets.UTF_8)));
+        var result = textCandidate(work, token, "late");
         var api = deletionService();
         api.confirm(owner, data.sourceId(), api.preview(owner, data.sourceId()).impactVersion());
         results.publish(work, token, result);

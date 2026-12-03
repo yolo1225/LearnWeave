@@ -1,6 +1,8 @@
 """结构切分：存储块不是语义边界，所有范围使用Python Unicode码点。"""
 from dataclasses import dataclass
 import re
+from langchain_core.documents import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from markdown_it import MarkdownIt
 from app.config import digest
 
@@ -51,6 +53,31 @@ def bounded_units(text: str, unit: Unit, limit: int) -> list[Unit]:
         return [unit]
     # 代码只在完整行上优先拆分；无法确认语句完整时一律标记截断。
     code = unit.kind in {"fence", "code_block", "table"}
+    if unit.kind == "paragraph":
+        splitter = RecursiveCharacterTextSplitter(
+            separators=[r"(?<=[。！？!?])|(?<=\n)"],
+            is_separator_regex=True,
+            keep_separator="end",
+            length_function=token_bound,
+            chunk_size=limit,
+            chunk_overlap=0,
+            strip_whitespace=False,
+            add_start_index=True,
+        )
+        original = text[unit.start:unit.end]
+        pieces = splitter.split_documents([Document(page_content=original)])
+        cursor = 0
+        split_units = []
+        for piece in pieces:
+            body = piece.page_content
+            end = cursor + len(body)
+            if (piece.metadata["start_index"] != cursor or original[cursor:end] != body
+                    or token_bound(body) > limit):
+                break
+            split_units.append(Unit(unit.start + cursor, unit.start + end, unit.kind, unit.section))
+            cursor = end
+        if cursor == len(original):
+            return split_units
     pattern = r"(?<=\n)" if code else r"(?<=[。！？!?])|(?<=\n)"
     pieces = re.split(pattern, text[unit.start:unit.end])
     result, begin, cursor = [], unit.start, unit.start

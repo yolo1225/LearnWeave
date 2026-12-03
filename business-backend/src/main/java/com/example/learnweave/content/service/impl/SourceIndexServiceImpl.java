@@ -68,8 +68,9 @@ public class SourceIndexServiceImpl implements SourceIndexService {
     private SourceIndexBuild enqueue(Map<String,Object> row,String profile,String retryOf,boolean force) {
         var old=mapper.latest(str(row,"version_id"));
         if(old!=null && ("queued".equals(old.getState())||"building".equals(old.getState()))) {
-            if(old.getRevisionId().equals(str(row,"revision_id")))return old;
-            mapper.fail(old.getPublicId(),"PARSING_REVISION_CHANGED");
+            boolean sameRevision = old.getRevisionId().equals(str(row,"revision_id"));
+            if (sameRevision && old.getProfile().equals(profile)) return old;
+            mapper.fail(old.getPublicId(), sameRevision ? "PROFILE_CHANGED" : "PARSING_REVISION_CHANGED");
         }
         if(!force && retryOf==null && old!=null && old.getRevisionId().equals(str(row,"revision_id")) && old.getProfile().equals(profile)
                 && "ready".equals(old.getState()))return old;

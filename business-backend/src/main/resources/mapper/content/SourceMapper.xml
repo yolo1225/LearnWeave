@@ -112,7 +112,7 @@
     </select>
 
     <!-- 只锁任务行；队列跳过已锁行，提交领取事务后再读取 OSS 和解析。 -->
-    <select id="next" resultMap="work">
+    <sql id="processingWork">
         SELECT j.id,j.public_id AS job_public,v.id AS version_id,
                v.public_id AS version_public,u.upload_id,o.byte_size,
                HEX(o.digest) AS digest,v.media_type,j.processor_version,j.config_hash,j.attempt
@@ -121,9 +121,18 @@
         JOIN content_source_objects o ON o.id=v.object_id
         JOIN content_file_uploads u ON u.id=o.upload_id
         JOIN content_sources s ON s.id=v.source_id
+    </sql>
+    <select id="next" resultMap="work">
+        <include refid="processingWork"/>
         WHERE j.state='queued' AND s.lifecycle='active'
         ORDER BY j.id LIMIT 1
         FOR UPDATE OF j SKIP LOCKED
+    </select>
+
+    <select id="processingInput" resultMap="work">
+        <include refid="processingWork"/>
+        WHERE j.public_id=#{job} AND j.attempt=#{attempt} AND j.lease_token=#{token}
+          AND j.state='running' AND j.lease_until&gt;UTC_TIMESTAMP(6) AND s.lifecycle='active'
     </select>
 
     <!-- 账号、来源、版本和任务一起约束；不能仅凭任务 UUID 读取。 -->

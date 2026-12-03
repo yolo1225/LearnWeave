@@ -18,7 +18,7 @@ public class IndexServiceSecurity {
     @Bean @Order(1)
     SecurityFilterChain indexInputSecurity(HttpSecurity http,IndexProperties config) throws Exception {
         // 仅此内部读取路径使用服务身份；不会豁免浏览器资料API的Cookie/CSRF检查。
-        return http.securityMatcher("/internal/v1/index-inputs/**").csrf(c->c.disable())
+        return http.securityMatcher("/internal/v1/index-inputs/**", "/internal/v1/source-processing-inputs/**").csrf(c->c.disable())
             .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a->a.anyRequest().permitAll())
             .addFilterBefore(new OncePerRequestFilter(){

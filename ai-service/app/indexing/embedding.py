@@ -2,6 +2,7 @@ import math
 import logging
 import uuid
 import httpx
+from langchain_core.embeddings import Embeddings
 from app.db import Call
 from app.indexing.chunking import token_bound
 
@@ -12,6 +13,19 @@ class IndexErrorCode(Exception):
     def __init__(self, code: str):
         self.code = code
         super().__init__(code)
+
+
+class TrackedEmbeddings(Embeddings):
+    def __init__(self, encoder, owner: str, reference: str):
+        self.encoder = encoder
+        self.owner = owner
+        self.reference = reference
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return self.encoder.encode(texts, self.owner, self.reference)
+
+    def embed_query(self, text: str) -> list[float]:
+        return self.embed_documents([text])[0]
 
 
 class Embedding:

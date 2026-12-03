@@ -1,5 +1,7 @@
 from pathlib import Path
+from hashlib import sha256
 import unittest
+from unittest.mock import patch
 import uuid
 import httpx
 import yaml
@@ -12,6 +14,7 @@ from app.db import Base, BudgetLock, Call
 from app.indexing.chunking import build_chunks, token_bound
 from app.indexing.embedding import Embedding, IndexErrorCode
 from app.main import create_app
+from app.source_processing import process_original
 
 
 def settings():
@@ -104,6 +107,42 @@ class EmbeddingTests(unittest.TestCase):
 
 
 class HttpTests(unittest.TestCase):
+    def test_source_processing_validates_original_and_recovers_lost_response(self):
+        raw = "\ufeff# SQL\r\n\r\n```sql\rSELECT '😀';\r\n```\r\n".encode("utf-8")
+        command = {"schemaVersion": "source-processing-1", "jobId": str(uuid.uuid4()),
+                   "sourceVersionId": str(uuid.uuid4()), "attempt": 1, "leaseToken": str(uuid.uuid4()),
+                   "mediaType": "text/markdown", "processorVersion": "langchain-text-1",
+                   "configHash": "a" * 64, "inputHash": sha256(raw).hexdigest(), "byteSize": len(raw)}
+        path = "/internal/v1/source-processing-tasks"
+        calls = []
+
+        def original(request):
+            calls.append(request)
+            self.assertTrue(request.url.path.endswith(command["jobId"]))
+            self.assertEqual(request.url.params["attempt"], "1")
+            self.assertEqual(request.headers["X-Task-Token"], command["leaseToken"])
+            return httpx.Response(200, content=raw)
+
+        def execute(request, settings):
+            return process_original(request, settings, httpx.MockTransport(original))
+
+        headers = {"Authorization": "Bearer " + self.settings.data["server"]["serviceToken"]}
+        with patch("app.main.process_original", side_effect=execute):
+            first = self.client.post(path, json=command, headers=headers)
+            self.assertEqual(first.status_code, 200)
+            self.assertEqual(self.client.post(path, json=command, headers=headers).json(), first.json())
+            changed = self.client.post(path, json=command | {"configHash": "b" * 64}, headers=headers)
+            self.assertEqual(changed.status_code, 409)
+        self.assertEqual(len(calls), 1)
+        text = "# SQL\n\n```sql\nSELECT '😀';\n```\n"
+        self.assertEqual(first.json()["blocks"][0]["text"], text)
+        self.assertEqual(first.json()["blocks"][0]["locator"]["endCodePoint"], len(text))
+        result_path = f"{path}/{command['jobId']}/1/result"
+        self.assertEqual(self.client.get(result_path, headers=headers | {
+            "X-Task-Token": str(uuid.uuid4())}).status_code, 404)
+        self.assertEqual(self.client.get(result_path, headers=headers | {
+            "X-Task-Token": command["leaseToken"]}).json(), first.json())
+
     def setUp(self):
         self.settings, self.factory = settings(), factory()
         self.client = TestClient(create_app(self.settings, self.factory, vectors=object(), run_worker=False))

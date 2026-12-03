@@ -14,13 +14,17 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, ConfigDict, Field
+from langchain_core.runnables import RunnableLambda
+from langsmith import tracing_context
 from sqlalchemy import select, delete, func
-from app.config import Settings
+from sqlalchemy.exc import IntegrityError
+from app.config import Settings, digest
 from app.request_limits import RequestBodyLimit
-from app.db import sessions, Task, Chunk, Cleanup, now
-from app.indexing.embedding import Embedding, IndexErrorCode
+from app.db import sessions, Task, Chunk, Cleanup, ProcessingResult, now
+from app.indexing.embedding import Embedding, IndexErrorCode, TrackedEmbeddings
 from app.indexing.vector_store import VectorStore
 from app.indexing.worker import Worker
+from app.source_processing import ProcessingCommand, ProcessingError, process_original
 
 http_log = logging.getLogger("learnweave.http")
 
@@ -78,8 +82,13 @@ def create_app(settings, factory=None, vectors=None, transport=None, run_worker=
     stop = threading.Event()
 
     def loop():
+        next_processing_cleanup = 0
         while not stop.is_set():
             try:
+                if time.monotonic() >= next_processing_cleanup:
+                    with factory.begin() as db:
+                        db.execute(delete(ProcessingResult).where(ProcessingResult.expires_at <= now()))
+                    next_processing_cleanup = time.monotonic() + 60
                 worker.clean_once()
                 worker.run_once()
             except Exception as error:
@@ -132,6 +141,48 @@ def create_app(settings, factory=None, vectors=None, transport=None, run_worker=
             raise
 
     app.add_middleware(RequestBodyLimit)
+
+    @app.post("/internal/v1/source-processing-tasks", dependencies=[Depends(auth)])
+    def process_source(command: ProcessingCommand):
+        key = (str(command.jobId), command.attempt)
+        command_hash = digest(command.model_dump(mode="json"))
+        token = str(command.leaseToken)
+
+        def existing(row):
+            if row.command_hash != command_hash or row.expires_at <= now():
+                raise HTTPException(409, "PROCESSING_TASK_CONFLICT")
+            return row.payload | {"leaseToken": token}
+
+        with factory() as db:
+            row = db.get(ProcessingResult, key)
+            if row is not None:
+                return existing(row)
+        try:
+            result = process_original(command, settings)
+        except ProcessingError as error:
+            raise HTTPException(error.status, error.code) from error
+        result.pop("leaseToken")
+        try:
+            with factory.begin() as db:
+                db.add(ProcessingResult(job_id=key[0], attempt=key[1], command_hash=command_hash,
+                                        token_hash=digest(token), payload=result,
+                                        expires_at=now() + timedelta(seconds=90)))
+        except IntegrityError:
+            with factory() as db:
+                row = db.get(ProcessingResult, key)
+                if row is None:
+                    raise
+                return existing(row)
+        return result | {"leaseToken": token}
+
+    @app.get("/internal/v1/source-processing-tasks/{job_id}/{attempt}/result", dependencies=[Depends(auth)])
+    def processing_result(job_id: uuid.UUID, attempt: int, x_task_token: uuid.UUID = Header()):
+        token = str(x_task_token)
+        with factory() as db:
+            row = db.get(ProcessingResult, (str(job_id), attempt))
+            if row is None or row.expires_at <= now() or not secrets.compare_digest(row.token_hash, digest(token)):
+                raise HTTPException(404, "PROCESSING_RESULT_NOT_FOUND")
+            return row.payload | {"leaseToken": token}
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, error):
@@ -259,10 +310,15 @@ def create_app(settings, factory=None, vectors=None, transport=None, run_worker=
                 task = db.scalar(select(Task).where(Task.build_id == str(scope.buildId), Task.attempt == scope.attempt))
                 if task is None or task.cancelled or task.state != "succeeded":
                     raise HTTPException(409, "SEARCH_SCOPE_CHANGED")
-        vector = embedding.encode([command.query], command.owner, str(uuid.uuid4()))[0]
-        hits = [hit for scope in command.scopes
-                for hit in vectors.query(str(scope.buildId), scope.attempt, vector, command.topK)]
-        return {"results": sorted(hits, key=lambda x: x["distance"])[:command.topK]}
+        def search_vector(vector):
+            hits = [hit for scope in command.scopes
+                    for hit in vectors.query(str(scope.buildId), scope.attempt, vector, command.topK)]
+            return sorted(hits, key=lambda hit: hit["distance"])[:command.topK]
+
+        model = TrackedEmbeddings(embedding, command.owner, str(uuid.uuid4()))
+        retrieval = RunnableLambda(model.embed_query) | RunnableLambda(search_vector)
+        with tracing_context(enabled=False):
+            return {"results": retrieval.invoke(command.query)}
 
     @app.post("/internal/v1/index-cleanups", dependencies=[Depends(auth)], status_code=202)
     def cleanup(command: CleanupCommand):

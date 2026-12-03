@@ -5,6 +5,133 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/internal/v1/source-processing-tasks": {
+      "post": {
+        "summary": "Process Source",
+        "operationId": "process_source_internal_v1_source_processing_tasks_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcessingCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/source-processing-tasks/{job_id}/{attempt}/result": {
+      "get": {
+        "summary": "Processing Result",
+        "operationId": "processing_result_internal_v1_source_processing_tasks__job_id___attempt__result_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "attempt",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Attempt"
+            }
+          },
+          {
+            "name": "x-task-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Task-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/v1/capabilities": {
       "get": {
         "summary": "Capabilities",
@@ -686,6 +813,82 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ProcessingCommand": {
+        "properties": {
+          "schemaVersion": {
+            "type": "string",
+            "const": "source-processing-1",
+            "title": "Schemaversion"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Jobid"
+          },
+          "sourceVersionId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sourceversionid"
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Attempt"
+          },
+          "leaseToken": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Leasetoken"
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "text/plain",
+              "text/markdown"
+            ],
+            "title": "Mediatype"
+          },
+          "processorVersion": {
+            "type": "string",
+            "enum": [
+              "utf8-text-1",
+              "langchain-text-1"
+            ],
+            "title": "Processorversion"
+          },
+          "configHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Confighash"
+          },
+          "inputHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Inputhash"
+          },
+          "byteSize": {
+            "type": "integer",
+            "maximum": 20971520.0,
+            "minimum": 1.0,
+            "title": "Bytesize"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schemaVersion",
+          "jobId",
+          "sourceVersionId",
+          "attempt",
+          "leaseToken",
+          "mediaType",
+          "processorVersion",
+          "configHash",
+          "inputHash",
+          "byteSize"
+        ],
+        "title": "ProcessingCommand"
       },
       "Resolve": {
         "properties": {

@@ -42,6 +42,16 @@ class Chunk(Base):
     payload: Mapped[dict] = mapped_column(JSON)
 
 
+class ProcessingResult(Base):
+    __tablename__ = "source_processing_results"
+    job_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    attempt: Mapped[int] = mapped_column(Integer, primary_key=True)
+    command_hash: Mapped[str] = mapped_column(String(64))
+    token_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+    payload: Mapped[dict] = mapped_column(JSON)
+
+
 class Batch(Base):
     __tablename__ = "index_batches"
     task_id: Mapped[str] = mapped_column(ForeignKey("index_tasks.id"), primary_key=True)

@@ -25,6 +25,9 @@ public class IndexExecutorClient {
             .followRedirects(HttpClient.Redirect.NEVER).build();
     public IndexExecutorClient(IndexProperties config, ObjectMapper json) { this.config=config; this.json=json; }
     public JsonNode call(String method, String path, Object body) {
+        return call(method, path, body, null);
+    }
+    JsonNode call(String method, String path, Object body, String taskToken) {
         String route = route(path);
         if (!config.isEnabled() || config.getServiceToken().length()<32) {
             log.warn("internal_interface method={} route={} outcome=failure errorCode=INDEX_SERVICE_NOT_CONFIGURED", method, route);
@@ -34,6 +37,7 @@ public class IndexExecutorClient {
         try {
             var builder=HttpRequest.newBuilder(URI.create(config.getBaseUrl()+path)).timeout(Duration.ofSeconds(40))
                 .header("Authorization","Bearer "+config.getServiceToken()).header("Content-Type","application/json");
+            if (taskToken != null) builder.header("X-Task-Token", taskToken);
             String requestId = MDC.get("requestId");
             if (requestId == null || !requestId.matches("[A-Za-z0-9._-]{1,128}")) requestId = UUID.randomUUID().toString();
             builder.header("X-Request-Id", requestId);
@@ -74,6 +78,8 @@ public class IndexExecutorClient {
         return unavailable("INDEX_EXECUTOR_UNAVAILABLE");
     }
     private String route(String path) {
+        if (path.equals("/internal/v1/source-processing-tasks")) return path;
+        if (path.startsWith("/internal/v1/source-processing-tasks/")) return "/internal/v1/source-processing-tasks/{job}/{attempt}/result";
         if (path.equals("/internal/v1/capabilities")) return path;
         if (path.equals("/internal/v1/index-tasks")) return path;
         if (path.startsWith("/internal/v1/index-tasks/")) {

@@ -3,7 +3,7 @@ package com.example.learnweave.content.service.impl;
 import com.example.learnweave.common.BusinessException;
 import com.example.learnweave.content.mapper.SourceMapper;
 import com.example.learnweave.content.mapper.SourceMapper.UploadTicket;
-import com.example.learnweave.content.processing.Utf8TextProcessor;
+import com.example.learnweave.content.storage.SourceProcessingClient;
 import com.example.learnweave.content.service.SourceImportService;
 import com.example.learnweave.content.storage.SourceFileStorage;
 import org.springframework.http.HttpStatus;
@@ -169,7 +169,7 @@ public class SourceImportServiceImpl implements SourceImportService {
                     mapper.admit(object.id(), format.mediaType(), versionId);
                     version = mapper.canonical(object.id(), format.mediaType());
                     mapper.queue(UUID.randomUUID().toString(), version.versionId(),
-                            Utf8TextProcessor.VERSION, textConfigHash());
+                            SourceProcessingClient.VERSION, textConfigHash());
                 }
                 mapper.link(collectionId, version.sourceId(), version.versionId());
                 String jobId = mapper.initialJob(version.versionId());
@@ -203,10 +203,20 @@ public class SourceImportServiceImpl implements SourceImportService {
         return id;
     }
 
+    @Override
+    public byte[] readProcessingInput(UUID job, int attempt, UUID token) {
+        var work = mapper.processingInput(job.toString(), attempt, token.toString());
+        if (work == null || work.byteSize() < 1 || work.byteSize() > SourceAcceptancePolicy.MAX_BYTES) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "PROCESSING_INPUT_REVOKED", "任务原件不可用");
+        }
+        return storage.read(UUID.fromString(work.uploadId()),
+                stream -> stream.readNBytes(Math.toIntExact(work.byteSize()) + 1));
+    }
+
     private String textConfigHash() {
         try {
             // 配置变化时更新处理器 profile；任务保存当时的指纹。
-            byte[] config = "{\"blockCodePoints\":2000,\"maxCodePoints\":1000000}"
+            byte[] config = "{\"blockCodePoints\":2000,\"maxCodePoints\":1000000,\"langchainCore\":\"0.3.84\"}"
                     .getBytes(java.nio.charset.StandardCharsets.UTF_8);
             return java.util.HexFormat.of().formatHex(
                     java.security.MessageDigest.getInstance("SHA-256").digest(config));

@@ -1,6 +1,6 @@
 # 系统设计与迁移方向
 
-> 文档版本：1.19；状态：设计基线（S3文本首片已落地，Epoch隔离重导入已实施；真实模型与完整现场验收待执行）；更新：2026-11-30。
+> 文档版本：1.23；状态：设计基线（S3文本首片已落地，Epoch隔离重导入已实施；真实模型与完整现场验收待执行）；更新：2026-12-03。
 
 > 维护角色：技术维护者；适用范围：目标架构、关键业务设计与迁移边界。
 当前运行架构为Vue + FastAPI/Python + LangGraph，Java + Python为迁移目标，Java已有身份及集合开发入口。本轮完成[M2模块详细设计](#m2-detail-design)，M2新增能力的OpenAPI/Schema、数据库迁移和业务测试随编码交付。新Java REST及内部JSON统一camelCase，MySQL列、SQL、Redis key使用snake_case；旧Python协议按兼容迁移保留。资源链路见[资源开发细化](#resource-design-readiness)，PDF/OCR实现与质量验证见[文档处理边界](#document-processing)。
@@ -441,6 +441,7 @@ SourceSummary固定字段为sourceId/title/kind/mediaType/format/byteSize/create
 
 ### M2.8 处理协议、页级恢复与结果发布
 
+
 本地和远程处理共用`source-processing-1`逻辑协议。执行输入包含jobId、sourceVersionId、attempt、leaseToken、processorId、processorVersion、configHash、inputHash、resultSchemaVersion、mediaType、original={objectId,rawSha256,byteSize}、limits和授权读取句柄。SHA在HTTP JSON编码为64位小写hex，入库转H。句柄由Java按任务签发，绑定job/attempt/object/epoch及5分钟有效期；Java流式读取入口逐次核验任务仍running，凭据通过Authorization传递。Python获取指定对象的字节，Bucket权限由Java持有。
 远程服务使用TLS和独立服务凭据，Java的原文授权同时验证服务身份与短期句柄。服务凭据通过运行环境注入并支持双key短期轮换，权限只含source-processing，禁止用户Cookie替代服务认证。内部接口POST `/internal/v1/source-processing-tasks`按(jobId,attempt,inputHash)幂等，GET `.../by-job/{jobId}?attempt=...`用于未知受理结果查询，GET `.../{taskId}`返回状态，GET `.../{taskId}/result`取候选，POST `.../{taskId}/cancel`幂等取消。Java轮询并调用自身结果Service应用，Python持久任务和候选采用独立表`source_processing_tasks`、`source_processing_page_results`，各自UNIQUE(jobId,attempt)及(taskId,pageNumber,inputHash,engineConfigHash)。
 结果必含schemaVersion、jobId、sourceVersionId、attempt、leaseToken、inputHash、processorId、processorVersion、configHash、blocks、qualitySummary、coverage、resultHash。租约只参与身份核对，resultHash覆盖除leaseToken/resultHash外的规范结果字段。configHash覆盖完整格式配置、规范化与分块参数及引擎版本，使用同M2.6规范JSON规则。双方测试向量覆盖空数组、中文、emoji、数值及键序。
@@ -452,6 +453,27 @@ PDF执行器按页读取文本层和版面质量，可靠文本页直接提取�
 `awaiting_review`由持有效执行租约的结果事务进入，进入后attempt固定，校对和发布改为账号/版本/job锁及expectedVersion检查，不接受旧worker后续输出。该阶段占用同配置活跃job唯一槽，释放工作器执行槽，队列容量按queued及真正执行中任务统计。校对输入corrections按pageNumber、baseBlockId和替换blocks明确表达，空页仅允许skip；修订已成功解析时使用基线revision，在新事务分配revisionNumber、job_id为空并保留base_revision_id，旧job终态保持稳定。
 渲染图和OCR中间文件登记到content_artifacts，服务器生成key为`learnweave/sources/{uploadId}/artifacts/{jobId}/{artifactId}`，原件继续使用`.../{uploadId}/original`。artifact授权读取绑定来源、页码、job、epoch，禁止客户端提交任意key。适配器采用原件/派生件两种受限key构造器，原件大小按启用格式的需求额度，派生件按任务磁盘与像素上限。artifact先登记receiving，事务外写OSS并核验后available，未知写入按登记清理；临时派生件在任务完成及恢复窗口后清理，用户原页核对所需渲染图可重建并受同一删除流程管理。
 规范JSON遵循RFC 8785的字符串、键排序及数值编码，所有摘要以UTF-8无BOM字节计算，服务端先校验字段/数值范围。Java/Python配置及结果各保留至少一组固定输入→规范字节→SHA-256测试向量，结果摘要不含租约身份字段；原文inputHash绑定objectId/rawSha256/byteSize、sourceVersionId、processor与configHash，续租不会改变输入摘要。
+
+<a id="s2-unified-pdf"></a>
+
+#### S2 统一 PDF 处理
+
+本节为待实施设计。普通、纯扫描、页间混合和同页混合 PDF 共用上传入口、异步任务、原页预览和搜索引用。独立 JPEG/PNG 仍属 S2，本节只定义 PDF。已有 pypdf 6.9.2 原型用于核对文本提取，尚未接入业务任务。
+
+**接入与分流。** PDF 接入默认关闭，关闭时申请返回 415。开启后复用私有 OSS 直传，确认时检查对象大小和 PDF 签名，登记来源和处理任务在同一事务完成。Python 通过 M2.8 授权句柄读取并校验原件 SHA-256，检查结构、加密和 200 页上限。文件最大 50 MiB，规范化正文最多 100 万码点，超限明确失败。解析失败保留原件供授权下载。受限子进程逐页提取文本、分析乱码及布局并检查可见图像区域。可靠文本页直接采用提取结果。无可靠文本层的页进入 OCR。有可靠文本且图像区域可能含字的页保留文本候选并进入混合处理。可疑空白页和无法判定的页面进入校对。记录分类信号，保留每页候选及失败原因。沿用单页 60 秒、本次执行 30 分钟、内存及临时目录各 2 GiB 的限制，渲染单页最多 2,000 万像素。
+
+**MinerU 执行与结构化输出。** S2 采用自托管 MinerU，作为 Python 文档处理工作器调用的独立受限执行器。启用前用四类合成 PDF 选择可用的本地后端，锁定 MinerU、模型和输出协议版本并计入配置摘要。读取 MinerU 的中间 JSON，将页面索引、块类型、阅读顺序、坐标和文本映射到内部页候选。物理页码由零基页索引和实际提交范围映射得到。Markdown 可用于预览。首轮直接消费结构化输出，LangChain Loader 是否保留必要字段另行验证。MinerU 的自动模式可能按整份文档分类，混合页仍由 LearnWeave 逐页核对，必要时对目标页显式执行 OCR 并保存页码映射。输出未提供块级 OCR 来源时记录未知，交由质量门禁判定。[MinerU 输出格式](https://github.com/opendatalab/mineru/blob/master/docs/en/reference/output_files.md)
+
+**任务与恢复。** 复用 M2.8 服务认证、限时原件读取和 jobId、attempt、inputHash 幂等受理。文档及派生件只在受控部署环境内处理。单任务临时目录由执行器管理，按页或小批次持久化候选后释放临时输出。重试只复用同一授权来源下原件、配置及引擎版本一致的成功页。超过资源限制、中断或取消时终止执行，删除或租约过期后的结果由 Java 拒绝发布。自托管运行环境、资源上限和实际输出兼容性待样本验证。
+
+**坐标、合并与校对。** 按页旋转和裁剪框统一到左上原点、0～1 的坐标。整页 OCR 使用 OCR 候选，纯文本返回可保留页级引用。同页混合自动合并需要可比区域及可靠阅读顺序。重叠且文本一致的区域保留可靠文本层，非重叠 OCR 区域按阅读顺序补入。区域缺失、重叠文本冲突、SQL 或表格结构可疑时转人工核对。复用 awaiting_review 和 M2.8 的校对发布规则，预览展示物理页、候选及失败原因，用户可对照原页修改或跳过。Java 检查所有物理页均有明确状态且至少一页可用，再事务发布不可变修订和索引请求。发布复核 epoch、租约或校对版本、输入与结果摘要。相同结果重复应用返回原修订，撤销及过期结果拒绝应用。
+
+**分块前的页眉页脚过滤。** 在索引侧对有可靠坐标的块统计跨页重复。候选只来自页顶或页底各 10% 区域，按区域分别聚合。仅对空白及大小写做规范化，独立页码行按明确的页码样式归一后比较。初始门槛为至少 3 个不同有效页且覆盖至少一半有效页，同时比对位置和规范化文本。缺坐标、重复不足或含正文结构的块继续参与索引。过滤仅影响分块及向量输入，原页、正式正文和原始码点范围保留。每个索引片段由同页连续正文块组成，跳过噪声时断开片段及上下文窗口，保证引用范围与正式正文一致。过滤规则版本计入索引配置摘要。阈值为待实测初值，用重复页眉、动态页码、短文档及位于页边的真实标题检查漏滤和误删。
+
+**元数据与引用。** 原件复用来源 ID、版本、文件名、媒体类型、大小和摘要。Java 正式修订保存总页数、覆盖情况、引擎及版本、配置与结果摘要和发布时间。页记录以修订 ID 和物理页号唯一，保存 text、ocr、mixed 或 manual 方法、质量、正文范围和页摘要。Python 候选另存分流信号、失败码和执行器版本和任务关联。块保存阅读顺序、区域及全文码点范围，章节路径优先取可映射的 PDF 书签或可信标题，无法确定时为空。向量片段清单保留来源 ID、版本、修订、块定位、文件类型、起止物理页码、章节路径及是否包含 OCR 派生文本。片段限定单页，起止页号相同。向量库只存检索所需的标识和定位字段。文件名、章节文字和原文由 Java 授权后回查，OCR 标识按片段覆盖的块推导，人工修订保留其出处。引用展示物理页码，并在有坐标时定位区域。
+
+**兼容与验收。** Java 和 Python 各自新增迁移保存正式页和执行候选。关闭 PDF 接入或 MinerU 执行开关即可停止对应新工作，已发布资料仍可按权限读取。验收用四类合成 PDF 覆盖中英文、SQL、旋转、空白、低质量、重复页边文字和真实标题。检查分流、本地执行边界、无重复合并、校对门禁及页码引用。另测加密损坏超限、资源超限、执行超时及任务中断、成功页复用、取消删除后的迟到结果、账号隔离和 TXT/Markdown 回归。替身与真实 MinerU 执行分别记录证据，当前均待执行。
+
 ### M2.9 调度、并发、重试和清理参数
 
 下列为建议实施初值，均需真实环境验证。需求额度、OCR时间及试用预算以需求第10节为主。
@@ -471,6 +493,10 @@ INVALID_TEXT、EMPTY_TEXT、TEXT_TOO_LARGE、UNSUPPORTED_FORMAT、INPUT_CORRUPT�
 ### M2.10 索引发布、检索与引用定位
 
 <a id="s3-text-retrieval"></a>
+
+#### LangChain 迁移目标
+
+Python AI 链路采用 LangChain 统一文档对象、通用切分、向量模型、模型调用和检索组合接口。先迁移现有 TXT/Markdown 的原件加载、解析和索引。Java 登记 OSS 原件并分派持久解析任务，Python 通过 M2.8 限时授权读取原件，依据核验后的媒体类型选择 LangChain Loader 并产出候选。TXT/Markdown 走保留源标记的严格 UTF-8 文本加载器。PDF 加载器调用 S2 的 MinerU 解析引擎，将页、块和区域映射到同一候选协议。其他格式可接入各自的加载器。Java 校验并发布正式修订，阅读与索引共同消费该修订。历史修订可以直接用于索引。浏览器业务接口沿用现有契约，内部新增的远程解析交互按 M2.8 实施。项目保留结构约束、码点校验、任务持久化、授权和引用发布。向量化沿用批次检查点及用量账本，Chroma 沿用预计算向量和距离契约。项目处于开发阶段，LangChain 链路接通后直接移除被替代的加载、解析和索引执行代码，统一使用新路径。索引语义改变时使用新 profile 重建开发测试索引。S6 使用 LangChain 模型与结构化输出接口，复杂流程由 LangGraph 编排。TXT/Markdown 加载、解析发布及索引检索已接入，PDF/MinerU 和真实服务验收待执行。文本任务由 Java 后台调度，Python 持久化限时解析候选以便恢复丢失响应。Alembic 0004 创建候选表，Flyway V12 自动重新登记活动修订的索引请求。[迁移教程](M2/M2_LangChain文档与检索迁移.md)
 
 #### S3 首片范围与当前状态
 
@@ -1284,6 +1310,14 @@ CI 在合并前执行适用检查和镜像构建，发布执行数据库迁移�
 以学习目录/进度和 AI 补救任务构成首批验证边界，随后扩展其他模块。先证明鉴权、事务、跨服务任务与运维链路可用，再依据实测决定是否拆出更多服务或引入消息中间件；具体组件的增加应有可复现的问题依据。
 
 ## 变更记录
+
+- 2026-12-03，1.23：LangChain 迁移覆盖原件加载与解析，明确 Python 产候选、Java 正式发布。
+
+- 2026-12-03，1.22：明确 LangChain 迁移目标、兼容边界和实施教程入口。
+
+- 2026-12-03，1.21：S2 改用自托管 MinerU，补充结构化输出映射与执行恢复边界。
+
+- 2026-12-03，1.20：M2.8 补充统一 PDF、ComPDF 云 OCR 授权、页边噪声过滤及片段追溯设计，实施和验收待执行。
 
 - 2026-11-29，1.18：按用户指令取消S3单价配置与金额预算门禁，新增Alembic0003保留未知金额为NULL，不更改历史费用；调用用量追踪继续。
 

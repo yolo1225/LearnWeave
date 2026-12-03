@@ -8,7 +8,7 @@ from sqlalchemy import select, update, delete
 from app.db import Task, Chunk, Batch, Cleanup, now
 from app.config import digest
 from app.indexing.chunking import build_chunks
-from app.indexing.embedding import IndexErrorCode
+from app.indexing.embedding import IndexErrorCode, TrackedEmbeddings
 
 task_log = logging.getLogger("learnweave.index_task")
 
@@ -91,8 +91,10 @@ class Worker:
                     continue
                 if batch.vectors is None:
                     stage = "embedding"
-                    vectors = self.embedding.encode([text[c["startCodePoint"]:c["endCodePoint"]] for c in part],
-                                                    body["owner"], task.id + ":" + str(ordinal))
+                    model = TrackedEmbeddings(self.embedding, body["owner"], f"{task.id}:{ordinal}")
+                    vectors = model.embed_documents([
+                        text[chunk["startCodePoint"]:chunk["endCodePoint"]] for chunk in part
+                    ])
                     self.fence(task.id, token)
                     with self.sessions.begin() as db:
                         db.get(Batch, (task.id, ordinal)).vectors = vectors

@@ -9,7 +9,7 @@ Python3.12；独立MySQL数据库、Chroma1.5.8；不访问Java业务表，不�
 
 health/独立验证：`python -m app.indexing.chroma_client heartbeat --config config/application-local.yaml` 与smoke、persist-create/persist-check；这些操作不调用Embedding。模型名/Key缺失或未允许外部处理时阻止调用；不需要填写单价，费用未知不会阻断。阿里云baseUrl可按地域/业务空间修改；配置模型后核对维度与模型限额。
 
-Java使用配置中的同一serviceToken调用内部API；Python从Java固定地址按当前任务/租约读取正式正文。API/worker在同一进程，任务、清单、批次和调用账本在MySQL持久化，执行重启可恢复；不依赖内存后台任务保存状态。禁止用运行账号执行迁移。
+Java使用配置中的同一serviceToken调用内部API；Python 从 Java 固定地址按解析租约读取原件，按索引租约读取正式正文。升级到 Alembic 0004 后再启动 AI 服务。新 TXT/Markdown 导入依赖 Java 的 `learnweave.index.enabled`、双方服务地址和共享 Token。模型凭据只影响向量化。API/worker在同一进程，任务、清单、批次和调用账本在MySQL持久化，执行重启可恢复；不依赖内存后台任务保存状态。禁止用运行账号执行迁移。
 
 测试：`python -m unittest discover -s tests -v`。真实MySQL/Chroma测试要求LW_MYSQL_TEST_URL/USER/PASSWORD，URL只允许服务器根地址，测试自行创建并清理随机lw_ai_test_*库；该环境变量约定仅用于测试，不是应用配置方式。没有环境会跳过，不算集成通过。供应商使用替身，不冒充真实阿里云质量验证。
 
