@@ -54,6 +54,8 @@ public class SourceProcessingResultServiceImpl implements SourceProcessingResult
             offset += count;
         }
         mapper.activate(work.versionId(), revision);
+        // 与正式解析发布同事务登记，重复投递由revision唯一键去重。
+        mapper.indexRequest(revision);
         mapper.succeed(work.id());
     }
 }

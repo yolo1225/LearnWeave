@@ -1,0 +1,31 @@
+# 复制为application-local.yaml；本机配置不入Git，不读取环境变量。
+server:
+  host: "127.0.0.1"
+  port: 8001
+  serviceToken: ""
+java:
+  baseUrl: "http://127.0.0.1:8080"
+mysql:
+  host: "127.0.0.1"
+  port: 3306
+  database: "learnweave_ai"
+  username: "learnweave_ai"
+  password: ""
+chroma:
+  host: "127.0.0.1"
+  port: 8002
+  ssl: false
+  dataDirectory: "C:/Users/loyo/AppData/Local/LearnWeave/chroma/data"
+embedding:
+  provider: "aliyun"
+  baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  model: ""
+  apiKey: ""
+  dimensions: 1024
+  batchSize: 10
+  maxInputTokens: 2048
+  externalProcessingAllowed: false
+chunking:
+  childTokenLimit: 768
+  parentTokenLimit: 2048
+  maxChildren: 5000

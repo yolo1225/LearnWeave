@@ -99,7 +99,7 @@ public interface SourceMapper {
     @Update("UPDATE content_file_uploads SET state='sealed',raw_sha256=UNHEX(#{digest}),byte_size=declared_size WHERE id=#{id} AND state='receiving' AND cancelled=FALSE AND lease_token=#{token} AND lease_until>UTC_TIMESTAMP(6)")
     int seal(@Param("id") long id, @Param("token") String token, @Param("digest") String digest);
 
-    @Select("SELECT id,byte_size FROM content_source_objects WHERE owner=#{owner} AND digest=UNHEX(#{digest})")
+    @Select("SELECT id,byte_size FROM content_source_objects WHERE owner=#{owner} AND digest=UNHEX(#{digest}) AND deleting=FALSE ORDER BY id DESC LIMIT 1")
     StoredObject object(@Param("owner") String owner, @Param("digest") String digest);
 
     // A raw object being erased cannot acquire new references during external deletion.
@@ -211,6 +211,9 @@ public interface SourceMapper {
     // 复杂 SQL 与结果映射位于 mapper/content/SourceMapper.xml。
     TextHead textHead(@Param("owner") String owner, @Param("source") String source, @Param("version") String version);
 
+    int indexRequest(@Param("revision") String revision);
+    boolean searchable(@Param("version") String version);
+
     // 复杂 SQL 与结果映射位于 mapper/content/SourceMapper.xml。
     java.util.List<String> bodies(@Param("revision") String revision);
 
@@ -228,7 +231,7 @@ public interface SourceMapper {
     })
     UploadView uploadView(@Param("owner") String owner, @Param("collection") String collection, @Param("upload") String upload);
 
-    @Update("UPDATE content_file_uploads SET cancelled=TRUE,cleanup_state='pending',next_cleanup_at=GREATEST(confirm_by+INTERVAL 2 MINUTE,UTC_TIMESTAMP(6)),updated_at=UTC_TIMESTAMP(6),lease_token=NULL,lease_until=NULL WHERE id=#{id} AND owner=#{owner} AND collection_id=#{collection} AND cancelled=FALSE AND published_response IS NULL AND state IN ('receiving','sealed')")
+    @Update("UPDATE content_file_uploads SET cancelled=TRUE,cleanup_state=IF(state IN ('cleaning','cleaned'),cleanup_state,'pending'),next_cleanup_at=IF(state IN ('cleaning','cleaned'),next_cleanup_at,GREATEST(confirm_by+INTERVAL 2 MINUTE,UTC_TIMESTAMP(6))),updated_at=UTC_TIMESTAMP(6),lease_token=NULL,lease_until=NULL WHERE id=#{id} AND owner=#{owner} AND collection_id=#{collection} AND cancelled=FALSE AND published_response IS NULL AND state IN ('receiving','sealed','cleaning','cleaned')")
     int cancelUpload(@Param("id") long id, @Param("owner") String owner, @Param("collection") String collection);
 
     @Select("SELECT cancelled FROM content_file_uploads WHERE id=#{id}")

@@ -55,6 +55,10 @@ learnweave:
     session-days: 7
     cookie-secure: ${COOKIE_SECURE:false}
     allowed-origins: http://localhost:5173,http://127.0.0.1:5173
+  index:
+    enabled: false
+    base-url: http://127.0.0.1:8001
+    service-token: ""
   source:
     bucket: ${OSS_BUCKET}
     region: ${OSS_REGION}

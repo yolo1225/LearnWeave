@@ -80,3 +80,11 @@ backend/uv.lock
 
 # External reference source copies kept locally.
 /third_party/
+
+# Python AI本机配置与凭据。
+/ai-service/config/application-local.yaml
+/ai-service/.venv/
+
+/ai-service/config/application-migration.local.yaml
+
+/frontend/.playwright-cli/

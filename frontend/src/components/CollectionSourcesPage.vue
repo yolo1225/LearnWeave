@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
+import CollectionSearch from './CollectionSearch.vue'
 import { addUploads, friendlyError, uploadQueue } from '../stores/uploadQueue'
 import {
   confirmSourceDeletion,
@@ -14,6 +15,7 @@ import {
   renameCollection,
   removeSourceFromCollection,
   retrySourceDeletion,
+  retrySourceIndex,
   type CollectionSource,
   type CollectionDetail,
   type SourceDeletionImpact,
@@ -81,6 +83,36 @@ const sourceTextLoading = ref(false)
 const sourceDetailError = ref('')
 const sourceTextError = ref('')
 const originalDownloadId = ref('')
+let indexPoll: ReturnType<typeof setTimeout> | undefined
+let detailGeneration = 0
+function scheduleIndexPoll(sourceId: string, generation: number, attempts = 0) {
+  if (indexPoll) clearTimeout(indexPoll)
+  if (attempts >= 120) return
+  indexPoll = setTimeout(async () => {
+    if (!sourceDetailDialog.value?.open || generation !== detailGeneration) return
+    try {
+      const detail = await getSourceDetail(sourceId)
+      if (generation !== detailGeneration || !sourceDetailDialog.value?.open) return
+      sourceDetail.value = detail
+      if (['queued', 'building', 'blocked'].includes(detail.indexing ?? '')) scheduleIndexPoll(sourceId, generation, attempts + 1)
+    } catch (error) { if (generation === detailGeneration) sourceDetailError.value = errorMessage(error) }
+  }, 5000)
+}
+onUnmounted(() => { detailGeneration++; if (indexPoll) clearTimeout(indexPoll) })
+const indexRetryPending = ref(false)
+const indexRetryKey = ref('')
+const indexLabels: Record<string, string> = { queued: '正在准备搜索', building: '正在处理搜索内容', ready: '可搜索', blocked: '暂时无法搜索', failed: '搜索处理失败', not_requested: '等待正文解析', revoked: '来源已失效' }
+async function retryIndex() {
+  const detail = sourceDetail.value
+  if (!detail?.indexBuild?.buildId || indexRetryPending.value) return
+  indexRetryPending.value = true
+  indexRetryKey.value ||= crypto.randomUUID()
+  try {
+    const status = await retrySourceIndex(detail.source.sourceId, detail.sourceVersionId, detail.indexBuild.buildId, indexRetryKey.value)
+    detail.indexBuild = status; detail.indexing = status.state; indexRetryKey.value = ''; scheduleIndexPoll(detail.source.sourceId, detailGeneration)
+  } catch (error) { sourceDetailError.value = errorMessage(error) }
+  finally { indexRetryPending.value = false }
+}
 
 const unavailableScopeLabels: Record<string, string> = {
   indexes: '检索索引',
@@ -233,6 +265,8 @@ async function removeFromCollection() {
 }
 
 async function openSourceDetail(item: CollectionSource) {
+  const generation = ++detailGeneration
+  indexRetryKey.value = ''
   sourceDetailTarget.value = item.source
   sourceDetail.value = null
   sourceText.value = null
@@ -242,7 +276,9 @@ async function openSourceDetail(item: CollectionSource) {
   sourceDetailDialog.value?.showModal()
   try {
     const detail = await getSourceDetail(item.source.sourceId)
+    if (generation !== detailGeneration || !sourceDetailDialog.value?.open) return
     sourceDetail.value = detail
+    if (['queued', 'building', 'blocked'].includes(detail.indexing ?? '')) scheduleIndexPoll(item.source.sourceId, generation)
     if (detail.source.readable) {
       sourceTextLoading.value = true
       try { sourceText.value = await getSourceText(detail.source.sourceId, detail.sourceVersionId) }
@@ -408,6 +444,8 @@ onUnmounted(cancelDeletionPoll)
         <button class="primary-button" type="button" @click="openImportDialog">＋ 导入资料</button>
       </div>
     </div>
+
+    <CollectionSearch :key="props.collection.collectionId" :collection-id="props.collection.collectionId" />
 
     <div v-if="collectionDetailError" class="source-inline-error" role="alert">
       <span>{{ collectionDetailError }}</span>
@@ -585,9 +623,11 @@ onUnmounted(cancelDeletionPoll)
             <span>阅读<strong>{{ sourceDetail.source.readable ? '可用' : '待处理' }}</strong></span>
             <span>检索<strong>{{ sourceDetail.source.searchable ? '可用' : '待处理' }}</strong></span>
             <span>处理状态<strong>{{ sourceDetail.processing?.state ?? '未登记' }}</strong></span>
-            <span>索引状态<strong>{{ sourceDetail.indexing ?? '未知' }}</strong></span>
+            <span>索引状态<strong>{{ indexLabels[sourceDetail.indexing ?? ''] ?? '未知' }}</strong></span>
           </div>
           <div class="source-text-preview">
+            <p v-if="sourceDetail.indexBuild?.failureCode" role="status">{{ sourceDetail.indexBuild.failureCode === 'EMBEDDING_NOT_CONFIGURED' ? '阿里云向量模型或 API Key 尚未配置，原文仍可阅读。' : '搜索暂不可用：' + sourceDetail.indexBuild.failureCode }}</p>
+            <button v-if="sourceDetail.indexBuild?.retryable" type="button" class="outline-button" :disabled="indexRetryPending" @click="retryIndex">重试搜索处理</button>
             <div class="source-text-heading"><strong>解析正文</strong><span v-if="sourceText">修订 {{ sourceText.parsingRevisionId }}</span></div>
             <p v-if="sourceTextLoading" class="source-progress-copy" role="status"><span class="state-spinner"></span>正在加载正文…</p>
             <p v-else-if="sourceTextError" class="form-error" role="alert">{{ sourceTextError }}</p>

@@ -10,7 +10,11 @@ public interface SourceQueryService {
                             Boolean retryable, String resultId, Instant updatedAt) {}
     record Detail(SourceSummary source, String sourceVersionId,
                   String activeParsingRevisionId, ProcessingStatus processing,
-                  String indexing) {}
+                  String indexing, com.example.learnweave.content.dto.SourceIndexStatus indexBuild) {
+        public Detail(SourceSummary source,String sourceVersionId,String activeParsingRevisionId,ProcessingStatus processing,String indexing) {
+            this(source,sourceVersionId,activeParsingRevisionId,processing,indexing,null);
+        }
+    }
     /** 下载计划是 Java 内部对象；uploadId 绝不能作为 HTTP JSON 返回。 */
     record DownloadPlan(String sourceId, String versionId, String uploadId, String fileName,
                         String mediaType, long byteSize, long epoch) {}

@@ -20,6 +20,8 @@ npm run dev
 
 ## 自动验证
 
+S3本机已安装并验证Chroma1.5.8，Python服务和向量服务分别使用8001/8002。当前实际启动及配置见[S3教程第0节](M2/M2_索引检索与引用.md)，完整教学步骤见[第3.1节](M2/M2_索引检索与引用.md#chroma-local-config)。模型/API Key仍为空，真实阿里云调用未执行。
+
 ```powershell
 # business-backend；聚焦测试不启动完整应用
 .\mvnw.cmd '-Dtest=AccountServiceImplTest,AuthHttpTest,SourceHttpTest,SourceListCursorTest,LoggingTest' test
@@ -42,3 +44,13 @@ Redis专项要求隔离、无需密码的测试Redis；不要为测试关闭现�
 ## 实际验收
 
 见 [现场验收清单](testing/live-acceptance.md)。真实OSS、浏览器、第二设备、备份恢复结果必须单独记录；测试替身和构建成功不代表上述验收通过。AI、SQL评测及完整学习闭环仍在建设，不能用页面样例完成验收。
+
+<a id="s3-chroma-local"></a>
+
+## S3：ChromaDB与Python服务
+
+完整安装、配置、启动、合成向量读写、重启持久化及排错步骤统一维护在[S3教程步骤3.1](M2/M2_索引检索与引用.md#chroma-local-config)，此处仅保留运行入口，不复制第二套操作说明。
+
+Chroma客户端和本地启动工具统一读取本机 `ai-service/config/application-local.yaml`（已提供example模板及初始化工具）；host、port、ssl及绝对dataDirectory均在文件中配置，不从环境变量覆盖。该文件是LearnWeave自定义格式，由教程中的加载器转换为Chroma官方CLI参数，不是Chroma原生config_path文件。默认本机127.0.0.1:8002；Java/Vue当前启动方式保持不变。
+
+上述配置模板、Python加载器和启动工具现已创建，实际文件见ai-service。已在本机独立环境安装锁定依赖、创建AI库与最小权限账号并验证Chroma；JavaV10迁移已在隔离库验证，开发业务库在后端启动时应用。Redis及完整Java会话链本轮未启动验证，不能据此声称完整现场验收通过。

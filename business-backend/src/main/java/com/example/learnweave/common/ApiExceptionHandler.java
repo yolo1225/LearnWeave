@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    public static final String ERROR_CODE_ATTRIBUTE = ApiExceptionHandler.class.getName() + ".errorCode";
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     // Keep the Throwable: the logging backend renders stack frames, causes and suppressed errors.
@@ -40,6 +41,7 @@ public class ApiExceptionHandler {
         Object value = request.getAttribute(RequestIdFilter.ATTRIBUTE_NAME);
         String requestId = value instanceof String id ? id : "unknown";
         ApiError error = new ApiError(exception.getCode(), exception.getMessage(), exception.getDetails());
+        request.setAttribute(ERROR_CODE_ATTRIBUTE, exception.getCode());
         return ResponseEntity.status(exception.getStatus())
                 .body(ApiResponse.failure(requestId, error));
     }
@@ -78,6 +80,7 @@ public class ApiExceptionHandler {
             String message,
             Map<String, String> details
     ) {
+        request.setAttribute(ERROR_CODE_ATTRIBUTE, code);
         Object value = request.getAttribute(RequestIdFilter.ATTRIBUTE_NAME);
         String requestId = value instanceof String id ? id : "unknown";
         ApiError error = new ApiError(code, message, details);

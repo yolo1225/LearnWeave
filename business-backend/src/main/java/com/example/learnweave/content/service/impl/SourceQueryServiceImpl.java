@@ -14,6 +14,8 @@ import java.util.UUID;
 /** 先授权，再访问 OSS；绝不接受客户端提供的对象键。 */
 @Service
 public class SourceQueryServiceImpl implements SourceQueryService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.example.learnweave.content.service.SourceIndexService indexes;
     private final SourceMapper mapper;
     private final SourceFileStorage storage;
 
@@ -29,14 +31,16 @@ public class SourceQueryServiceImpl implements SourceQueryService {
         SourceSummary summary = new SourceSummary(row.sourceId(), row.title(), "file",
                 row.mediaType(), row.format(), row.byteSize(),
                 row.createdAt().toInstant(ZoneOffset.UTC),
-                null, null, row.parsingRevisionId() != null, false, false, true);
+                null, null, row.parsingRevisionId() != null, mapper.searchable(row.sourceVersionId()), false, true);
         ProcessingStatus processing = row.jobId() == null ? null
                 : new ProcessingStatus(row.jobId(), row.jobState(), row.attempt(),
                 row.failureCode(), row.retryable(), row.resultId(),
                 row.jobUpdatedAt().toInstant(ZoneOffset.UTC));
-        // 当前 Java 切片尚无索引表与索引执行器，不能虚报可检索。
+        // 保留旧indexing字符串，附加可空的公开任务摘要。
         return new Detail(summary, row.sourceVersionId(), row.parsingRevisionId(),
-                processing, "not_requested");
+                processing, row.parsingRevisionId()==null?"not_requested":
+                        (indexes==null?"queued":indexes.status(owner,sourceId,row.sourceVersionId()).state()),
+                row.parsingRevisionId()==null||indexes==null?null:indexes.status(owner,sourceId,row.sourceVersionId()));
     }
 
     @Override

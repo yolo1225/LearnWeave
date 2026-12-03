@@ -51,6 +51,7 @@ export interface SourceDetail {
   activeParsingRevisionId: string | null
   processing: SourceProcessingStatus | null
   indexing: string | null
+  indexBuild?: SourceIndexStatus | null
 }
 
 export interface SourceText {
@@ -238,4 +239,41 @@ export function getSourceDeletionStatus(sourceId: string, deletionId: string) {
 
 export function retrySourceDeletion(sourceId: string, deletionId: string) {
   return apiPost<SourceDeletionStatus>(`${sourcePath(sourceId)}/deletions/${encodeURIComponent(deletionId)}/retry`, {})
+}
+
+
+export interface SourceIndexStatus {
+  buildId: string | null
+  state: string
+  parsingRevisionId: string
+  chunkCount: number
+  failureCode: string | null
+  retryable: boolean
+}
+export interface TextLocator { kind: 'textRange'; startCodePoint: number; endCodePoint: number }
+export interface SourceCitation {
+  sourceId: string
+  sourceVersionId: string
+  parsingRevisionId: string
+  buildId: string
+  chunkId: string
+  parentId: string
+  title: string
+  snippet: string
+  text: string
+  exactMatchLocator: TextLocator
+  contextLocator: TextLocator
+  contextTruncated: boolean
+  isCurrent: boolean
+  distance?: number
+}
+export function searchCollection(collection: string, query: string) {
+  return apiPost<{ results: SourceCitation[]; notIndexedCount: number; scopeDigest: string }>(
+    `/collections/${encodeURIComponent(collection)}/search`, { query, topK: 5 })
+}
+export function getSourceCitation(hit: SourceCitation) {
+  return apiRequest<SourceCitation>(`/sources/${hit.sourceId}/versions/${hit.sourceVersionId}/parsing-revisions/${hit.parsingRevisionId}/chunks/${hit.chunkId}?buildId=${encodeURIComponent(hit.buildId)}`)
+}
+export function retrySourceIndex(source: string, version: string, build: string, key: string) {
+  return apiPost<SourceIndexStatus>(`/sources/${source}/versions/${version}/index-builds/${build}/retry`, {}, { 'Idempotency-Key': key })
 }

@@ -46,10 +46,12 @@ public class RequestIdFilter extends OncePerRequestFilter {
                 // Unmatched/security-rejected URLs may contain personal data. Never log the raw URL.
                 String method = request.getMethod();
                 if (!method.matches("[A-Z]{1,16}")) method = "OTHER";
-                log.info("http_request method={} route={} status={} durationMs={} outcome={}",
-                        method, route == null ? "unmapped" : route,
-                        failed ? 500 : response.getStatus(),
-                        (System.nanoTime() - started) / 1_000_000, failed ? "failed" : "completed");
+                int status = failed ? 500 : response.getStatus();
+                Object code = request.getAttribute(ApiExceptionHandler.ERROR_CODE_ATTRIBUTE);
+                String safeCode = code instanceof String value && value.matches("[A-Z0-9_]{1,64}") ? value : "none";
+                log.info("http_request method={} route={} status={} outcome={} errorCode={} requestId={} durationMs={}",
+                        method, route == null ? "unmapped" : route, status, status < 400 ? "success" : "failure",
+                        safeCode, requestId, (System.nanoTime() - started) / 1_000_000);
             } finally {
                 if (previous == null) MDC.remove("requestId");
                 else MDC.put("requestId", previous);

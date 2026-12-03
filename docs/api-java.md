@@ -38,3 +38,21 @@ status/role 修改返回 AdminUserSummary（Identity 字段与 version）。同�
 ## 迁移、回退和边界
 
 新增 V9 仅创建管理锁及无正文安全事件表，不修改已部署V1–V8。回退应用时保留V9及安全版本，不能回填旧 auth_version 或删除审计。账户注销、跨模块清理和旧Python共存迁移不在本次完成范围。
+
+
+## S3文本索引、搜索与引用（已落地首片）
+
+B=`/sources/{sourceId}/versions/{versionId}`，均在/api/v1下；普通浏览器继续使用Cookie/Origin/CSRF。来源/集合归属由可信Principal确定，管理员仅可重建本人来源。
+
+- GET `B/index-builds`：当前修订的索引摘要，state可为queued/building/ready/failed/revoked及调度投影blocked；含buildId?/parsingRevisionId/chunkCount/failureCode?/retryable。
+- GET `B/index-builds/{buildId}`：同属该来源快照的历史任务摘要；错配/无权404。
+- POST `B/index-builds/{buildId}/retry`：Idempotency-Key、空JSON对象；失败任务创建新build，同键幂等；普通用户可操作本人来源。
+- POST `B/index-builds`：仅admin且仍有对象归属，体为parsingRevisionId/indexProfile=text-default-v1/rebuild=true、幂等键；日常首次构建由解析事务事件自动触发，页面无此按钮。
+- POST `/collections/{id}/search`：query、topK?（默认5，1～20）；返回results、notIndexedCount、scopeDigest。无就绪范围不调用向量服务；范围变化409，超100就绪来源422，预算429，依赖503。每项有sourceId/sourceVersionId/parsingRevisionId/buildId/chunkId/parentId/title/snippet/text/exactMatchLocator/contextLocator/contextTruncated/isCurrent/distance。
+- GET `B/parsing-revisions/{revisionId}/chunks/{chunkId}?buildId=...`：点击结果再次授权并定位原文；chunkId为64位小写hex，范围按Unicode码点；已清理历史引用410，来源撤销或无权404。
+
+以上成功返回200（包含幂等重试/重建受理），不返回leaseToken、物理集合名或完整索引清单。现有来源详情保留indexing字符串并新增indexBuild可空摘要，searchable按有效活动head计算。Python内部API请求Schema见[生成OpenAPI](../ai-service/openapi.json)，Java不是通过PythonCookie调用。
+
+Java提供GET `/internal/v1/index-inputs/{buildId}?attempt=...`：独立服务Bearer身份加X-Task-Token，当前任务/epoch/租约均有效才返回正式blocks。用户Cookie不能替代服务凭据，该安全链不改变/api/v1的CSRF策略。
+
+新增Flyway V10仅创建索引请求、构建、头、命令及队列锁表；回退关闭learnweave.index.enabled并停止派发，保留表与墓碑。Python独立AI数据库用Alembic0001～0002，不和Java共表或共事务。实际验证及未执行项见[教程证据](M2/evidence/s3/verification-2026-11-29.md)。

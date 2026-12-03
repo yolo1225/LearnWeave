@@ -299,4 +299,17 @@
         WHERE s.owner = #{owner} AND s.public_id = #{source}
         AND v.public_id = #{version} AND s.lifecycle = 'active'
     </select>
+  <insert id="indexRequest">
+    INSERT IGNORE INTO content_index_requests(revision_id,source_id,version_id,owner,epoch)
+    SELECT r.public_id,s.public_id,v.public_id,s.owner,s.epoch
+    FROM content_parsing_revisions r JOIN content_source_versions v ON v.id=r.version_id
+    JOIN content_sources s ON s.id=v.source_id WHERE r.public_id=#{revision} AND s.lifecycle='active'
+  </insert>
+  <select id="searchable" resultType="boolean">
+    SELECT EXISTS(SELECT 1 FROM content_index_heads h JOIN content_index_builds b ON b.public_id=h.build_id
+      JOIN content_source_versions v ON v.public_id=h.version_id
+      JOIN content_parsing_revisions r ON r.id=v.active_revision_id AND r.public_id=b.revision_id
+      JOIN content_sources s ON s.id=v.source_id AND s.lifecycle='active' AND s.epoch=b.epoch
+      WHERE v.public_id=#{version} AND b.state='ready')
+  </select>
 </mapper>

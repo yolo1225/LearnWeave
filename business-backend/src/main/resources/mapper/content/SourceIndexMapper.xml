@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.learnweave.content.mapper.SourceIndexMapper">
+  <!-- 持久补齐扫描同时用于重启恢复；正常发布另在同事务登记请求。 -->
+  <insert id="discover">
+    INSERT IGNORE INTO content_index_requests(revision_id,source_id,version_id,owner,epoch)
+    SELECT r.public_id,s.public_id,v.public_id,s.owner,s.epoch
+    FROM content_source_versions v JOIN content_sources s ON s.id=v.source_id
+    JOIN content_parsing_revisions r ON r.id=v.active_revision_id
+    WHERE s.lifecycle='active' AND v.format IN ('txt','md','markdown')
+  </insert>
+  <select id="due" resultType="map">
+    SELECT q.* FROM content_index_requests q JOIN content_sources s ON s.public_id=q.source_id
+    JOIN content_source_versions v ON v.public_id=q.version_id AND v.source_id=s.id
+    JOIN content_parsing_revisions r ON r.id=v.active_revision_id AND r.public_id=q.revision_id
+    WHERE q.fulfilled=FALSE AND q.next_check_at&lt;=UTC_TIMESTAMP(6) AND s.lifecycle='active' AND s.epoch=q.epoch LIMIT 10
+  </select>
+  <select id="active" resultType="map">
+    SELECT s.public_id source_id,v.public_id version_id,r.public_id revision_id,s.owner,s.epoch,v.format,s.title
+    FROM content_sources s JOIN content_source_versions v ON v.source_id=s.id
+    JOIN content_parsing_revisions r ON r.id=v.active_revision_id
+    JOIN identity_user u ON u.public_id=s.owner AND u.status='active'
+    WHERE s.owner=#{owner} AND s.public_id=#{source} AND v.public_id=#{version} AND s.lifecycle='active'
+  </select>
+  <select id="blocks" resultType="map">
+    SELECT b.block_id,b.start_code_point,b.end_code_point,b.body
+    FROM content_parsing_blocks b JOIN content_parsing_revisions r ON r.id=b.revision_id
+    WHERE r.public_id=#{revision} ORDER BY b.ordinal
+  </select>
+  <select id="scope" resultType="com.example.learnweave.content.entity.SourceIndexBuild">
+    SELECT b.* FROM content_collection_sources cs
+    JOIN learning_collection c ON c.id=cs.collection_id AND c.state='active'
+    JOIN content_sources s ON s.id=cs.source_id AND s.lifecycle='active'
+    JOIN content_source_versions v ON v.id=cs.version_id
+    JOIN content_parsing_revisions r ON r.id=v.active_revision_id
+    JOIN content_index_heads h ON h.version_id=v.public_id
+    JOIN content_index_builds b ON b.public_id=h.build_id AND b.revision_id=r.public_id AND b.epoch=s.epoch AND b.state='ready'
+    WHERE c.owner_user_public_id=#{owner} AND c.collection_public_id=#{collection} AND s.owner=#{owner}
+    ORDER BY b.source_id LIMIT 101
+  </select>
+  <select id="heads" resultType="com.example.learnweave.content.entity.SourceIndexBuild">
+    SELECT b.* FROM content_index_heads h JOIN content_index_builds b ON b.public_id=h.build_id
+    JOIN content_sources s ON s.public_id=b.source_id AND s.lifecycle='active' AND s.epoch=b.epoch
+    JOIN content_source_versions v ON v.public_id=b.version_id
+    JOIN content_parsing_revisions r ON r.id=v.active_revision_id AND r.public_id=b.revision_id
+    WHERE b.owner=#{owner} AND b.state='ready'
+  </select>
+  <select id="members" resultType="string">
+    SELECT CONCAT(cs.link_id,':',cs.link_version,':',s.public_id,':',s.epoch)
+    FROM content_collection_sources cs JOIN learning_collection c ON c.id=cs.collection_id
+    JOIN content_sources s ON s.id=cs.source_id AND s.lifecycle='active'
+    WHERE c.owner_user_public_id=#{owner} AND c.collection_public_id=#{collection} AND c.state='active' AND s.owner=#{owner}
+    ORDER BY cs.link_id
+  </select>
+  <select id="sourceCount" resultType="int">
+    SELECT COUNT(*) FROM content_collection_sources cs JOIN learning_collection c ON c.id=cs.collection_id
+    JOIN content_sources s ON s.id=cs.source_id AND s.lifecycle='active'
+    WHERE c.owner_user_public_id=#{owner} AND c.collection_public_id=#{collection} AND c.state='active' AND s.owner=#{owner}
+  </select>
+  <select id="lockQueue" resultType="int">SELECT id FROM content_index_queue_lock WHERE id=1 FOR UPDATE</select>
+  <select id="lockCollection" resultType="string">
+    SELECT collection_public_id FROM learning_collection WHERE owner_user_public_id=#{owner}
+    AND collection_public_id=#{collection} AND state='active' FOR UPDATE
+  </select>
+  <select id="lockSource" resultType="long">SELECT id FROM content_sources WHERE public_id=#{source} FOR UPDATE</select>
+  <delete id="removeHeads">
+    DELETE h FROM content_index_heads h JOIN content_index_builds b ON b.public_id=h.build_id WHERE b.source_id=#{source}
+  </delete>
+</mapper>

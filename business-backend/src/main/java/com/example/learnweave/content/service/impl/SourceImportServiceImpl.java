@@ -139,12 +139,26 @@ public class SourceImportServiceImpl implements SourceImportService {
                 }
 
                 if (mapper.objectDeleting(object.id())) {
-                    throw new BusinessException(HttpStatus.CONFLICT, "SOURCE_DELETION_PENDING", "相同原件正在清理，请完成后重新导入");
+                    // 即使查找与删除标记之间遇到竞态，也转入本次上传的独立对象代次。
+                    mapper.addObject(ticket.id(), owner, verified.rawSha256(), bytes);
+                    object = mapper.object(owner, verified.rawSha256());
+                    if (object == null || mapper.objectDeleting(object.id())) {
+                        throw new IllegalStateException("SOURCE_OBJECT_GENERATION_UNAVAILABLE");
+                    }
+                    newObject = true;
                 }
 
                 var version = mapper.canonical(object.id(), format.mediaType());
                 if (version != null && !"active".equals(mapper.lockLifecycle(version.sourceId()))) {
-                    throw new BusinessException(HttpStatus.CONFLICT, "SOURCE_DELETION_PENDING", "来源正在清理，请完成后重新导入");
+                    // 删除中的来源永不复活；用本次新上传的原件建立新的内容代次。
+                    // 旧对象和旧索引继续由删除任务异步回收，不阻塞用户重新导入。
+                    mapper.addObject(ticket.id(), owner, verified.rawSha256(), bytes);
+                    object = mapper.object(owner, verified.rawSha256());
+                    if (object == null || mapper.objectDeleting(object.id())) {
+                        throw new IllegalStateException("SOURCE_OBJECT_GENERATION_UNAVAILABLE");
+                    }
+                    newObject = true;
+                    version = null;
                 }
                 boolean reused = version != null;
                 if (!reused) {
@@ -318,7 +332,7 @@ public class SourceImportServiceImpl implements SourceImportService {
         var items = page.stream().map(row -> new SourceItem("source", row.linkId(),
                 new SourceSummary(row.sourceId(), row.title(), "file", row.mediaType(), row.format(),
                         row.byteSize(), row.createdAt().toInstant(ZoneOffset.UTC), null, null,
-                        row.parsingRevisionId() != null, false, false, true),
+                        row.parsingRevisionId() != null, mapper.searchable(row.sourceVersionId()), false, true),
                 row.linkedAt().toInstant(ZoneOffset.UTC), row.sourceVersionId(), row.linkVersion())).toList();
         String next = null;
         if (more) {

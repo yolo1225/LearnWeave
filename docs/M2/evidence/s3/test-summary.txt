@@ -1,0 +1,14 @@
+Java targeted suite
+SourceMysqlTest: tests=15, failures=0, errors=0, skipped=0
+SourceHttpTest: tests=29, failures=0, errors=0, skipped=0
+SourceIndexHttpTest: tests=3, failures=0, errors=0, skipped=0
+IndexServiceSecurityTest: tests=1, failures=0, errors=0, skipped=0
+SourceListCursorTest: tests=2, failures=0, errors=0, skipped=0
+LoggingTest: tests=5, failures=0, errors=0, skipped=0
+
+Python: 12 tests, all passed; includes isolated MySQL+Chroma, provider mocked.
+Frontend: build/lint passed, uploadQueue 3 tests passed.
+Browser: real Chromium; synthetic HTTP responses; desktop1440/mobile390; search/citation/emoji/revocation passed.
+Chroma1.5.8: heartbeat/upsert/query/delete and process-restart persistence passed.
+Runtime MySQL account: Java schema SELECT denied1142; DDL denied1142.
+No paid Embedding calls.

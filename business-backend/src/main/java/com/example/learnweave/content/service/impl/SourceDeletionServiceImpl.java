@@ -19,6 +19,8 @@ import java.util.UUID;
 
 @Service
 public class SourceDeletionServiceImpl implements SourceDeletionService {
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private com.example.learnweave.content.service.SourceIndexService indexes;
     private final SourceDeletionMapper deletions;
     private final SourceMapper sources;
     private final SourceFileStorage storage;
@@ -49,7 +51,8 @@ public class SourceDeletionServiceImpl implements SourceDeletionService {
             return new Impact(source, digest(source, root.epoch(), deletions.impact(root.id())),
                     deletions.collections(root.id()), deletions.jobs(root.id()),
                     deletions.revisions(root.id()), deletions.shared(root.id()) > 0,
-                    List.of("indexes", "routes", "notes", "generatedResources", "exports", "backupReplay"));
+                    indexes==null?List.of("indexes", "routes", "notes", "generatedResources", "exports", "backupReplay"):
+                            List.of("routes", "notes", "generatedResources", "exports", "backupReplay"));
         });
     }
 
@@ -70,6 +73,7 @@ public class SourceDeletionServiceImpl implements SourceDeletionService {
                 throw new BusinessException(HttpStatus.CONFLICT, "DELETE_IMPACT_CHANGED", "影响已变化，请重新预览并确认");
             }
             deletions.revoke(root.id());
+            if(indexes!=null)indexes.revoke(source);
             deletions.cancel(root.id());
             deletions.enqueue(UUID.randomUUID().toString(), root.id());
             return view(deletions.job(owner, source));
@@ -106,6 +110,8 @@ public class SourceDeletionServiceImpl implements SourceDeletionService {
         if (job == null) return;
         try {
             if ("database".equals(job.stage())) {
+                // 事务外先清所有索引尝试，外部失败/迟到窗口未退场时保持删除进行中。
+                if(indexes!=null && !indexes.cleanSource(job.sourcePublicId()))return;
                 tx.executeWithoutResult(status -> {
                     cleanupLock(job);
                     if (deletions.fence(job.id(), token) == null) return;

@@ -32,13 +32,16 @@ class LoggingTest {
             new RequestIdFilter().doFilter(request, response, (req, res) -> {
                 assertThat(MDC.get("requestId")).isEqualTo("test-123");
                 req.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, "/private/{id}");
+                req.setAttribute(ApiExceptionHandler.ERROR_CODE_ATTRIBUTE, "CONTENT_NOT_FOUND");
                 ((jakarta.servlet.http.HttpServletResponse) res).setStatus(403);
             });
             assertThat(response.getHeader("X-Request-Id")).isEqualTo("test-123");
             assertThat(MDC.get("requestId")).isEqualTo("outer");
             assertThat(appender.list).hasSize(1);
             assertThat(appender.list.getFirst().getFormattedMessage())
-                    .contains("route=/private/{id}", "status=403").doesNotContain("sentinel-secret");
+                    .contains("route=/private/{id}", "status=403", "outcome=failure",
+                            "errorCode=CONTENT_NOT_FOUND", "requestId=test-123")
+                    .doesNotContain("sentinel-secret");
         } finally { MDC.clear(); logger.detachAppender(appender); appender.stop(); }
     }
 
@@ -70,8 +73,9 @@ class LoggingTest {
             when(mapper.findAllByOwner("owner")).thenThrow(failure);
             assertThatThrownBy(() -> service.listMine("owner")).isSameAs(failure);
             assertThat(appender.list).hasSize(2);
-            assertThat(appender.list.get(0).getFormattedMessage()).contains("use_case_completed");
-            assertThat(appender.list.get(1).getFormattedMessage()).contains("use_case_failed", "BusinessException");
+            assertThat(appender.list.get(0).getFormattedMessage()).contains("use_case_result", "outcome=success");
+            assertThat(appender.list.get(1).getFormattedMessage())
+                    .contains("use_case_result", "outcome=failure", "errorCode=CONFLICT", "BusinessException");
             assertThat(appender.list).allSatisfy(event -> assertThat(event.getFormattedMessage())
                     .doesNotContain("sentinel-secret", "owner"));
         } finally { logger.detachAppender(appender); appender.stop(); }

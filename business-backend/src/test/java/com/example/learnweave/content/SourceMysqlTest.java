@@ -230,6 +230,24 @@ class SourceMysqlTest {
         assertThat(service.complete(owner, collection, ticket.uploadId()).status()).isEqualTo(201);
     }
 
+    @Test void cancelIsIdempotentAfterUnpublishedUploadWasAlreadyCleaned() {
+        var ticket = prepare(collection, "expired.txt", "expired".getBytes(StandardCharsets.UTF_8));
+        jdbc.update("UPDATE content_file_uploads SET confirm_by=UTC_TIMESTAMP(6)-INTERVAL 3 MINUTE,"
+                + "next_cleanup_at=UTC_TIMESTAMP(6)-INTERVAL 1 SECOND WHERE upload_id=?", ticket.uploadId());
+        new SourceUploadCleanup(mapper, storage, manager).sweep();
+
+        var beforeCancel = service.uploadStatus(owner, collection, ticket.uploadId());
+        assertThat(beforeCancel.state()).isEqualTo("cleaned");
+        assertThat(beforeCancel.slotReleased()).isTrue();
+
+        var cancelled = service.cancelUpload(owner, collection, ticket.uploadId());
+        assertThat(cancelled.state()).isEqualTo("cancelled");
+        assertThat(cancelled.slotReleased()).isTrue();
+        assertThat(service.cancelUpload(owner, collection, ticket.uploadId()).state()).isEqualTo("cancelled");
+        assertThat(jdbc.queryForObject("SELECT reserved_bytes FROM content_storage_usage WHERE owner=?", Long.class, owner))
+                .isZero();
+    }
+
     @Test void invalidSecondBlockRollsBackWholeResultAndExpiredWorkerCannotPublish() {
         var data = publish(collection, "ab");
         String token = UUID.randomUUID().toString();
@@ -314,7 +332,14 @@ class SourceMysqlTest {
         assertBusiness("CONTENT_NOT_FOUND", () -> service.text(owner, data.sourceId(), data.sourceVersionId()));
         assertBusiness("CONTENT_NOT_FOUND", () -> service.retry(owner, data.sourceId(), data.sourceVersionId(), data.processing().jobId()));
         assertThat(service.listSources(owner, collection, 20, null).items()).isEmpty();
-        assertBusiness("SOURCE_DELETION_PENDING", () -> publish(collection, "original"));
+        long oldObjectId = jdbc.queryForObject("SELECT object_id FROM content_source_versions WHERE public_id=?",
+                Long.class, data.sourceVersionId());
+        var newGeneration = publish(collection, "original");
+        assertThat(newGeneration.sourceId()).isNotEqualTo(data.sourceId());
+        long newObjectId = jdbc.queryForObject("SELECT object_id FROM content_source_versions WHERE public_id=?",
+                Long.class, newGeneration.sourceVersionId());
+        assertThat(newObjectId).isNotEqualTo(oldObjectId);
+        assertThat(api.status(owner, data.sourceId(), job.deletionId()).state()).isEqualTo("queued");
         api.cleanNext();
         assertThat(api.status(owner, data.sourceId(), job.deletionId()).stage()).isEqualTo("original");
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM content_parsing_blocks", Long.class)).isZero();
@@ -322,10 +347,11 @@ class SourceMysqlTest {
         makeOriginalDue();
         deletionService().cleanNext();
         assertThat(api.status(owner, data.sourceId(), job.deletionId()).state()).isEqualTo("succeeded");
-        assertThat(jdbc.queryForObject("SELECT used_bytes FROM content_storage_usage WHERE owner=?", Long.class, owner)).isZero();
+        assertThat(jdbc.queryForObject("SELECT used_bytes FROM content_storage_usage WHERE owner=?", Long.class, owner))
+                .isEqualTo((long) "original".getBytes(StandardCharsets.UTF_8).length);
         var replacement = publish(collection, "changed");
         assertThat(replacement.sourceId()).isNotEqualTo(data.sourceId());
-        assertThat(publish(collection, "original").sourceId()).isNotEqualTo(data.sourceId());
+        assertThat(publish(collection, "original").sourceId()).isEqualTo(newGeneration.sourceId());
         assertBusiness("CONTENT_NOT_FOUND", () -> service.text(owner, data.sourceId(), data.sourceVersionId()));
     }
 
@@ -469,4 +495,59 @@ class SourceMysqlTest {
             objects.remove(id);
         }
     }
+    @Test void indexPublishesAtomicallyScopesCitationsAndRejectsRevocation() throws Exception {
+        var data = publish(collection, "JOIN😀说明");
+        dispatcher().run();
+        var cfg = new Configuration(); cfg.setMapUnderscoreToCamelCase(true);
+        cfg.addMapper(com.example.learnweave.content.mapper.SourceIndexMapper.class);
+        var bean = new SqlSessionFactoryBean(); bean.setDataSource(jdbc.getDataSource()); bean.setConfiguration(cfg);
+        bean.setMapperLocations(new PathMatchingResourcePatternResolver().getResources("classpath*:mapper/**/*.xml"));
+        var indexMapper = new SqlSessionTemplate(bean.getObject()).getMapper(com.example.learnweave.content.mapper.SourceIndexMapper.class);
+        var props = new com.example.learnweave.content.config.IndexProperties(); props.setEnabled(true);
+        var executor = mock(com.example.learnweave.content.storage.IndexExecutorClient.class);
+        var json = JsonMapper.builder().build();
+        when(executor.call(eq("GET"),eq("/internal/v1/capabilities"),isNull())).thenReturn(json.readTree("{\"profile\":\""+"a".repeat(64)+"\",\"blockedReason\":null}"));
+        when(executor.call(eq("POST"),eq("/internal/v1/index-tasks"),any())).thenReturn(json.readTree("{\"taskId\":\""+UUID.randomUUID()+"\"}"));
+        var indexes = new com.example.learnweave.content.service.impl.SourceIndexServiceImpl(indexMapper,mapper,executor,props,json,manager);
+        indexes.tick();
+        var build = indexMapper.latest(data.sourceVersionId());
+        assertThat(build.getState()).isEqualTo("building");
+        assertThat(mapper.searchable(data.sourceVersionId())).isFalse();
+        String body = service.text(owner,data.sourceId(),data.sourceVersionId()).text();
+        int end = body.codePointCount(0,body.length());
+        String childId = com.example.learnweave.content.service.impl.SourceIndexServiceImpl.sha(json.writeValueAsString(List.of(build.getRevisionId(),"child",0,end,build.getProfile())));
+        String parentId = com.example.learnweave.content.service.impl.SourceIndexServiceImpl.sha(json.writeValueAsString(List.of(build.getRevisionId(),"parent",0,end,build.getProfile())));
+        var parent = new java.util.TreeMap<String,Object>();
+        parent.put("chunkId",parentId); parent.put("kind","parent"); parent.put("parentId",null);
+        parent.put("startCodePoint",0); parent.put("endCodePoint",end);
+        var originalBlocks = indexMapper.blocks(build.getRevisionId());
+        parent.put("blockSpans", originalBlocks.stream().map(r->new java.util.TreeMap<>(Map.of("blockId",r.get("block_id"),"localStart",0,"localEnd",r.get("end_code_point")))).toList());
+        parent.put("sectionPath",List.of());parent.put("boundaryTruncated",false);
+        parent.put("textSha256",com.example.learnweave.content.service.impl.SourceIndexServiceImpl.sha(body));
+        var child = new java.util.TreeMap<>(parent); child.put("chunkId",childId);child.put("kind","child");child.put("parentId",parentId);
+        var chunks = List.of(parent,child);
+        String hash = com.example.learnweave.content.service.impl.SourceIndexServiceImpl.sha(json.writeValueAsString(chunks));
+        var result = Map.of("schemaVersion","source-index-1","profile",build.getProfile(),"chunks",chunks,"chunkCount",1,"manifestHash",hash);
+        when(executor.call(eq("GET"),eq("/internal/v1/index-tasks/"+build.getTaskId()),isNull())).thenReturn(json.readTree("{\"state\":\"succeeded\"}"));
+        when(executor.call(eq("GET"),eq("/internal/v1/index-tasks/"+build.getTaskId()+"/result"),isNull())).thenReturn(json.valueToTree(result));
+        indexes.tick();
+        assertThat(mapper.searchable(data.sourceVersionId())).isTrue();
+        assertThat(indexMapper.headId(data.sourceVersionId())).isEqualTo(build.getPublicId());
+        var cite = indexes.citation(owner,data.sourceId(),data.sourceVersionId(),build.getRevisionId(),childId,build.getPublicId());
+        assertThat(cite.get("snippet")).isEqualTo(body);
+        assertBusiness("CONTENT_NOT_FOUND",()->indexes.citation(addOwner(),data.sourceId(),data.sourceVersionId(),build.getRevisionId(),childId,build.getPublicId()));
+        when(executor.call(eq("POST"),eq("/internal/v1/retrievals"),any())).thenReturn(json.valueToTree(Map.of("results",List.of(Map.of("chunkId",childId,"buildId",build.getPublicId(),"distance",0.1)))));
+        assertThat((List<?>)indexes.search(owner,collection,"JOIN",5).get("results")).hasSize(1);
+        // 外部检索期间集合成员变化，最终门禁必须拒绝返回旧片段。
+        when(executor.call(eq("POST"),eq("/internal/v1/retrievals"),any())).thenAnswer(invocation->{
+            jdbc.update("DELETE FROM content_collection_sources WHERE version_id=(SELECT id FROM content_source_versions WHERE public_id=?)",data.sourceVersionId());
+            return json.valueToTree(Map.of("results",List.of(Map.of("chunkId",childId,"buildId",build.getPublicId(),"distance",0.1))));
+        });
+        assertBusiness("SEARCH_SCOPE_CHANGED",()->indexes.search(owner,collection,"JOIN",5));
+        jdbc.update("UPDATE content_sources SET lifecycle='deleting',epoch=epoch+1 WHERE public_id=?",data.sourceId());
+        indexes.revoke(data.sourceId());
+        assertThat(mapper.searchable(data.sourceVersionId())).isFalse();
+        assertBusiness("CONTENT_NOT_FOUND",()->indexes.citation(owner,data.sourceId(),data.sourceVersionId(),build.getRevisionId(),childId,build.getPublicId()));
+    }
+
 }
