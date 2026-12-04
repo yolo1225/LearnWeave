@@ -19,7 +19,7 @@
 ```powershell
 ocr --version
 ocr delegate preview --format json
-ocr delegate rule --format json backend/app/api/v1/auth.py frontend/src/main.ts
+ocr delegate rule --format json ai-service/app/main.py business-backend/src/main/java/com/example/learnweave/BusinessBackendApplication.java frontend/src/main.ts
 ```
 
 `preview` 和 `rule` 只准备材料，不调用模型，也不代表已完成审查。工作区模式包括暂存、未暂存和未跟踪文件；分支比较使用 `--from <实际基准分支>`，并给两个子命令传相同范围参数。

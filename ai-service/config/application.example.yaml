@@ -15,7 +15,7 @@ chroma:
   host: "127.0.0.1"
   port: 8002
   ssl: false
-  dataDirectory: "C:/Users/loyo/AppData/Local/LearnWeave/chroma/data"
+  dataDirectory: ".local/chroma/data"
 embedding:
   provider: "aliyun"
   baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1"

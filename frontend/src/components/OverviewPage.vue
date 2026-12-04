@@ -1,5 +1,24 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { apiRequest } from '../api/client'
+import { friendlyError } from '../stores/uploadQueue'
+
+defineProps<{ displayName: string }>()
+const collections = ref<{ collectionId: string; name: string }[]>([])
+const collectionsLoading = ref(true)
+const collectionsLoaded = ref(false)
+const collectionsError = ref('')
+async function loadCollections() {
+  collectionsLoading.value = true
+  collectionsError.value = ''
+  try {
+    collections.value = await apiRequest<{ collectionId: string; name: string }[]>('/collections')
+    collectionsLoaded.value = true
+  } catch (error) { collectionsError.value = friendlyError(error) }
+  finally { collectionsLoading.value = false }
+}
+onMounted(loadCollections)
+const today = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'full' }).format(new Date())
 
 type Lesson = { id: number; title: string; detail: string; duration: string; kind: string; state: 'done' | 'current' | 'locked' }
 const emit = defineEmits<{ navigate: [page: string]; notify: [message: string] }>()
@@ -20,14 +39,15 @@ function notify(message: string) { emit('notify', message) }
 
 <template>
       <div class="content-wrap">
+        <p role="note">学习界面样例：以下路线、进度和连续学习天数为演示数据；资料集合来自当前账号的真实接口。样例进度不代表你的学习记录。</p>
         <section class="welcome-row">
-          <div><div class="eyebrow"><span class="eyebrow-line"></span>WEDNESDAY, NOVEMBER 26</div><h1>下午好，林同学 <span class="wave">✳</span></h1><p class="welcome-subtitle">把注意力放在下一步，学习会慢慢变得清晰。</p></div>
-          <div class="streak-card"><div class="streak-icon">✳</div><div><strong>连续学习 <b>3</b> 天</strong><span>今天再学一点点</span></div><div class="streak-days"><i class="on">一</i><i class="on">二</i><i class="on">三</i><i>四</i><i>五</i><i>六</i><i>日</i></div></div>
+          <div><div class="eyebrow"><span class="eyebrow-line"></span>{{ today }}</div><h1>你好，{{ displayName }} <span class="wave">✳</span></h1><p class="welcome-subtitle">把注意力放在下一步，学习会慢慢变得清晰。</p></div>
+          <div class="streak-card"><div class="streak-icon">✳</div><div><strong>样例连续学习 <b>3</b> 天</strong><span>今天再学一点点</span></div><div class="streak-days"><i class="on">一</i><i class="on">二</i><i class="on">三</i><i>四</i><i>五</i><i>六</i><i>日</i></div></div>
         </section>
 
         <section class="goal-banner" aria-label="当前学习目标">
-          <div class="goal-main"><div class="goal-icon"><svg viewBox="0 0 24 24"><path d="M4 19.5V5.8A1.8 1.8 0 0 1 5.8 4H20v15H5.8A1.8 1.8 0 0 1 4 17.2M8 8h8M8 11.5h6"/></svg></div><div class="goal-copy"><div class="goal-label">当前学习目标 <span class="goal-status"><i></i>进行中</span></div><div class="goal-title-row"><h2>{{ selectedDomain }}</h2><button class="switch-button" @click="showDomainMenu = !showDomainMenu" :aria-expanded="showDomainMenu">切换目标<svg viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></button><div v-if="showDomainMenu" class="goal-menu"><button @click="selectedDomain = 'MySQL 基础与 SQL 实践'; showDomainMenu = false">MySQL 基础与 SQL 实践 <span>当前</span></button><button @click="selectedDomain = '新增学习目标'; showDomainMenu = false; notify('请从目标创建流程补充学习范围')">＋ 创建新目标</button></div></div><p>从零开始，建立查询、筛选与分析数据的能力</p></div></div>
-          <div class="goal-progress"><div class="progress-heading"><span>路线进度</span><strong>{{ progress }}<small>%</small></strong></div><div class="progress-track"><i :style="{ width: `${progress}%` }"></i></div><span class="progress-caption">{{ completed }} / {{ lessons.length }} 个学习节点完成</span></div>
+          <div class="goal-main"><div class="goal-icon"><svg viewBox="0 0 24 24"><path d="M4 19.5V5.8A1.8 1.8 0 0 1 5.8 4H20v15H5.8A1.8 1.8 0 0 1 4 17.2M8 8h8M8 11.5h6"/></svg></div><div class="goal-copy"><div class="goal-label">样例学习目标 <span class="goal-status"><i></i>进行中</span></div><div class="goal-title-row"><h2>{{ selectedDomain }}</h2><button class="switch-button" @click="showDomainMenu = !showDomainMenu" :aria-expanded="showDomainMenu">切换目标<svg viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></button><div v-if="showDomainMenu" class="goal-menu"><button @click="selectedDomain = 'MySQL 基础与 SQL 实践'; showDomainMenu = false">MySQL 基础与 SQL 实践 <span>当前</span></button><button @click="selectedDomain = '新增学习目标'; showDomainMenu = false; notify('请从目标创建流程补充学习范围')">＋ 创建新目标</button></div></div><p>从零开始，建立查询、筛选与分析数据的能力</p></div></div>
+          <div class="goal-progress"><div class="progress-heading"><span>样例路线进度</span><strong>{{ progress }}<small>%</small></strong></div><div class="progress-track"><i :style="{ width: `${progress}%` }"></i></div><span class="progress-caption">{{ completed }} / {{ lessons.length }} 个学习节点完成</span></div>
           <div class="goal-divider"></div><div class="goal-date"><span>预计学习节奏</span><strong>每周 4 次</strong><small>按自己的节奏前进</small></div>
         </section>
 
@@ -57,7 +77,14 @@ function notify(message: string) { emit('notify', message) }
           </article>
         </section>
 
-        <section class="bottom-grid"><article class="materials-card"><div class="bottom-card-heading"><div><span class="small-label">你的学习依据</span><h3>已选资料</h3></div><button class="small-link" @click="emit('navigate', '资料库')">管理资料 <span>↗</span></button></div><div class="material-row"><div class="pdf-icon">PDF</div><div class="material-copy"><strong>SQL 入门学习指南</strong><span>PDF 文档 <i>·</i> 已处理，可用于学习</span></div><span class="material-ready"><i></i>可用</span><button class="material-more" aria-label="资料选项" @click="notify('资料详情正在准备中')">···</button></div><div class="materials-note"><span>✳</span>学习内容会优先参考你选择的资料</div></article>
+        <section class="bottom-grid"><article class="materials-card"><div class="bottom-card-heading"><div><span class="small-label">当前账号的真实资料</span><h3>我的资料集合</h3></div><button class="small-link" @click="emit('navigate', '资料库')">管理资料 <span>↗</span></button></div>
+          <p v-if="collectionsLoading" role="status">正在加载资料集合…</p>
+          <div v-else-if="collectionsError" role="alert"><p>{{ collectionsError }}</p><button class="outline-button" @click="loadCollections">重试加载</button></div>
+          <template v-else-if="collectionsLoaded">
+            <p v-if="!collections.length">你还没有资料集合。前往资料库创建集合并导入文件。</p>
+            <template v-else><p>{{ collections.length }} 个资料集合</p><ul><li v-for="collection in collections" :key="collection.collectionId">{{ collection.name }}</li></ul></template>
+          </template>
+          <div class="materials-note">集合不代表资料已处理或可检索；具体状态请在资料库查看。</div></article>
           <article class="quick-card"><div><span class="small-label">随时开始</span><h3>想学点别的？</h3><p>选一个问题、主题或资料，开启新的学习。</p><button class="outline-button" @click="notify('新学习入口正在准备中')"><span>＋</span> 开始新的学习</button></div><div class="quick-art"><span class="art-orbit orbit-one"></span><span class="art-orbit orbit-two"></span><div class="art-book"><i></i><b></b></div><span class="art-star">✳</span></div></article></section>
         <footer class="page-footer"><span>给自己一点时间，进步会悄悄发生。</span><span>Learning is a journey, not a race. <b>✳</b></span></footer>
       </div>

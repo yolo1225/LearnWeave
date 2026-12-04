@@ -7,7 +7,7 @@
     "dev": "vite --config vite.config.ts",
     "build": "vue-tsc --noEmit && tsc --project tsconfig.node.json --noEmit && vite build --config vite.config.ts",
     "preview": "vite preview --config vite.config.ts",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "lint": "eslint .",
     "format": "prettier --write ."
   },

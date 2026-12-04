@@ -1,6 +1,6 @@
 # 当前 Java API 契约
 
-> 状态：实现契约；更新：2026-11-29。适用：business-backend；历史 Python 协议见 api-v1.md。
+> 状态：实现契约；更新：2026-11-29。适用：business-backend。Python 索引接口以 ai-service/openapi.json 为准。
 
 公共前缀 `/api/v1`，JSON 为 camelCase。成功响应 `{requestId,data,error:null}`；失败 `{requestId,data:null,error:{code,message,details}}`。204 与原件下载不使用 JSON 信封。
 身份来自服务端 Cookie 会话。所有写请求携带可信 Origin、CSRF Cookie 与 X-CSRF-Token；业务读取/更新继续校验归属。私人响应禁止缓存。
@@ -37,7 +37,7 @@ status/role 修改返回 AdminUserSummary（Identity 字段与 version）。同�
 
 ## 迁移、回退和边界
 
-新增 V9 仅创建管理锁及无正文安全事件表，不修改已部署V1–V8。回退应用时保留V9及安全版本，不能回填旧 auth_version 或删除审计。账户注销、跨模块清理和旧Python共存迁移不在本次完成范围。
+新增 V9 仅创建管理锁及无正文安全事件表，不修改已部署V1–V8。回退应用时保留V9及安全版本，不能回填旧 auth_version 或删除审计。账户注销与跨模块清理尚未完成。
 
 
 ## S3文本索引、搜索与引用（已落地首片）

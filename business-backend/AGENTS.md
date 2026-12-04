@@ -1,6 +1,6 @@
 # business-backend 开发约定
 
-本文件只约束 `business-backend/`。先遵守根目录 `AGENTS.md` 和 `docs/project-conventions.md`，再按任务读取 `docs/design.md`、`docs/api-v1.md`、对应 M1/M2 教程及当前测试。这里的工程规则不能改写 V10、现有 `/api/v1` 或已部署数据契约。
+本文件只约束 `business-backend/`。先遵守根目录 `AGENTS.md` 和 `docs/project-conventions.md`，再按任务读取 `docs/design.md`、`docs/api-java.md`、对应 M1/M2 教程及当前测试。这里的工程规则不能改写现有 `/api/v1` 或已部署数据契约。
 
 ## 目录与分层
 
@@ -16,7 +16,7 @@
 
 ## API、权限与异常
 
-- 新 Java 接口使用 `/api/v1`、camelCase JSON、UTC ISO-8601 时间和不透明公开 ID；数据库列、SQL、Redis key 使用 snake_case。旧 Python API 按兼容文档保持原字段。
+- 新 Java 接口使用 `/api/v1`、camelCase JSON、UTC ISO-8601 时间和不透明公开 ID；数据库列、SQL、Redis key 使用 snake_case。Python 内部 API 以 `ai-service/openapi.json` 为准。
 - 复用 `ApiResponse`、`ApiError`、`RequestIdFilter` 和统一异常处理。错误码是客户端分支依据，message 是展示信息，不把异常文案当协议。
 - owner、learner、角色和来源版本从服务端认证上下文取得，禁止信任请求体、查询参数或路径中的替代 owner。Service 层再次做归属和状态检查。
 - 成功/失败响应、状态码、字段错误、未知字段、无权限、资源不存在、版本冲突和重复请求要有测试。

@@ -3,6 +3,7 @@ from hashlib import sha256
 import unittest
 from unittest.mock import patch
 import uuid
+import tempfile
 import httpx
 import yaml
 from fastapi.testclient import TestClient
@@ -252,3 +253,18 @@ class WorkerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ChromaPathTests(unittest.TestCase):
+    def test_relative_data_directory_uses_service_root(self):
+        from app.indexing.chroma_client import load_chroma_config
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config_dir = root / "config"
+            config_dir.mkdir()
+            path = config_dir / "application-local.yaml"
+            path.write_text(yaml.safe_dump({"chroma": {
+                "host": "127.0.0.1", "port": 8002, "ssl": False,
+                "dataDirectory": ".local/chroma/data"}}), encoding="utf-8")
+            self.assertEqual(load_chroma_config(path).data_directory,
+                             (root / ".local/chroma/data").resolve())

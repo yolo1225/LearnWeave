@@ -1,22 +1,16 @@
 # 系统设计与迁移方向
 
-> 文档版本：1.23；状态：设计基线（S3文本首片已落地，Epoch隔离重导入已实施；真实模型与完整现场验收待执行）；更新：2026-12-03。
+> 文档版本：1.24；状态：设计基线（S3文本首片已落地，Epoch隔离重导入已实施；真实模型与完整现场验收待执行）；更新：2026-12-04。
 
 > 维护角色：技术维护者；适用范围：目标架构、关键业务设计与迁移边界。
-当前运行架构为Vue + FastAPI/Python + LangGraph，Java + Python为迁移目标，Java已有身份及集合开发入口。本轮完成[M2模块详细设计](#m2-detail-design)，M2新增能力的OpenAPI/Schema、数据库迁移和业务测试随编码交付。新Java REST及内部JSON统一camelCase，MySQL列、SQL、Redis key使用snake_case；旧Python协议按兼容迁移保留。资源链路见[资源开发细化](#resource-design-readiness)，PDF/OCR实现与质量验证见[文档处理边界](#document-processing)。
+当前工作区包含 Java 业务应用、Vue 前端与独立 Python 索引服务；完整学习闭环及 LangGraph 生成工作流仍待实现。
 
 ## 当前运行架构
 
-| 层 | 当前实现 | 入口或职责 |
-| --- | --- | --- |
-| 浏览器 | Vue 3、TypeScript | `frontend/src/router/index.ts` 组织页面，`frontend/src/api/` 对接接口 |
-| HTTP API | FastAPI、Python 3.12 | `backend/app/api/v1/router.py` 汇总业务与管理接口 |
-| 业务服务 | Python services | `backend/app/services/` 处理诊断、路径、资源、学情和内容管理 |
-| AI 执行 | LangGraph、worker | `backend/app/agents/` 与 `backend/app/workers/generation_worker.py` 执行生成等工作流 |
-| 持久化与检索 | MySQL 8、Redis、ChromaDB | 保存业务数据、会话与任务状态，提供向量检索；具体用法以代码为准 |
-| 本地部署 | 本地进程、REST、SSE | 启动与服务地址见 [部署说明](deployment.md) |
-
-当前业务和 AI 能力仍在同一 Python 后端代码库中；下文 Java/Python 分工是目标设计，尚未完成迁移。
+- 前端：`frontend/src/App.vue` 组织页面，`frontend/src/api/` 调用 Java API；部分学习页面仍为明确标注的界面样例。
+- Java：`business-backend/`，Spring Boot 模块化业务应用，承载身份、集合、来源导入、处理与索引编排，默认端口 8080。
+- Python：`ai-service/`，FastAPI API/worker，承载来源处理、文本索引与检索，默认端口 8001；独立 MySQL 执行库及 Chroma 8002。
+- 业务能力以代码、现行接口和测试为准；真实模型质量、完整端到端流程和生产部署仍待验证。
 
 ## 目标架构与取舍
 
@@ -26,21 +20,21 @@ Java 承接账号、学习内容、学习记录、练习、报告和管理事务
 
 技术栈目标统一见下表，具体依赖版本在首个实现切片锁定并验证兼容性。Java 持久层收敛为 MyBatis，便于明确控制查询、事务内更新与版本 CAS；不同时引入 JPA。MySQL、Redis、ChromaDB 优先复用，首版不引入 Spring Cloud、Kafka、Neo4j 或 Kubernetes；后续变更须有具体问题和验证依据。
 
-技术重构允许重新设计低价值流程和混乱模型，不要求逐文件翻译 Python。数据库迁移与业务写入所有权必须清楚；有价值的数据、经过独立验证的算法与测试按兼容计划迁移，旧实现只作为事实参考。
+技术设计允许重做低价值流程和混乱模型，不要求逐文件翻译既有实现。数据库迁移与业务写入所有权必须清楚；有价值的数据、经过独立验证的算法与测试按明确方案处理。
 
 <a id="target-stack"></a>
 
 ## 技术栈目标与实施状态
 
-本表是重构选型的单一维护入口，不代表 Java 服务或生产环境已经部署。新 Java REST 与 Java/Python 内部 HTTP JSON 属性统一 camelCase；数据库列、SQL、Redis key 使用 snake_case；迁移期旧 Python API 保持既有协议。当前运行架构见上文，现有启动与依赖以 [部署说明](deployment.md)和构建文件为准。
+Java 公共接口使用 `/api/v1` 与 camelCase JSON，身份授权以服务端会话为准。完整字段以 [Java API](api-java.md) 与实际代码为准。
 
 | 层次 | 目标选型 | 用途与实施边界 |
 | --- | --- | --- |
-| 前端 | Web 客户端；具体技术由前端切片确认 | 消费新 Java API camelCase JSON；旧 Vue/Pinia/Axios 仅可选参考，不要求文件级复用 |
-| Java 业务应用 | Java 21、Spring Boot、Spring Security、Bean Validation、Spring 事务 | 模块化单体，承接身份/内容/学习过程/测评和业务事务；尚未实施迁移 |
+| 前端 | Vue 3、TypeScript、Vite | 当前页面与 API 客户端位于 `frontend/src/`；部分学习页面仍为标注样例 |
+| Java 业务应用 | Java 21、Spring Boot、Spring Security、Bean Validation、Spring 事务 | 当前模块化单体位于 `business-backend/`，承载身份、资料和来源业务；学习闭环模块逐片建设 |
 | Java 数据访问与构建 | MyBatis、Flyway、Maven Wrapper | MyBatis 负责数据访问，Flyway 管理 Java 所有表的迁移；首次建立 Java 工程时固定依赖与构建版本 |
-| Python AI 服务 | Python 3.12、FastAPI、Pydantic、LangGraph | 接收内部任务，执行检索、生成、检查和补救；原 Python 栈继续运行，新服务边界与工作流待实现 |
-| Python 持久化 | SQLAlchemy、Alembic | 沿用现有生态，仅管理 Python 所有的执行/候选数据；不与 Flyway 同时管理相同表 |
+| Python AI 服务 | Python 3.12、FastAPI、Pydantic、LangGraph | 当前 `ai-service/` 提供来源处理、索引任务与检索；学习资源生成尚未实现 |
+| Python 持久化 | SQLAlchemy、Alembic | `ai-service/` 管理执行数据迁移；不与 Flyway 同时管理相同表 |
 | 后台执行 | 独立 Python worker、数据库任务表 | FastAPI 先受理返回任务 ID，worker 执行长任务；查询/取消/恢复按资源协议落实，暂不增加 Celery 或通用消息平台 |
 | 关系数据库 | MySQL 8 | 业务状态与任务数据；Java/Python 写入归属明确，教学 SQL 使用独立隔离评测实例 |
 | 会话与向量检索 | Redis、ChromaDB | 先沿用现有刷新会话与向量检索能力；Redis 不默认承担通用任务队列，是否扩展缓存按实测决定 |
@@ -50,7 +44,7 @@ Java 承接账号、学习内容、学习记录、练习、报告和管理事务
 
 **SDK 边界：** Java/Python 协作不要求自制 SDK；初期直接调用内部 HTTP 接口。接口稳定后可从 OpenAPI 生成 Java 客户端以减少协议偏差。Python 直接使用 LangGraph 库，自建服务不要求 LangGraph Platform SDK，也不依赖托管平台才能运行。模型供应商 SDK 与内部服务通信是不同层次。
 
-**首次实现时仍需锁定：** Spring Boot、MyBatis/Spring 集成、Flyway 的 MySQL 支持组件、Maven Wrapper 和容器镜像版本；Python/模型 SDK/SQLAlchemy/LangGraph 依赖的兼容组合；新工作流的检查点适配器与持久化位置。检查点必须可跨进程恢复并隔离旧 V10 数据，不能只用内存保存后声称任务可恢复。这些是实现前的版本/适配验证，不重新开启核心框架选型。
+**后续工作流实现需验证：** Python/模型 SDK/SQLAlchemy/LangGraph 依赖组合，以及检查点适配器与持久化位置。检查点必须可跨进程恢复并使用独立命名空间，不能只用内存保存后声称任务可恢复。
 
 **向量存储决定（2026-11-16）：** 用户确认当前继续使用 ChromaDB，不开展向 Qdrant、Milvus 或 pgvector 的迁移。理由是复用现有索引、检索和部署能力，优先验证学习流程；这不是经过完整性能对比得出的最优结论。Python 负责向量检索，MySQL 保存资料归属、不可变原件快照与业务记录；服务端实施授权和快照过滤，不能以向量库元数据标签代替权限控制。后续结合实际召回质量、过滤正确性、删除同步、容量、时延及恢复结果决定是否需要替换。
 
@@ -70,20 +64,19 @@ Java 承接账号、学习内容、学习记录、练习、报告和管理事务
         -> 按迁移路由暂留现有 FastAPI 业务接口
 ```
 
-迁移完成后，浏览器通过业务入口访问平台；模型凭据与 Python 内部接口不暴露给浏览器。过渡期逐路由切换，保持一个身份和权限来源，避免两套后端维护冲突的登录会话。
+浏览器通过业务入口访问平台；模型凭据与 Python 内部接口不暴露给浏览器。Java 是身份和权限来源，Python 索引服务只处理受控内部请求。
 
 **当前采用的架构方向：** Java 是模块化单体，M1–M7 是逻辑职责分类，不是七个独立微服务；Python AI API 与 worker 可独立运行，worker 执行长任务，API 负责受理/查询/取消。Java 与 Python 经内部 HTTP 协作，LangGraph 组织 AI 执行流程，业务事务留在 Java。MySQL 的业务与执行表各有唯一写入方，Redis 沿用会话能力，ChromaDB 提供可重建检索索引；SQL 教学评测单独隔离。
 
 **架构完成边界：** 上述是整体架构方向，资源切片已有更具体的数据与调用设计；它不代表所有模块的详细设计或部署验证完成。首个流程实施时继续落实统一身份/来源授权、检查点持久化、预算控制、HTTPS/SSE 代理配置和数据恢复，按对应业务切片验证，不以先设计全平台全部细节作为开工条件。
 <a id="identity-access"></a>
-**2026-11-29 实施增量：** Java身份及管理接口以[Java API契约](api-java.md)核对；新增V9管理锁/安全事件表、本人改密、管理查询/状态/角色/重置/撤销接口。所有安全变更递增数据库auth_version，旧Redis记录保留至绝对TTL；用户会话集合、outbox物理清理、注销和共存回退仍未实现。注册实际仅创建账号、随后登录，与下文旧拟议自动登录方案区分。测试结果见[修复验收记录](testing/audit-fixes.md)，不将功能增量等同R1全量验收完成。
+**2026-11-29 实施增量：** Java身份及管理接口以[Java API契约](api-java.md)核对；新增账号管理、安全事件、本人改密及管理操作。安全变更递增数据库auth_version；用户会话集合、outbox物理清理和注销仍未实现。注册实际仅创建账号、随后登录。测试结果见[修复验收记录](testing/audit-fixes.md)，不将功能增量等同R1全量验收完成。
 
 ## M1 账号与访问详细设计（实现状态按路线图维护）
 
-对应 [R1 与 AC-R1-01～08](requirements.md#requirement-r1)、R16 的授权边界、R18 的注销入口，以及 Q2 的身份隔离要求。本节是拟议设计，不是已发布 API；仅更新文档，不改运行代码、旧会话或 V10 契约。会话参数在本节维护，数据清理与审计保留时间统一引用需求第 10.8 节。
 ### M1.1 现状、范围与结构
 
-静态核对入口：`backend/app/api/v1/auth.py`、`admin_users.py`、`core/security.py`、`services/session_service.py`、`models/user.py`、`main.py`。现有登录使用 bcrypt、HS256 access JWT、Redis refresh 会话及 Cookie；JWT 默认 15 分钟、刷新会话默认 7 天。旧角色为单值 `learner/admin`。部分权限函数允许管理员直接访问他人记录，refresh 采用先读再删，注册使用可用领域作为初始设置，refresh 当前被排除在 CSRF 检查之外；这些是待改进现状，不作为目标规则。
+当前身份实现位于 `business-backend/src/main/java/com/example/learnweave/identity/`，以 Java API、配置、迁移和测试为准。
 M1 功能实现已由用户确认完成；全项目路线图将其列为已完成模块。当前章节保留身份、授权、迁移与回退设计依据，不能单凭设计内容替代实际运行/部署验收证据。实现范围及后续集成门槛见[项目开发路线图](development-roadmap.md)。Java HTTP 入口、账号/会话应用服务、授权策略、MyBatis 持久化与 Redis 会话适配器共同形成身份边界；对象权限继续由各业务模块执行，普通账号操作不进入 LangGraph。
 本次细化注册、登录/刷新/退出、本人身份与改密、管理员账号管理、跨后端身份和注销交接。账号仅有两个互斥角色：普通用户 `user` 和管理员 `admin`；每个账号只有一个 role，公开注册固定为 user。管理员兼具普通用户的学习能力，并负责内容与平台管理；learnerId 是学习主体关联，不是角色。初始管理员由离线初始化命令建立，无内置密码；后续角色变更走受控管理操作。首版不开放私人正文调试授权 API，需要该能力时另行设计明确同意、范围和审计。
 ### M1.2 身份、权限与状态
@@ -94,7 +87,7 @@ M1 功能实现已由用户确认完成；全项目路线图将其列为已完�
 | 未登录 | 注册、登录、初始化 CSRF、最小健康检查 | 来源检查、校验与限流；其他入口拒绝 |
 | 普通用户 | 自己的账号和学习对象、被授权且可用的示例 | 当前会话 + 本人关联 + 对象归属/内容授权 |
 | 管理员 | 自己的学习空间、示例/模板/共享内容维护、账号与平台运行管理 | 管理操作白名单及对象授权；不自动取得他人私人记录 |
-| Python AI 服务 | 指定任务的最小授权输入 | 服务认证、任务范围及当前内容授权；不是管理员身份 |
+| 内部服务 | 指定任务的最小授权输入 | 服务认证、任务范围及当前内容授权；不是管理员身份 |
 权限公式为“账号有效且会话有效且有操作权限且有对象访问权”。M1 提供身份和角色，M2/M3/M4 等拥有对象授权规则；不能仅凭某个全局角色或 ChromaDB 元数据放行。接口类别无权限返回 403；私人不可见对象统一 404；无有效身份返回 401。既有接口的 403/404 变化通过迁移适配和前端检查显式处理。
 账号状态为 `active ↔ disabled`、`active/disabled → closing → closed`。disabled 可启用，closing/closed 不允许登录或普通启用。会话为 `active → rotated/revoked/expired`，终态不恢复。每个用户持久化单调递增 `auth_version`；改密、重置、停用、角色变更、全部撤销及注销均在数据库事务中递增。每次受保护请求核对当前账号状态、版本与会话归属；不以 JWT 中的旧角色作为当前权限。已经提交完成的请求不被撤销追溯回滚，安全变更后的新请求必须拒绝；敏感写操作在同一数据库事务中锁定账号并重新验证，避免检查后被停用仍提交。
 ### M1.3 会话与浏览器防护
@@ -114,7 +107,7 @@ M1 功能实现已由用户确认完成；全项目路线图将其列为已完�
 最后一个 active 管理员保护使用数据库单行管理锁，管理员状态/角色变更均按“管理锁 → 目标用户锁”顺序，在事务内重新统计；禁止自停用与将自己的 admin 角色降为 user。并发操作只能在仍有另一 active 管理员时成功。密码重置与角色变更需要管理员重新输入本人密码，不接收客户端自报的已验证标记；审计记录操作者、目标 ID、动作、结果及 requestId，排除密码和 token。
 ### M1.5 拟议外部接口与字段
 
-前缀沿用 `/api/v1`，旧接口在切换前继续原协议；新增字段和单值角色经兼容适配后启用，不直接修改旧响应。新 Java API 的 JSON 属性统一使用 camelCase，响应信封为 `{schemaVersion, requestId, data, error}`，失败时 `data` 为 null；error 为 `{code, message, details}`，details 不返回敏感输入。MySQL 列和表仍使用 snake_case；迁移期旧 Python API 保持既有字段格式，完成兼容切换前不改写旧协议。`Java Identity JSON 为 `{userId:string, username:string, displayName:string, role:"user"|"admin", status:string, learnerId:string|null}`。迁移期旧 learner 映射为 user、admin 保持 admin；授权始终读取服务端当前 role。时间为 UTC ISO-8601；ID 不透明。
+Java 公共接口使用 `/api/v1` 与 camelCase JSON，身份授权以服务端会话为准。完整字段以 [Java API](api-java.md) 与实际代码为准。
 | 方法与路径 | 请求（JSON，列出者均必填） | 成功 data / 规则 |
 | --- | --- | --- |
 | GET `/auth/csrf` | 无 | `{csrfToken:string}`；设置预登录 Cookie |
@@ -143,19 +136,8 @@ M1 功能实现已由用户确认完成；全项目路线图将其列为已完�
 | `identity_security_event` | `id BIGINT PK`、`event_id VARCHAR(64) UNIQUE NOT NULL`、`actor_id/target_id VARCHAR(64)` 可空、`action/result VARCHAR(32) NOT NULL`、`request_id VARCHAR(64) NOT NULL`、`created_at DATETIME(6) NOT NULL`；索引 `(target_id,created_at)`；无正文/凭据 |
 | `identity_outbox` | `event_id VARCHAR(64) PK`、`user_id VARCHAR(64) NOT NULL`、`auth_version BIGINT NOT NULL`、`kind/status VARCHAR(32) NOT NULL`、`attempts INT NOT NULL DEFAULT 0`、`next_attempt_at DATETIME(6)` 可空、`created_at DATETIME(6) NOT NULL`；索引 `(status,next_attempt_at)`；仅发撤销/清理 ID，消费者幂等 |
 | `identity_closure` | `request_id VARCHAR(64) PK`、`user_id VARCHAR(64) NOT NULL UNIQUE`、`status VARCHAR(32) NOT NULL`、`created_at/updated_at DATETIME(6) NOT NULL`；模块清理完成情况由 M7 任务管理，错误只存分类 |
-未显式允许空值的字段均必填，未声明默认值的字段由应用显式赋值；时间统一 UTC。`version` 在每次账号字段/角色更新递增，`auth_version` 仅在安全变更递增；status 与角色值实施为 CHECK 约束。注册涉及 learner 创建时必须同 MySQL 本地事务，禁止先发 HTTP 创建 learner 再假装原子提交；共存期注册仍由旧写入方完成。关闭账号在清理完成后擦除显示名/密码和用户名，保留不可登录的最小 ID 墓碑；关联、审计和备份清理由 R18 策略处理，不能级联删除原始学习证据而跳过删除流程。
+未显式允许空值的字段均必填，未声明默认值的字段由应用显式赋值；时间统一 UTC。`version` 在每次账号字段/角色更新递增，`auth_version` 仅在安全变更递增；status 与角色值实施为 CHECK 约束。注册涉及 learner 创建时必须同 MySQL 本地事务，禁止先发 HTTP 创建 learner 再假装原子提交；投产启用前注册仍由旧写入方完成。关闭账号在清理完成后擦除显示名/密码和用户名，保留不可登录的最小 ID 墓碑；关联、审计和备份清理由 R18 策略处理，不能级联删除原始学习证据而跳过删除流程。
 Redis key 使用独立 `identity:v1:` 命名空间：`session:{sid}` 保存 user_id、auth_version、refresh_hash、CSRF 摘要、generation、created_at、expires_at；这些是 Redis 内部存储键名，不是 HTTP JSON 属性；TTL 为绝对期限剩余秒数。`user_sessions:{user_id}` 为会话集合，删除/过期残留由清理任务整理；不能仅靠集合证明权限。refresh 原子脚本只操作当前 session hash，不依赖多 key 跨槽事务；本地先使用单 Redis，集群部署需重新验证脚本/集合边界。限流键不与会话键混用。Redis 丢失意味着重新登录，不能通过旧 JWT 自动重建会话。
-### M1.7 Python/Java 共存、切换与回退
-
-优先采用一次明确的身份所有权交接，避免 Java 和 Python 分别维护密码/refresh。资源章节第 20 节所述旧后端临时身份来源继续适用；只有 M1 验收切换后才由 Java 替代。
-| 阶段 | 写入方与身份获取 | 验证及回退 |
-| --- | --- | --- |
-| 共存准备 | Python 仍独占用户/会话写入；新增受服务认证保护的 `POST /internal/v1/identity/introspect` | Java 将 Cookie 凭据只发送到身份适配入口；Python 返回最小 Principal；接口尚未实现。Java 故障关闭新路由，旧身份继续 |
-| 数据校验 | 暂停注册/改密/角色及状态变更，盘点并复制 public ID、规范化用户名、bcrypt hash、状态和 learner 映射到新表 | 核对数量、唯一性、无孤立关联及 Java/Python bcrypt 互验；用户名冲突不自动合并。旧 learner 映射 user、旧 admin 映射 admin，不新增第三种角色 |
-| 统一切换 | 同源入口整组切换 auth/admin users 与内部 introspect 到 Java；Python 业务依赖改为调用 Java，旧账号写接口拒绝写入 | 撤销全部旧会话并要求重新登录，新命名空间与新签名密钥；不尝试混用两套 refresh。旧角色页面走适配，数据库账号限制旧表写入 |
-| 切换后回退 | 暂停身份写入、撤销 Java 会话，校验导出切换后新增账号、hash、状态、learner 关联和撤销/注销清单 | 回填旧 schema 并验证旧授权适配可表达新角色隔离与 closing 状态后才恢复旧身份入口；不兼容时保持 Java 身份入口并回退其他路由，不能简单切回旧登录 |
-内部 introspect 采用独立服务认证、网络限制和 TLS，不开放给浏览器或 AI worker。请求为 `{accessToken:string, csrfToken?:string, csrfHeader?:string, unsafe:boolean}`，unsafe 写请求必须携带并验证 CSRF，且 HTTP 日志禁记 body；响应 `{userId,learnerId,role,sessionId,authVersion,expiresAt}`。调用端只能来自允许的业务服务，不能由浏览器覆盖 unsafe。Java/Python 每次业务请求获取当前身份，不做正向身份缓存；内部超时建议 2 秒，无自动重试，故障对外 503。外部注入的 `X-User-Id/X-Roles` 等头一律丢弃。身份适配所接触 Cookie 不转发到 AI 服务；AI 只接收经授权的业务 ID 和最小上下文。
-Python 旧 `require_admin/assert_learner_access/require_task/require_resource` 等必须先改成目标授权策略再允许迁移共存；只换登录而保留管理员私人数据旁路不能通过 AC-R1-05/08。内部身份统一也不替代对象读取时的来源撤销检查。SQL/角色映射、路由开关、Cookie 清除路径、旧 JWT 注销方法和回退导入工具在实施时随代码交付，不将本表视为可执行迁移。
 ### M1.8 验证映射与待交付项
 
 | 验收 | 实施时验证方法（目前均未执行） |
@@ -165,7 +147,7 @@ Python 旧 `require_admin/assert_learner_access/require_task/require_resource` �
 | AC-R1-05 | 普通用户 A/B 与管理员组合访问各类私人对象；伪造 ID/角色头及无诊断阅读 |
 | AC-R1-06 | 浏览器跨站登录/refresh、CSRF 缺失/替换、Redis/数据库及 introspect 断连；扫描普通日志无凭据/正文 |
 | AC-R1-07 | 停用/角色变更/重置与刷新并发，Redis 清理失败及 outbox 重放；两管理员相互停用的事务竞争 |
-| AC-R1-08 | Python/Java 协议测试、两端撤销、停写切换及回退，核对 public ID、hash、角色与归属，第二台设备端到端验证 |
+| AC-R1-08 | Java 生产启用/回退测试、唯一身份写入方、会话撤销及第二台设备端到端验证 |
 实现时还需交付 Spring Security/Redis 依赖锁定与构建验证、Flyway SQL、内部/外部 OpenAPI、前端类型与刷新协调、脱敏审计、迁移/回退工具和原始测试证据。R18 的跨模块清理、导出和恢复演练仍由相应切片交付；本节仅规定身份阻断与交接，不能据此宣称注销整体完成。
 <a id="m2-detail-design"></a>
 ## M2 领域与学习内容模块详细设计
@@ -437,7 +419,6 @@ SourceSummary固定字段为sourceId/title/kind/mediaType/format/byteSize/create
 
 进度采用浏览器支持上传字节事件且可中止的传输机制，实现前核对所选浏览器API，不依赖普通fetch提供上传百分比；不新增服务端转传文件。重新打开页面仅恢复服务端任务和安全的公开ID，本地File不持久存储，不能承诺刷新或关浏览器后继续传输。服务端返回已提交结果后按jobId恢复解析状态；需要重选文件时明确提示，不能伪造断点续传。持久化任务引用须按账号隔离并在退出清除，不存凭据、预签名URL或文件正文。
 
-**验证与兼容（待执行）：** 扩展DTO/状态Schema、迁移、Controller/Service、Mapper统计和候选清理器时同步更新协议与客户端类型；不改变Agent V10。至少验证排队不预留、实际字节进度、关闭弹窗继续、同账号多标签页429、明确失败取消、取消响应丢失重放、取消/确认双方先提交、核验迟到、签名有效期间取消后迟到PUT、清理失败重启、重复退额拦截、账号切换和刷新恢复。回退先关闭新上传/取消入口并停调度，保留取消标记、候选及额度；旧版若不识别取消发布门禁则不得恢复写入。真实OSS与浏览器联调仍待执行，不用静态检查替代。
 
 ### M2.8 处理协议、页级恢复与结果发布
 
@@ -458,7 +439,7 @@ PDF执行器按页读取文本层和版面质量，可靠文本页直接提取�
 
 #### S2 统一 PDF 处理
 
-本节为待实施设计。普通、纯扫描、页间混合和同页混合 PDF 共用上传入口、异步任务、原页预览和搜索引用。独立 JPEG/PNG 仍属 S2，本节只定义 PDF。已有 pypdf 6.9.2 原型用于核对文本提取，尚未接入业务任务。
+本节为待实施设计。普通、纯扫描、页间混合和同页混合 PDF 共用上传入口、异步任务、原页预览和搜索引用。独立 JPEG/PNG 仍属 S2，本节只定义 PDF。PDF 文本提取与 OCR 尚未接入业务任务。
 
 **接入与分流。** PDF 接入默认关闭，关闭时申请返回 415。开启后复用私有 OSS 直传，确认时检查对象大小和 PDF 签名，登记来源和处理任务在同一事务完成。Python 通过 M2.8 授权句柄读取并校验原件 SHA-256，检查结构、加密和 200 页上限。文件最大 50 MiB，规范化正文最多 100 万码点，超限明确失败。解析失败保留原件供授权下载。受限子进程逐页提取文本、分析乱码及布局并检查可见图像区域。可靠文本页直接采用提取结果。无可靠文本层的页进入 OCR。有可靠文本且图像区域可能含字的页保留文本候选并进入混合处理。可疑空白页和无法判定的页面进入校对。记录分类信号，保留每页候选及失败原因。沿用单页 60 秒、本次执行 30 分钟、内存及临时目录各 2 GiB 的限制，渲染单页最多 2,000 万像素。
 
@@ -500,7 +481,7 @@ Python AI 链路采用 LangChain 统一文档对象、通用切分、向量模�
 
 #### S3 首片范围与当前状态
 
-本节是 S3 文本索引的权威设计，覆盖 TXT/Markdown→自动建索引→集合内向量检索→精确引用→撤销与清理。文本首片代码已落地，实际数据模型收敛、运行方式与证据见教程第0节；目标协议仍按下文设计演进，不能把未实施增强当作现有能力。实施步骤见[索引检索与引用教程](M2/M2_索引检索与引用.md)。本轮Java已新增任务/活动头/检索/引用及撤销门禁，searchable由有效活动索引决定；独立Python执行器是新实现，历史原型不作为验收依据。PDF/OCR 不作为本片前置，未来复用 locator 的 pageRegion 分支，低质量页须先经过 S2 的质量门禁。
+本节是 S3 文本索引的权威设计，覆盖 TXT/Markdown→自动建索引→集合内向量检索→精确引用→撤销与清理。文本首片代码已落地，实际数据模型收敛、运行方式与证据见教程第0节；目标协议仍按下文设计演进，不能把未实施增强当作现有能力。实施步骤见[索引检索与引用教程](M2/M2_索引检索与引用.md)。本轮Java已新增任务/活动头/检索/引用及撤销门禁，searchable由有效活动索引决定；Python 索引执行器提供处理能力。PDF/OCR 不作为本片前置，未来复用 locator 的 pageRegion 分支，低质量页须先经过 S2 的质量门禁。
 
 正式解析发布事务同时写入 outbox `content.parsing.published`，后台消费者在配置、外部处理授权及预算有效时自动创建或复用 `text-default-v1` 索引任务。普通用户不需要点击“构建索引”；上传前说明外部处理用途，必要授权在首次启用或供应商/用途变化时取得，不逐文件重复确认。授权未取得时保留可阅读正文，显示“需要授权后才能搜索”。读取、刷新、打开引用不触发 Embedding。B 的定义沿用 M2.6.2，公开路径统一带 `/api/v1`。普通搜索会调用查询 Embedding，页面提交前说明外部处理，空白查询和空授权范围在本地拒绝，不发送供应商。
 
@@ -615,13 +596,11 @@ WebSourceService规范化https URL，清理fragment、保留有语义查询参�
 资料页面显示接收、处理、校对、索引分别状态，保留jobId后刷新可恢复。原件接收成功后处理失败显示失败原因与可重试性；索引失败仍可打开有效正文。文件内容修改按删除旧来源并重新上传处理，不做原件版本差异或切换；删除前展示依赖影响，提交后展示清理进度。表单失败保留输入，列表与创建错误独立呈现，字段错误与焦点、键盘和窄屏行为按AC-R2-04～06验收。普通读取不触发新付费任务。
 ### M2.16 迁移、兼容和回退
 
-现有Java集合接口与V2保持兼容，以追加迁移扩展状态及复合索引，新详情DTO承载新增字段。新M2表由Flyway唯一管理，Python解析候选与物理索引由M6独占维护。资源表和M3关联需要共同事务，放入同Java配置数据源。历史Python领域/来源/题库/资源继续由旧后端维护，迁移通过显式旧ID→新ID映射导入，保存原有归属、内容和许可，无法确定归属的数据隔离待处理。
 现有集合表id为有符号BIGINT，追加关系表引用时保持其目标列类型，新的无符号id约定只用于全新表。账号公开ID长度和排序规则沿用V1，新增复合FK在迁移时逐项验证类型兼容。现有名称允许同名，name按Unicode码点校验，SQL使用utf8mb4。现有创建/列表的`IDENTITY_UNAVAILABLE`错误码保持兼容，新增内容端点采用本节CONTENT_UNAVAILABLE分类。
 现行文本导入只创建来源的首个原件快照；本次产品决定不提供同一来源的原件更新、历史列表、激活或回滚。现有V4表结构允许同一source有多个version_number；V6已追加`UNIQUE(source_id)`与`CHECK(version_number=1)`明确一对一不变量。迁移通过约束检查实际数据，对每个source至多一行且version_number=1的记录才建立约束。若发现多行或非1编号，迁移阻止继续并保留原记录，先补独立数据处理方案，不合并或删除历史。保留现有`sourceVersionId`、兼容的current/selected字段及处理接口路径，它们继续指向该来源唯一快照。单快照约束迁移失败时保留原数据，必要时由维护操作移除新增约束。V6还包含删除门禁；一旦存在删除墓碑，不得切回不识别lifecycle的旧应用。回退必须停止新写与清理、保留墓碑并使用兼容门禁的版本，不能删除来源、原件、解析结果或历史引用来处理迁移问题。
 新表和连接会话采用UTC，JDBC明确connectionTimeZone=UTC及forceConnectionTimeZoneToSession=true，Java时间转换使用Instant/UTC。现有DATETIME记录先核对实际写入实现和环境时间语义，确认有时区偏移的数据按有记录的迁移转换，时间语义不明的历史数据保留原值及来源标记，禁止仅更改连接时区后宣称已完成历史时间迁移。
 教程0.6的存储读取和DTO覆盖文本本地执行。接入实现时按本节统一storage的有界读取及摘要核验、阶段及reviewDeadline字段、完整结果quality/coverage/hash和租约身份，保留UTF-8算法作为首个处理器。PDF等格式的单文件额度由能力配置按mediaType解析，原件读取可流式传输，文本20 MiB常量仅用于文本profile。
 每个功能上线前生成并核对OpenAPI、Schema、迁移和适用测试，数据库修改采用可并存的追加字段/新表；发布开关按files/text/pdf/web/index/questions/sharing分别控制，能力端点反映实际已注册处理器。当前启动Java直接连接MySQL/Redis/私有OSS，M2使用受控OSS原文存储。依赖版本在构建文件锁定，PDF执行器语言包和引擎模型随配置记录摘要。
-回退先停止新写入口、工作器领取和清理任务，等待在途事务结束，记录切换点；保留已接收文件、任务和正式版本，旧代码通过兼容读取或只读入口提供已写入数据。恢复前重验epoch与租约，旧worker无法写入。禁止用删除新表或切回旧Python写入制造双主，已迁移对象保持唯一写入方；无法安全写入时明确只读。源数据、Schema版本和协议不兼容时返回明确失败并提供受控修复。
 ### M2.17 设计覆盖与验证矩阵
 
 以下是编码阶段的验证设计，实际结果均为未执行。每项记录实现提交、环境、配置/样本版本、命令、预期/实际结果及原始证据路径。
@@ -729,7 +708,6 @@ Java工作器在短事务领取queued，生成attempt/leaseToken并续租；处�
 ### 8. 当前实施、兼容与验收
 
 当前必须实现：通用接入/OSS补偿、来源与任务分离、持久任务领取及恢复、Utf8TextProcessor、统一解析版本/blocks、只读接口和任务查询/重试。当前不实现：PDF/OCR执行器、联网接入、索引构建、批量和复杂编辑。未来开启PDF前必须补格式策略、处理配置、Python适配器及样本质量/页级恢复验收，不能只加扩展名。
-新接口尚未发布，现有文本专用教程示例未集成；本次直接替换其旧设计，不将以前的示例编译结果当新方案验证。V10、旧Python表、检查点与历史结果不变。Flyway与OpenAPI应随当前实施生成，版本DDL/Schema尚未执行，不能声称接口或数据库已交付。
 AC-R9-06～10覆盖接收/任务状态/文本结果、归属、同字节跨配置空间复用、并发额度、OSS补偿、任务恢复、迟到结果及按R18删除后重新导入；PDF/OCR仍归AC-R9-01～05。接收成功后解析失败是有效来源+失败任务，不能用“无可见半份资料”要求回滚来源。
 Java/真实MySQL/OSS分别验证：未启用PDF无正式记录；任务创建与来源同事务；接收后重启能处理；解析失败仍保留文件；结果多表写入原子；重复/过期结果不覆盖；读取不要求诊断或AI。备份同时涵盖OSS对象、来源、任务与解析版本，暂停发布/结果应用/清理取得一致恢复点；回退关闭新入口和工作器保留数据，不DROP表。私人资料删除与备份恢复仍需R18交付后才能生产开放。
 
@@ -739,7 +717,7 @@ Java/真实MySQL/OSS分别验证：未启用PDF无正式记录；任务创建与
 
 按个性化资源生成、资料问答、路线草案、错因补救和导入辅助划分场景能力，复用检索、读取来源和证据查询工具；所有场景共享任务状态、费用及错误协议。资源生成支持初次生成、局部补救和后续调整，输入绑定目标、基础证据、路线节点、来源与已有资源版本。简单问答无需强制进入整包资源生成链路。阅读和基础笔记不依赖 AI 服务成功，诊断是否需要由业务场景决定。
 
-工作流可按场景拆分，Agent 数量、图拓扑和审核通道依据验证结果调整。现有 `build_learning_graph()`、V10 Schema 与持久化检查点继续约束当前生成链路的兼容；新增流程单独标识，涉及旧契约时明确版本迁移，保留历史任务恢复能力。
+当前尚无已部署的 LangGraph 学习资源生成链路；新工作流的接口、检查点和历史任务策略需在实施前单独设计。
 
 ## 数据所有权
 
@@ -768,7 +746,6 @@ AI 结果在业务侧验证任务身份、学习者归属、数据版本和结�
 
 本节落实 [产品需求 R19](requirements.md#requirement-r19)，并关联 R3、R4–R8、R9–R11、R18。覆盖一个节点的首次生成、持久保存、打开与复用、反馈补充、局部修订和独立验证后的调整。复杂教材编辑器不是依赖；首版使用结构化正文与现有可复用的阅读组件。
 
-Java 是业务资源、权限、节点关联和学习状态的唯一写入方；Python 是 AI 执行、候选与检查过程的写入方。模型只能给候选和建议，不能自行发布资源或更新掌握状态。所有表名、字段和接口均为目标设计名称，实施前同步生成协议与迁移；本节不是现有 V10 Schema 的补充字段。
 
 ### 2. 对象、标识与数据归属
 
@@ -787,7 +764,6 @@ Java 是业务资源、权限、节点关联和学习状态的唯一写入方；
 - `resourceId` 表示同一份资源的身份，`revisionId` 精确标识正文与出处；正文、来源引用和生成依据发布后不原地覆盖。重新生成形成新版本，状态及后续复核以审计记录关联，不改写旧检查结果。
 - 版本正文使用带 `schemaVersion` 的结构，包含目标、基础假设、分节讲解、例子、练习/实践入口和引用映射；普通文字可用 Markdown。基础结构不要求富文本块编辑器。
 
-- 正文类型区分讲解、练习和实操任务；首次学习、补救和挑战属于用途，不要求每个任务生成所有类型。此分类属于新工作流设计，不替换当前 V10 资源枚举。
 - 引用至少包含来源 ID、来源版本、解析/OCR 版本、片段 ID、适用页码/区域及内容摘要；网页引用保存快照与抓取时间，不能只保存可变 URL。
 - 个性化依据保存实际使用的证据 ID/版本及最小必要摘要；自述基础与测评结果分开标记。未诊断可以生成，但不能编造能力分。
 - 练习答案与解析在服务端受控保存，作答接口只返回当前允许展示的部分；资源列表或正文接口不得直接泄露独立验证题、答案和测试数据。
@@ -872,7 +848,7 @@ check_candidate -> fail_with_reason                           不可修复或达
 
 ### 9. 接口边界与并发约束
 
-以下为拟议接口，尚未发布。静态核对发现现有 `GET /api/v1/resources` 返回数组，前端也按旧整包资源结构读取；新切片使用 `/api/v1/study/...` 路由，避免改变旧接口语义，不引入 `/api/v2`。详细字段见 [资源接口协议](#resource-http-contract)。
+学习资源 API 尚未发布；新切片拟使用 `/api/v1/study/...` 路由。详细字段见 [资源接口协议](#resource-http-contract)。
 
 | 业务操作 | 拟议接口/职责 | 主要约束 |
 | --- | --- | --- |
@@ -882,7 +858,6 @@ check_candidate -> fail_with_reason                           不可修复或达
 | 保存阅读进度 | `PUT /api/v1/study/resource-revisions/{revisionId}/progress` | 当前身份推导学习者，携带 `expectedVersion`；冲突返回 409 及可恢复信息 |
 | 资源反馈 | `POST /api/v1/study/resource-revisions/{revisionId}/feedback` | 关联稳定版本、选段与可选作答证据；反馈保存不隐式扣额 |
 | 服务内部 AI 执行 | 提交、按业务请求查询、查询任务、取消、拉取候选与有序事件 | 受限网络与服务认证，协议携带身份范围、输入摘要、版本和事件序号；不能接收浏览器凭据冒充服务身份 |
-新 Java API 沿用现有 `ApiResponse` 的 `requestId/data/error` 响应约定，正文/执行协议分别携带自身 `schemaVersion`；旧 Python REST 维持原协议直到完成迁移。前端为核心操作提供等待、空状态、失败、复用、保存中和过期提示。SSE 从 Java 业务入口提供授权事件，使用事件 ID 断线恢复；事件仅通知状态，资源详情以 Java 已应用记录为准。
 
 ### 10. 取消、异常与可恢复行为
 
@@ -925,11 +900,9 @@ check_candidate -> fail_with_reason                           不可修复或达
 
 ### 12. 现有实现映射与迁移
 
-现有 `LearningResource`/`GenerationTask` 位于 `backend/app/models/resource.py`，资源 API 为 `backend/app/api/v1/resources.py`，生成图为 `backend/app/agents/graphs.py`，执行入口为 `backend/app/workers/generation_worker.py`。其资源、任务和整包发布仍按 [Python 运行参考](runtime-current.md) 与 V10 执行，不能把上述状态、类型和 API 原样塞入旧契约。
 
 先在明确隔离的命名空间/迁移范围内实现新的业务请求、资源版本与接口。Java 新表由 Java 迁移工具维护，Python 只写其候选和执行表；旧表继续由现有后端维护。迁移方案需要逐项给出旧资源与新版本的 ID 映射、题目/作答引用、来源快照、唯一写入方及可回退路由，不把旧审核自动提升为新检查已通过。
 
-使用 `mysql_basics` 的独立数据完成上述 JOIN 闭环，验收通过再按路由切换；保留旧 `ai_app_dev` 数据和历史成绩。新版本新增的学习记录必须有明确保留或兼容读取方案，回退不能仅把请求路由改回旧服务。本轮只编写设计，不创建数据库表、修改 V10、发布接口或宣称迁移完成。
 
 <a id="resource-design-readiness"></a>
 
@@ -941,7 +914,7 @@ check_candidate -> fail_with_reason                           不可修复或达
 | --- | --- |
 | 当前流程必须明确 | 目标/资料选择、简明路线确认、生成保存与读取、练习与原始证据、反馈补救、独立验证和下一步确认；以及相关权限、来源、版本、幂等、费用上限与失败恢复 |
 | 最小实现即可 | 路线先用受控模板/规则形成并由学习者确认；报告先展示证据与理由；费用先实现受限调用、实际用量和并发安全控制，不先建设通用计费产品 |
-| 条件触发时实施 | Java/Python 共存时采用身份桥接和跨服务协议；存在多 Worker 时落实租约接管；确需导入旧记录时实施历史映射/回填。条件尚未出现时记录边界，不先建设通用框架 |
+| 条件触发时实施 | 存在多 Worker 时落实租约接管；确需导入外部记录时实施显式映射/回填。条件尚未出现时记录边界，不先建设通用框架 |
 | 后续按问题扩展 | 复杂自动推荐、学习记忆、跨用户资源缓存、通用消息平台、完整费用运营后台、批量历史迁移。不能成为学习主流程的前置条件 |
 
 简化实现不得省略归属校验、来源追溯、真实费用记录和必要质量检查；对外试用仍按需求中的安全、恢复和数据管理要求验收。已确认首版范围不变，PDF/OCR 等能力按对应切片补齐。阶段性内部验证与首版对外可用分别说明，不把一个节点跑通视为整个平台完成。
@@ -962,7 +935,6 @@ check_candidate -> fail_with_reason                           不可修复或达
 
 ### 14. 资源正文与质量协议
 
-新工作流使用 `resource-flow-1`，正文使用 `resource-body-1`，两者独立于现有 V10。新资源类型为 `lesson / practice / sql_task`，用途为 `initial / remedial / challenge`；补救讲解可为 `lesson + remedial`。一个请求只产生一份资源或一个资源新版本，正文可以包含多个分节及练习入口，不要求固定三类整包生成。
 
 新建资源、版本、请求、反馈、分节和活动的 ID 使用服务端生成的 UUID 字符串；已有用户、学习者、知识点和来源标识接受 1–64 字符的引用 ID，节点引用最多 128 字符。所有 ID 区分大小写。版本号使用非负整数，时间使用 UTC ISO 8601；新旧标识通过显式映射衔接，不尝试把旧 public_id 当 UUID 解析。
 
@@ -1086,9 +1058,7 @@ revise 继承原资源 kind/purpose，传入值不一致拒绝；其路径槽必
 
 ### 16. 表结构、索引与数据保留
 
-以下是拟议物理模型，尚未建表。Java 业务表由Flyway管理，M1/M2/M3共事务表使用同一配置数据源，开发库当前为`learnweave_dev`；Python新工作流使用独立AI数据源（建议名`learnweave_ai`）、Alembic管理，账户仅访问各自schema。现有表与迁移继续由旧后端维护。可共用 MySQL 实例，但不建立跨 schema 外键；跨服务引用由协议和服务校验。
 
-现有 Python 原型继续使用历史 schema `yunchuan_zhihui`。切换 schema 前必须通过显式迁移复制并核验数据；不能只改连接串，否则现有数据会不可见。
 
 新表 ID 为 `CHAR(36)`，引用旧用户/来源 ID 为 `VARCHAR(64)`，均采用 ASCII 二进制比较；文本使用 utf8mb4。时间为 UTC `DATETIME(6)`，业务版本为 `INT UNSIGNED`，钱为 CNY `DECIMAL(18,6)`，摘要为 `BINARY(32)`。下表字段默认 NOT NULL；`?` 表示可空，其余默认值显式说明；JSON 必须经过对应版本 Schema 校验，不用 JSON 隐藏需要索引的权限和状态字段。通用 created_at/updated_at 在插入/更新时由服务赋值，不依赖隐式默认时间。
 
@@ -1111,7 +1081,6 @@ revise 继承原资源 kind/purpose，传入值不一致拒绝；其路径槽必
 | --- | --- |
 | `resource_ai_tasks` | id；business_request_id UNIQUE；protocol/workflow_version；input_hash/input_json?；state；attempt `INT`；lease_token?；lease_until?；heartbeat_at?；candidate_json?/private_payload?/quality_json?；candidate_hash?；last_event_seq `BIGINT`；failure_code?；开始/结束时间。任务状态与候选终态在同一事务写入 |
 | `resource_ai_events` | task_id、seq `BIGINT`、event_type、最小 payload、created_at；UNIQUE(task_id,seq)，不包含全文；过期后终态仍从 task 查询 |
-| LangGraph 检查点 | 独立持久化命名空间，thread_id=ai_task_id；保存工作流版本、输入摘要与已完成节点，不复用旧 V10 thread |
 
 费用沿用 M7 的预算账户/预占和用量账本能力，未实现时必须作为首片依赖建设，不在请求表里用一个“已扣费”布尔值代替。预占记录按 request_id 唯一；实际调用记录含不可复用的 invocation_id、任务/步骤/轮次、模型价格版本、输入输出 token、金额和确认状态。Java 结算流水以 invocation_id 唯一，Python 同一调用重报不重复结算；未知费用保留对账状态，计量字段不使用浮点数。
 
@@ -1121,7 +1090,6 @@ revise 继承原资源 kind/purpose，传入值不一致拒绝；其路径槽必
 
 ### 17. Java/Python 执行协议与图状态
 
-内部服务使用受限网络和独立轮换的服务凭据；权限主体仍来自 Java，不接受浏览器直连。协议版本为 `resource-flow-1`，字段不兼容时拒绝受理并说明支持版本，不把它当作 V10 的新字段。
 
 | 内部接口 | 请求与结果 |
 | --- | --- |
@@ -1213,13 +1181,13 @@ A 的预期行依次为 `(1,1,100.00)`、`(2,1,200.00)`、`(3,0,0.00)`。数据�
 
 | 步骤 | 实施与校验要求 | 回退方式 |
 | --- | --- | --- |
-| 身份衔接 | 旧后端暂为登录会话唯一校验方；Java 经受认证的内部会话校验接口取得最小 user/learner/roles/session_version，写请求仍验证 CSRF。浏览器 Cookie 只发送给受控身份入口，不转发给 AI；身份接口尚未存在，需实现及测撤销 | Java 入口关闭时旧登录/路由保持；不引入另一份密码/refresh 会话 |
-| 新 schema 与适配 | Flyway 创建独立 Java 表/约束，Alembic 创建 AI 执行表；记录旧 user/learner/source 到 manifest 的映射，示例授权明确配置；先禁用新入口部署迁移 | 旧 schema 不变；新 schema 保留供核查，不以 DROP 表作为默认回退 |
+| 身份边界 | Java 经服务端身份校验取得最小 user/learner/roles/session_version，写请求验证 CSRF。浏览器 Cookie 只发送给受控身份入口，不转发给 AI；具体行为以当前 Java API 为准 | 关闭新入口时撤销会话并保留审计 |
+| 新 schema 与适配 | Flyway 创建 Java 表/约束，Alembic 创建 AI 执行表；示例授权明确配置 | 数据库变更保留供核查，不以 DROP 表作为默认回退 |
 | 单节点内部验证 | 从固定 MySQL manifest 运行生成、质量检查、应用、重开、补救、修订和取消；完成 AC、协议、越权、恢复及费用测试 | 关闭新提交开关，保留可授权读取的新资源与进度；在途任务收敛后释放未用预占 |
-| 定向开放新页面 | 仅 `/api/v1/study/...` 路由交给 Java，前端使用独立 API 类型/页面入口，旧 resources.ts 和原页面继续旧协议 | 恢复旧页面默认入口；新页可只读访问已有新数据，不能把新请求投到旧图执行 |
-| 历史资源迁移（后续） | 按旧 series_id/public_id 显式映射资源/版本，迁移表保留旧引用；缺来源快照/检查证据的记录标为历史、待复核，不升格为新质量通过 | 原数据只读保留；映射和新增作答可追溯，迁移单元验证前不停止旧写入 |
+| 定向开放新页面 | `/api/v1/study/...` 由 Java 提供，前端使用独立 API 类型和页面入口 | 关闭新页面入口；保留新产生数据的只读与导出路径 |
+| 外部记录导入（后续） | 按外部稳定 ID 显式映射资源/版本；缺来源快照或检查证据的记录标为待复核，不升格为新质量通过 | 保留原始记录与映射关系，导入验证前不启用新写入 |
 
-上线前锁定 Spring Boot/构建/持久层及 LangGraph 检查点适配器版本，生成 OpenAPI/正文 Schema、迁移脚本和前端类型，再用新环境完整验证。回退要保留新产生的资源、位置、反馈、作答和费用流水的可读/导出路径；如需关闭全部新服务，先做可验证的数据导出/恢复安排，不能只切旧路由就宣称无损回退。
+上线前锁定构建、持久层及 LangGraph 检查点适配器版本，生成 OpenAPI/正文 Schema、迁移脚本和前端类型，再用目标环境完整验证。回退要保留新产生的资源、位置、反馈、作答和费用流水的可读/导出路径；关闭服务前先完成可验证的数据导出/恢复安排。
 
 <a id="document-processing"></a>
 
@@ -1265,12 +1233,12 @@ SQL AST 与允许语句/函数范围、只读数据库权限、结果行数及�
 - SSE 使用统一用户权限，支持断线恢复；接口返回任务 ID 的耗时与资源可用时延分开统计。
 - AI 执行与 Web 请求生命周期分开，可先使用数据库任务表、执行租约与有界 worker；队列按实际积压需求引入。
 
-上述要求属于跨语言边界，不是现有 Agent V10 字段，也不表示新 API 已发布。
+上述要求属于跨语言边界，也不表示新 API 已发布。
 
 ## 迁移兼容与回退要求
 
 - 保留当前接口、运行参考、学习流程冒烟基线与原始数据报告。
-- Java 与 Python 共存时使用同源入口、明确路由归属、统一身份及健康检查。
+- Java 与 Python 服务使用同源入口、明确路由归属、统一身份及健康检查。
 - 每个迁移范围同时明确页面、API、表/字段、迁移工具、唯一写入方和兼容窗口。
 - AI 任务协议必须验证提交、等待、结果生效、失败恢复和幂等行为。
 - 完成验收后才停止旧写入入口；切换和回退均有可执行的数据处理方案。
@@ -1346,7 +1314,6 @@ CI 在合并前执行适用检查和镜像构建，发布执行数据库迁移�
 - 2026-11-25，1.2：按用户确认改用受控文件存储保存原文件，补齐上传登记、租约、封存、事务发布、清理和双存储恢复；仍待实现验证。
 - 2026-11-25，1.1：新增 M2 文本资料导入详细设计，明确受限文本数据库原子存储、来源版本、接口、输入安全、去重额度、事务恢复和验收；待代码及运行验证。
 
-- 2026-11-16，0.1：首次建立统一文档版本，明确当前架构与目标方案；为资源生命周期和 PDF/OCR 关联稳定 AC 编号、验证方法及开发细化缺口。所有新增业务验收标为未执行，本轮不改变运行栈或 V10 契约。
 - 2026-11-16，0.2：细化资源正文/隐藏答案边界、独立 study 路由、条件字段与错误、双 schema 表约束、执行租约和预算协议、事务竞态、JOIN 双数据集及首片迁移/回退；与旧接口保持隔离，协议/迁移/业务测试尚未实现。
 - 2026-11-16，0.3：按用户确认收敛设计深度，区分当前流程必要设计、最小实现、条件方案与后续扩展；保留必要权限/质量/费用/恢复约束，不将全模块详细设计或资源方案全量落地作为开发前置条件。
 - 2026-11-16，0.4：收敛目标技术栈，明确 MyBatis/Flyway/Maven、FastAPI/LangGraph/worker、内部 HTTP 与 SDK 边界、Nginx 的目标状态；保留现有运行栈，依赖版本和检查点适配器在首次实现时锁定验证。
@@ -1355,7 +1322,6 @@ CI 在合并前执行适用检查和镜像构建，发布执行数据库迁移�
 - 2026-11-17，0.7：按用户决定将账号角色收敛为普通用户 user 和管理员 admin；使用单值 role，移除角色关联表，同步接口、身份协议与验证场景。
 - 2026-11-23，0.8：补充 M2 个人私有资料集合首片的接口、所有权、存储与验收细化；仍待实现和业务验收。
 - 2026-11-23，0.9：补充 M2 页面状态、字段级无障碍反馈、Jackson 未知字段拒绝和公开响应字段验收；仍待代码验证。
-- 2026-11-23，1.0：新 Java REST 与 Java/Python JSON 契约统一 camelCase；明确 SQL/Redis 与旧 Python 协议保持原命名；前端技术可重用也可重写。
 ### Java M1 CSRF 实现修订（2026-11-25）
 
 CsrfFilter 保留双重提交校验；Cookie 仓库改为只读，SessionManager 统一编排 CSRF Cookie。新会话按服务端密钥、域前缀与随机 sid 稳定派生 token，Redis 仍只保存摘要。有效 access 会话可经 GET csrf 恢复，不修改摘要或延长会话；旧随机会话保留原 Cookie 时兼容，丢失后重新登录。完整实现、回退和验证边界见 [登录教程](M1/M1_账号登录.md)。

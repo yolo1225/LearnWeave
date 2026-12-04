@@ -1,6 +1,6 @@
 # 模块划分与现状
 
-> 文档版本：1.6；状态：职责基线（M2模块详细设计已建立，现状映射与目标规划分别标注）；更新：2026-11-28。
+> 文档版本：1.7；状态：职责基线（M2模块详细设计已建立，现状映射与目标规划分别标注）；更新：2026-12-04。
 
 > 维护角色：技术维护者；适用范围：模块职责、数据归属与代码映射。
 
@@ -8,7 +8,7 @@
 
 ## 当前使用方式
 
-2026-11-26，按用户决定清理旧前端并重新设计：`frontend/` 当前仅保留可构建的 Vue/TypeScript/Vite 空白入口，旧页面、路由、状态与 API 客户端已移除。下文 Python 代码映射仍作为后端参考，不表示对应前端可用。下一阶段先依据需求与设计搭建不依赖 AI 的前端流程，再按切片联调；工程命令与本机备份位置见 [前端说明](../frontend/README.md)。本次构建与 lint 通过，不代表业务流程验收通过。
+当前前端已包含身份页面、资料集合与来源管理、上传队列和检索入口；路线、练习与学习工作区为明确标注的页面样例。Java 身份与内容模块位于 `business-backend/src/main/java/com/example/learnweave/identity/`、`content/`，Python 处理与索引执行位于 `ai-service/app/`。。页面可用和分层测试通过不代表完整学习闭环验收通过。
 
 M1–M7按业务职责与数据归属组织。按用户确认，当前先完成M2模块详细设计，再按功能实现。M2仍作为Java业务应用内模块部署，通过同库事务及应用内接口协作，Python执行服务通过受控协议协作。其他模块按首个MySQL学习流程所需能力细化。
 
@@ -18,22 +18,22 @@ M1–M7按业务职责与数据归属组织。按用户确认，当前先完成M
 
 ## 职责与代码映射
 
-| 模块 | 职责 | 现有代码入口 | 主要缺口 | 推荐归属 |
+| 模块 | 职责 | 当前实现入口 | 主要缺口 | 责任归属 |
 | --- | --- | --- | --- | --- |
-| M1 账号与访问 | 身份、角色、学习者归属、会话 | `api/v1/auth.py`、`admin_users.py`、`core/security.py` | 对外部署及跨后端统一身份 | Java |
-| M2 领域与学习内容 | 个人/共享资料集合、来源版本、领域标签、学习单元、资源版本/可用状态、知识关系和题库 | `api/v1/domains.py`、`knowledge*.py`、`question_imports.py`、`domain_change_sets.py`、`resources.py` | 个人资料归属、PDF/OCR 状态与校对、外部接入和资源生命周期 | Java 主责，Python 处理解析、OCR、候选与索引 |
-| M3 学习过程 | 目标、路线草案与确认、节点与资源关联、阅读位置、笔记、进度和继续学习 | `learning_paths.py`、`learning_packages.py`、`learning_adjustments.py`、`resources.py` | 无诊断阅读入口、路线编辑、资源复用、学习工作区和独立进度 | Java |
-| M4 练习与实训 | 诊断、练习、错题、独立验证、SQL 提交与执行结果验收 | `diagnostics.py`、`mistake_review.py`、`services/resource_quiz_attempt_service.py`、`services/node_mastery_service.py` | MySQL 隔离评测、多数据集验证，分开答题与实践能力 | Java 记录与裁决，Python 独立评测 worker 执行确定性检查，AI 仅给语义建议 |
-| M5 学情与推荐 | 掌握证据、薄弱点、复习建议、可解释报告和学习记忆 | `services/profile*_service.py`、`services/report_service.py`、`api/v1/reports.py` | 证据不足表达、能力校准、可管理记忆与学习效果验证 | Java 保存业务版本，Python 分析建议 |
-| M6 AI 资源生成与学习辅助 | 个性化讲解/练习/实操任务生成、质量检查、局部补救和上下文问答 | `api/v1/tutoring.py`、`services/tutoring*.py`、`agents/`、`workers/generation_worker.py` | 按目标与基础适配、按场景调用、局部修订与独立质量验证 | Python + LangGraph，业务入口在 Java |
-| M7 平台运行与质量 | 模型配置、任务、费用、审计、监控、评测和部署 | `api/v1/model_settings.py`、`health.py`、`evaluations.py`、`test_script/` | 用户额度、容量、独立抽检、恢复和试用指标 | Java 管理入口，Python 提供 AI 运行数据 |
+| M1 账号与访问 | 身份、角色、学习者归属、会话 | `business-backend/src/main/java/com/example/learnweave/identity/` | 生产部署、完整现场与恢复验收 | Java |
+| M2 领域与学习内容 | 个人资料集合、来源版本、处理、检索和资源生命周期 | `business-backend/src/main/java/com/example/learnweave/content/`；`ai-service/app/` | PDF/OCR、网页接入、资源生命周期和完整导出 | Java 主责，Python 处理与索引 |
+| M3 学习过程 | 目标、路线、节点、阅读位置、笔记和进度 | 当前只有 `frontend/src/components/LearningPages.vue` 的明确样例 | Java API/表与真实页面流程未实现 | Java |
+| M4 练习与实训 | 练习、错题、独立验证和 SQL 执行结果 | 当前只有前端样例页面 | MySQL 隔离评测、题库和结果验证未实现 | Java 记录与裁决；隔离执行器待建设 |
+| M5 学情与推荐 | 学习证据、薄弱点、复习建议和可解释报告 | 尚无业务实现 | 先建设可追溯练习与独立验证证据 | Java |
+| M6 AI 资源生成与学习辅助 | 个性化讲解、练习生成、质量检查和补救 | 当前 `ai-service/` 仅提供处理与索引，不含学习资源生成图 | LangGraph 生成、质量评测与资源发布未实现 | Python 执行，Java 管理业务状态 |
+| M7 平台运行与质量 | 模型配置、任务、费用、审计、监控、评测和部署 | 当前入口分布在 Java 与 Python 索引服务 | 统一预算、生产监控、容量和恢复验收未闭合 | Java 管理入口，Python 提供执行状态 |
 
-代码路径相对于 `backend/app/`；未带目录的 API 文件同属 `api/v1/`。`test_script/` 与 `scripts/` 位于仓库根目录。现有 `backend/` 仍包含全部业务和 AI 实现，Java 归属只是迁移目标。
+模块入口与缺口以本表所列当前代码为准；尚无实现的模块明确标为未实现。
 
 ## 协作边界
 
 - M2 按权限提供个人可用资料、共享学习单元、知识点和来源版本，并管理生成资源的正式版本与可用状态；M3 组织学习过程并关联当前节点与资源。
-- M2 管理上传、页级处理状态、人工校对及正式解析版本；M6 的文档处理 worker 执行 PDF 文本提取、扫描页 OCR 和检索片段构建，保留原页/区域定位。OCR 属于首版目标，现有 `services/knowledge_parser_service.py` 的 PDF 文本提取不代表已经支持扫描件。
+资料解析与 OCR 能力按当前 Java 和 Python 索引服务代码评估，扫描件 OCR 仍待实现。
 - 资料接入与格式处理解耦：Java M2统一管理私有OSS原文、来源版本、额度、持久处理任务和正式解析结果；当前只注册Java文本处理器，未来Python文档处理器通过统一协议接入。接收成功不要求正文存在，解析失败保留来源；PDF/OCR当前不开放，不能通过文本专用Controller/Writer承载通用主链。
 - M4 保存原始提交与评分证据，客观题确定性评分，首个 MySQL 实训按多数据集执行结果检查；评测与业务库隔离，不由模型决定 SQL 结果是否正确。
 - M5 使用证据形成建议，M3 按业务规则更新计划。
@@ -108,3 +108,6 @@ Java来源删除文本切片已补`SourceDeletionService`及持久任务，负�
 ### S3文本索引实施增量（2026-11-29）
 
 Java content模块新增持久索引请求/构建/活动头、授权搜索与引用；独立ai-service负责结构/父子片段、阿里云Embedding、Chroma及执行恢复，使用同实例独立MySQL执行库。Python只经任务限定的内部HTTP读正文，不能访问Java业务表；索引撤销接入现有来源删除流程。当前Embedding用量账本在执行库；按用户要求取消单价配置和人民币预算门禁，完整M7治理仍待后续集成。代码与实测范围见[教程第0节](M2/M2_索引检索与引用.md)，不将真实模型尚未执行的质量验收写成完成。
+
+
+> 2026-12-04：修正当前实现状态和入口映射；未扩大业务完成或验收声明。

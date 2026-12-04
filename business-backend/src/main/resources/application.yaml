@@ -5,14 +5,14 @@ spring:
   application:
     name: learnweave-business
   profiles:
-    active: local
+    active: ${SPRING_PROFILES_ACTIVE:local}
   jackson:
     deserialization:
       # Keep the Java HTTP contract explicit: reject misspelled or legacy snake_case JSON fields.
       fail-on-unknown-properties: true
   datasource:
-    url: jdbc:mysql://127.0.0.1:3306/learnweave_dev?connectionTimeZone=Asia/Shanghai
-    username: root
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://127.0.0.1:3306/learnweave_dev?connectionTimeZone=UTC}
+    username: ${SPRING_DATASOURCE_USERNAME:learnweave}
 
   flyway:
     enabled: true
@@ -54,11 +54,11 @@ learnweave:
     #登录会话最长有效期为 7 天
     session-days: 7
     cookie-secure: ${COOKIE_SECURE:false}
-    allowed-origins: http://localhost:5173,http://127.0.0.1:5173
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   index:
-    enabled: false
-    base-url: http://127.0.0.1:8001
-    service-token: ""
+    enabled: ${INDEX_ENABLED:false}
+    base-url: ${INDEX_BASE_URL:http://127.0.0.1:8001}
+    service-token: ${INDEX_SERVICE_TOKEN:}
   source:
     bucket: ${OSS_BUCKET}
     region: ${OSS_REGION}

@@ -50,6 +50,7 @@ jobs:
           --health-timeout=5s
           --health-retries=10
     env:
+      LW_STARTUP_SMOKE: "true"
       SPRING_PROFILES_ACTIVE: ci
       SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/learnweave_ci?connectionTimeZone=UTC
       SPRING_DATASOURCE_USERNAME: root
@@ -79,3 +80,36 @@ jobs:
           cache: maven
           cache-dependency-path: business-backend/pom.xml
       - run: bash ./mvnw -B test -Dauth.test.redis.port=6379
+
+  ai-service:
+    name: Python indexing quality
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0.39
+        env:
+          MYSQL_ROOT_PASSWORD: learnweave_ci_root
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      LW_MYSQL_TEST_URL: jdbc:mysql://127.0.0.1:3306/
+      LW_MYSQL_TEST_USER: root
+      LW_MYSQL_TEST_PASSWORD: learnweave_ci_root
+    defaults:
+      run:
+        working-directory: ai-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ai-service/requirements.lock
+      - run: python -m pip install -r requirements.lock
+      - run: python -m unittest discover -s tests -v

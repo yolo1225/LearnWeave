@@ -29,7 +29,7 @@ reports/stability/
 # Rebuildable local knowledge index artifacts.
 storage/knowledge/
 
-# Full stage0 machine evidence is local; the redacted frozen manifest lives in docs/archive/baselines/.
+# Full stage0 machine evidence is local and is no longer part of this repository.
 reports/stage0/
 
 # Local preflight bundles may contain database exports and service snapshots.
@@ -71,8 +71,7 @@ backend/uv.lock
 # Local prototype materials
 /docs/prototype/
 
-# Local documentation contracts and temporary files.
-/docs/contracts/
+# Local temporary documentation files.
 /docs/tmp/
 .idea/
 .obsidian/
@@ -88,3 +87,6 @@ backend/uv.lock
 /ai-service/config/application-migration.local.yaml
 
 /frontend/.playwright-cli/
+/.playwright-cli/
+/.cw_skill/
+/ai-service/.local/

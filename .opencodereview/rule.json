@@ -1,7 +1,12 @@
 {
   "rules": [
     {
-      "path": "backend/**/*.py",
+      "path": "ai-service/**/*.py",
+      "merge_system_rule": true,
+      "rule": "以 AGENTS.md 和 docs/README.md 指向的活动文档为准。检查对象归属、学习者数据隔离、鉴权、事务一致性、并发与幂等、任务取消/超时/恢复及 API 兼容。普通日志不得记录姓名、完整答案、画像、资源正文或密钥。模型输出需校验结构、权限、来源与数据版本。涉及现有 V10 契约时检查生产者/消费者、默认值、历史任务/检查点、迁移回退，以及模型、Schema、示例和测试的同步。只报告有具体触发条件和代码证据的问题，区分已实现行为与规划。"
+    },
+    {
+      "path": "business-backend/**/*.java",
       "merge_system_rule": true,
       "rule": "以 AGENTS.md 和 docs/README.md 指向的活动文档为准。检查对象归属、学习者数据隔离、鉴权、事务一致性、并发与幂等、任务取消/超时/恢复及 API 兼容。普通日志不得记录姓名、完整答案、画像、资源正文或密钥。模型输出需校验结构、权限、来源与数据版本。涉及现有 V10 契约时检查生产者/消费者、默认值、历史任务/检查点、迁移回退，以及模型、Schema、示例和测试的同步。只报告有具体触发条件和代码证据的问题，区分已实现行为与规划。"
     },
@@ -13,7 +18,7 @@
     {
       "path": "**/*",
       "merge_system_rule": true,
-      "rule": "遵循 AGENTS.md；产品需求和验收以 docs/requirements.md 为准，模块职责以 docs/modules.md 为准，架构与数据边界以 docs/design.md 为准，工程行为以 docs/project-conventions.md 为准。不维护独立迭代计划。当前 Vue/FastAPI/LangGraph 运行栈与推荐 Java/Python 目标必须区分。被替代的过期方案删除并同步修复引用；保留原始测量和历史证据，区分内部审核、独立质量评价和学习效果。检查配置密钥泄露、部署兼容和迁移回退。报告需给出可验证依据，不把规划缺口或无关历史问题当作本次改动缺陷。"
+      "rule": "遵循 AGENTS.md；产品需求和验收以 docs/requirements.md 为准，模块职责以 docs/modules.md 为准，架构与数据边界以 docs/design.md 为准，工程行为以 docs/project-conventions.md 为准。不维护独立迭代计划。当前 Vue/Java 业务应用/Python 索引服务与后续 LangGraph 学习能力必须区分。被替代的过期方案删除并同步修复引用；保留原始测量和历史证据，区分内部审核、独立质量评价和学习效果。检查配置密钥泄露、部署兼容和迁移回退。报告需给出可验证依据，不把规划缺口或无关历史问题当作本次改动缺陷。"
     }
   ]
 }

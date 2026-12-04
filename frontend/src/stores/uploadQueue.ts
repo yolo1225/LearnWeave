@@ -10,6 +10,8 @@ export interface UploadTask {
   cancelRequested: boolean; controller?: AbortController; busy: boolean; retryable?: boolean
 }
 export const uploadQueue = reactive({ tasks: [] as UploadTask[], paused: false, revision: 0 })
+// 客户端传输并发初值；服务端配额仍独立校验。
+const MAX_CONCURRENT_UPLOADS = 2
 let generation = 0
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
 export function friendlyError(error: unknown) {
@@ -32,7 +34,7 @@ function pump() {
   if (uploadQueue.paused) return
   let slots = uploadQueue.tasks.filter(t => t.busy).length
   for (const task of uploadQueue.tasks) {
-    if (slots >= 2) break
+    if (slots >= MAX_CONCURRENT_UPLOADS) break
     if (task.state === 'waiting') { slots++; void run(task) }
   }
 }

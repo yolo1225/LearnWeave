@@ -35,7 +35,7 @@ def load_chroma_config(path: Path) -> ChromaConfig:
         raise ValueError("Chroma连接或持久目录配置非法")
     data_path = Path(directory)
     if not data_path.is_absolute():
-        raise ValueError("Chroma数据目录必须是绝对路径")
+        data_path = (path.resolve().parent.parent / data_path).resolve()
     return ChromaConfig(host.strip(), port, ssl, data_path)
 
 

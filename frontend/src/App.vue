@@ -119,7 +119,7 @@ onUnmounted(() => window.removeEventListener('popstate', onPopState))
     </aside>
     <main class="main-area">
       <header class="topbar"><div class="breadcrumb"><span>学习空间</span><i>/</i><strong>{{ activeNav }}</strong></div><div class="top-actions"><span class="today-label"><i></i>{{ user?.displayName || '已登录' }}</span><button class="icon-button" aria-label="通知" @click="notify('暂时没有新通知')">♧</button></div></header>
-      <OverviewPage v-if="activeNav==='学习总览'" @navigate="handlePageNavigate" @notify="notify"/><LearningPages v-else :page="activeNav" @navigate="handlePageNavigate" @notify="notify"/>
+      <OverviewPage :key="user?.username" v-if="activeNav==='学习总览'" :display-name="user?.displayName || user?.username || '学习者'" @navigate="handlePageNavigate" @notify="notify"/><LearningPages v-else :key="user?.username" :page="activeNav" @navigate="handlePageNavigate" @notify="notify"/>
     </main>
     <UploadQueuePanel />
     <Transition name="toast"><div v-if="toast" class="toast-message" role="status"><span>✓</span>{{ toast }}</div></Transition>

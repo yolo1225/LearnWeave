@@ -1,6 +1,6 @@
 # frontend 开发约定
 
-本文件只约束 `frontend/`。先遵守根目录 `AGENTS.md` 和 `docs/project-conventions.md`，涉及页面流程、接口或状态时再读取 `docs/requirements.md`、`docs/design.md`、`docs/api-v1.md` 和对应模块教程。前端不能以本地显示规则替代后端契约、权限或状态机。
+本文件只约束 `frontend/`。先遵守根目录 `AGENTS.md` 和 `docs/project-conventions.md`，涉及页面流程、接口或状态时再读取 `docs/requirements.md`、`docs/design.md`、`docs/api-java.md` 和对应模块教程。前端不能以本地显示规则替代后端契约、权限或状态机。
 
 ## 工程与目录
 
@@ -37,3 +37,5 @@ npm run test
 ```
 
 前端改动至少验证对应组件/Store 的可见行为；涉及接口时核对请求、响应、错误码和重试；涉及上传时验证进度、刷新恢复、失败和取消待确认。构建、Lint 或单测通过不等于浏览器端到端验收通过，现场验收结果要单独记录。
+
+- 已实现的功能只展示真实接口数据及真实加载、空态、失败状态，不使用假数据或模拟成功兜底。未实现的功能必须明确标注样例，不能混入已实现功能区域。测试替身仅用于测试。

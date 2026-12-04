@@ -10,7 +10,7 @@ goal or materials -> confirmed route (diagnosis when needed) -> generate or reus
 -> route and resource update
 ```
 
-The first refactoring example is MySQL basics and SQL practice (`mysql_basics`), selected by the user. It is not yet implemented; `ai_app_dev` remains the existing runtime fixture and historical evaluation domain. Do not rename old data or rewrite results. Full profiling and diagnosis are not universal prerequisites for reading. Source collections, learning routes and private progress are separate objects; reading ahead does not prove mastery. The competition has ended. Build a maintainable, deployable product that demonstrates real engineering ability through implementation and reproducible evidence. Competition quotas and historical architecture choices are not product requirements.
+The first refactoring example is MySQL basics and SQL practice (`mysql_basics`), selected by the user. It is not yet implemented; `ai_app_dev` is the removed prototype’s historical evaluation domain. Do not rename old data or rewrite results. Full profiling and diagnosis are not universal prerequisites for reading. Source collections, learning routes and private progress are separate objects; reading ahead does not prove mastery. The competition has ended. Build a maintainable, deployable product that demonstrates real engineering ability through implementation and reproducible evidence. Competition quotas and historical architecture choices are not product requirements.
 
 ## Read before changing product or architecture
 
@@ -24,17 +24,17 @@ Current user instructions take precedence. Requirements own product goals and ac
 
 ## Current stack and migration direction
 
-- Running: Vue 3/TypeScript, FastAPI/Python 3.12, LangGraph, MySQL 8, ChromaDB, Redis and SSE.
-- Refactoring target, not yet implemented: Java 21/Spring Boot modular business application plus Python/FastAPI AI service using LangGraph. The user authorizes overall product and technical redesign; introduce concrete runtime changes through reviewable, verified slices.
+- Current workspace: Vue 3/TypeScript, Java 21/Spring Boot business application, independent FastAPI/Python 3.12 indexing service, MySQL 8, ChromaDB and Redis. The old Python business prototype has been removed.
+- Further target: complete the learning loop and Python AI workflows using LangGraph; these are not yet implemented. The user authorizes overall product and technical redesign; introduce concrete runtime changes through reviewable, verified slices.
 - Keep ordinary transactions outside AI graphs. Use graphs for routing, multi-step reasoning, bounded retries or checkpoint recovery.
 - Migrate vertical slices with explicit API, identity, data ownership, schema migration and rollback. The module list does not require multiple business microservices.
 - Preserve object ownership checks, learner isolation, source traceability and useful failure states.
 
 ## Existing runtime compatibility
 
-`docs/runtime-current.md`, `docs/api-v1.md`, executable models and tests describe the current implementation. V10 remains the current Agent runtime contract.
+`docs/api-java.md`, `ai-service/openapi.json`, executable models and tests describe current interfaces and behavior. Historical implementation details are not runtime contracts.
 
-This reset does not change `backend/app/agents/contracts.py`, `state.py`, `contract_adapters.py`, `backend/tests/contracts/` or `docs/contracts/v10/`.
+The old `backend/` code and its tests are absent. Do not treat removed implementation details as active constraints.
 
 Future features may evolve Agent boundaries, graph topology, resource types and publication policies. Before changing an existing contract, document producers/consumers, versioning, defaults, historical records/checkpoints, migration and rollback; update models, Schema, examples and tests together. Do not silently break existing tasks or mix incompatible evaluation results.
 
@@ -51,7 +51,9 @@ Future features may evolve Agent boundaries, graph topology, resource types and 
 ## Local work
 - Run local services directly as described in `docs/deployment.md`. Production deployment is a separate delivery task.
 
-- Avoid two frontend servers on port 5173. Current local URLs: frontend `http://localhost:5173/`, backend `http://localhost:8000/`.
+- Avoid two frontend servers on port 5173. Current local URLs: frontend `http://localhost:5173/`, Java backend `http://localhost:8080/`, Python indexing API `http://localhost:8001/`.
 - Prefer Node first on PATH. If the NVM shim fails, prepend `D:\develop\nvm\v22.22.0` for that command.
 - Run appropriate checks. Verify paths and links when changing documentation. Keep application changes scoped to the task.
 - Preserve unrelated edits and generated materials. Archive historical evidence with status; do not rewrite measured results.
+
+- 已实现的功能只展示真实接口数据及真实加载、空态、失败状态，不使用假数据或模拟成功兜底。未实现的功能必须明确标注样例，不能混入已实现功能区域。测试替身仅用于测试。
