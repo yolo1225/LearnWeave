@@ -1,0 +1,37 @@
+{
+  "name": "langchain-mineru",
+  "version": "0.1.3",
+  "requires_dist": [
+    "langchain-core>=1.2.18",
+    "pypdf>=6.8.0",
+    "mineru-open-sdk>=0.1.0"
+  ],
+  "requires_python": ">=3.10",
+  "license": null,
+  "license_expression": null,
+  "project_urls": null,
+  "wheel": {
+    "comment_text": null,
+    "core-metadata": {
+      "sha256": "b4a9b706dc84256b97f43e277d7adc244f63bfa54752022b0e2617dc2639ac95"
+    },
+    "digests": {
+      "blake2b_256": "fcc1496e55b801d14966bbf97cd4f950382ff34b5d65f72cd911bcf44562fccf",
+      "md5": "fdcce757f1839bace4a4a7382c1bb031",
+      "sha256": "9b3cf6a669d7d3d5093af05ee9d27f9ecb073b3ca76951b25e1ab1f4e2c2c8ba"
+    },
+    "downloads": -1,
+    "filename": "langchain_mineru-0.1.3-py3-none-any.whl",
+    "has_sig": false,
+    "md5_digest": "fdcce757f1839bace4a4a7382c1bb031",
+    "packagetype": "bdist_wheel",
+    "python_version": "py3",
+    "requires_python": ">=3.10",
+    "size": 9179,
+    "upload_time": "2026-03-20T11:14:10",
+    "upload_time_iso_8601": "2026-03-20T11:14:10.620135Z",
+    "url": "https://files.pythonhosted.org/packages/fc/c1/496e55b801d14966bbf97cd4f950382ff34b5d65f72cd911bcf44562fccf/langchain_mineru-0.1.3-py3-none-any.whl",
+    "yanked": false,
+    "yanked_reason": null
+  }
+}

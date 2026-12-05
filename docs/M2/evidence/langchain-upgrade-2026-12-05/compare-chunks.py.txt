@@ -1,0 +1,13 @@
+import json, sys
+from pathlib import Path
+sys.path.insert(0,str(Path.cwd()))
+from app.indexing.chunking import build_chunks
+config={"childTokenLimit":768,"parentTokenLimit":2048,"maxChildren":5000}
+samples=["第一句。第二句！😀\n"*160,"Repeated paragraph.\n\n"*200,"# JOIN\n\n解释😀\n\n```sql\nSELECT a.id FROM a LEFT JOIN b ON a.id=b.id;\n```\n\n"*40,"|字段|值|\n|---|---|\n|id|1|\n"*60,"A"*2000]
+results=[]
+for fmt in ["txt","md"]:
+ for text in samples:
+  cuts=sorted({0,len(text)//3,len(text)})
+  blocks=[{"blockId":str(i),"startCodePoint":a,"endCodePoint":b,"text":text[a:b]} for i,(a,b) in enumerate(zip(cuts,cuts[1:]))]
+  results.append(build_chunks(blocks,"synthetic-revision",fmt,config,"compatibility-profile"))
+print(json.dumps(results,ensure_ascii=True,sort_keys=True))

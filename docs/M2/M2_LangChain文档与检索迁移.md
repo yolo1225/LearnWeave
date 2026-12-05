@@ -50,7 +50,7 @@ flowchart TD
 
 ## 组件选择与版本
 
-查证日期为 2026-12-03。使用 `langchain-core` 的 Document、Embeddings 接口及 Runnable，候选切分器来自 `langchain-text-splitters`。已锁定 LangChain Core 0.3.84、Text Splitters 0.3.8、LangSmith 0.7.33 和 Chroma 1.5.8。检索禁用外部调用链追踪。MinerU 独立部署，保留结构化中间结果。此组合适合当前阶段，能统一 AI 组件接口，同时保留调用账本和定位验证。直接使用通用 Loader 上手更快，但须逐项验证它保留块坐标与所有权边界。向量库使用当前 Chroma SDK 写入预计算向量与距离查询，在 LangChain 检索边界封装它。迁入 `langchain-chroma` 的前提是公开接口支持现有无正文向量写入和余弦距离查询。 [LangChain 向量模型](https://docs.langchain.com/oss/python/integrations/embeddings) · [Chroma 集成](https://docs.langchain.com/oss/python/integrations/vectorstores/chroma) · [切分示例](https://docs.langchain.com/oss/python/langchain/knowledge-base)
+初始查证日期为2026-12-03；当前依赖基线于2026-12-05更新。使用 `langchain-core` 的 Document、Embeddings 接口及 Runnable，候选切分器来自 `langchain-text-splitters`。已锁定 LangChain Core 1.9.0、Text Splitters 1.2.0、LangSmith SDK 0.16.8 和 Chroma 1.5.8。检索禁用外部调用链追踪。MinerU采用官方公共API，保留结构化中间结果（待实现）。此组合适合当前阶段，能统一 AI 组件接口，同时保留调用账本和定位验证。直接使用通用 Loader 上手更快，但须逐项验证它保留块坐标与所有权边界。向量库使用当前 Chroma SDK 写入预计算向量与距离查询，在 LangChain 检索边界封装它。迁入 `langchain-chroma` 的前提是公开接口支持现有无正文向量写入和余弦距离查询。 [LangChain 向量模型](https://docs.langchain.com/oss/python/integrations/embeddings) · [Chroma 集成](https://docs.langchain.com/oss/python/integrations/vectorstores/chroma) · [切分示例](https://docs.langchain.com/oss/python/langchain/knowledge-base)
 
 ### 按格式选择 Loader
 
@@ -106,12 +106,36 @@ Java 建立解析租约后在后台调用 Python 文本执行接口。成功候�
 
 ## 验收记录
 
-基线提交为 `a877fc2`，迁移位于当前工作区。独立 Python 3.12 环境按锁文件安装后执行 `python -m unittest discover -s tests -v`，13 项通过，1 项依赖隔离 MySQL 的测试跳过。Java 测试 69 项通过，23 项依赖 MySQL 或 Redis 的测试跳过。Chroma 1.5.8 使用独立内存库和合成向量通过检索 HTTP 验证，同向候选距离为 0，正交候选为 1，结果按距离升序返回。测试覆盖带 BOM、CRLF 和 emoji 的 Markdown、原件摘要及定位、同任务重复提交、命令变更和持有正确租约的候选恢复。真实 OSS、供应商模型、浏览器引用和 MinerU 验收待执行。
+以下是升级前历史验收，依赖为Core 0.3.84、Text Splitters 0.3.8、LangSmith SDK 0.7.33，不能作为1.x的验证证据。基线提交为 `a877fc2`，迁移位于当前工作区。独立 Python 3.12 环境按锁文件安装后执行 `python -m unittest discover -s tests -v`，13 项通过，1 项依赖隔离 MySQL 的测试跳过。Java 测试 69 项通过，23 项依赖 MySQL 或 Redis 的测试跳过。Chroma 1.5.8 使用独立内存库和合成向量通过检索 HTTP 验证，同向候选距离为 0，正交候选为 1，结果按距离升序返回。测试覆盖带 BOM、CRLF 和 emoji 的 Markdown、原件摘要及定位、同任务重复提交、命令变更和持有正确租约的候选恢复。真实 OSS、供应商模型、浏览器引用和 MinerU 验收待执行。
 
 - R9/S3：使用合成 TXT/Markdown 检查 UTF-8、重复段落、SQL 围栏、emoji、码点和原文引用。运行 `python -m unittest discover -s tests -v` 并对照迁移前清单。
 - S3：用固定向量验证新链路的读写、排序、余弦距离、topK 和片段 ID。使用独立集合复现批次写入失败、重复执行和恢复。
 - R18：检查删除后退出搜索范围、旧引用拒绝、后台清理和同文件重导入。账号隔离沿用双账号现场清单。
 - S2：普通、纯扫描、页间混合和同页混合 PDF 在 MinerU 切片核对页码、坐标和 OCR 来源。
+
+## 2026-12-05：统一升级到 LangChain 1.x
+
+本次是已授权的依赖升级，不包含PDF功能实现。直接依赖固定为 `langchain-core==1.9.0`、`langchain-text-splitters==1.2.0`、`langsmith==0.16.8`。Python仍为3.12，未引入完整 `langchain` 或LangGraph包。依赖约束来自本次pip读取的发布包元数据：Core要求LangSmith `>=0.14.9,<1`，Text Splitters要求Core `>=1.4.7,<2`。保留原锁文件其他版本进行解析后，仅额外补入 `langchain-protocol==0.0.22`、`distro==1.9.0` 和 `sniffio==1.3.1`。
+
+LangSmith在这里是Python SDK依赖，不要求开通云端平台或配置密钥。检索入口继续使用 `tracing_context(enabled=False)`。升级包不会把“未开启云端追踪”变成“没有SDK”。MinerU公共API仍未接入；满足Loader版本下限也不能补回其丢失的图片、表格和坐标。
+
+变更入口为 `ai-service/requirements.txt`、`ai-service/requirements.lock` 和Java的 `SourceImportServiceImpl.textConfigHash()`。后者记录Core 1.9.0，使新处理任务的配置指纹反映新基线。Java仍生产 `source-processing-1` 命令，Python仍消费原字段并回传任务中的configHash；没有修改API、数据库结构、历史任务、历史修订或检查点。已有任务保留当时的指纹，不批量改写索引。切块兼容性检查使用合成样本，不代表任意真实文档都已验收。
+
+在仓库根目录安装隔离验证环境，并从AI服务目录运行现有测试：
+
+```powershell
+# 使用隔离环境验证完整锁文件，避免先改变本机运行环境。
+python -m venv ai-service/.venv
+ai-service/.venv/Scripts/python.exe -m pip install -r ai-service/requirements.lock
+ai-service/.venv/Scripts/python.exe -m pip check
+Set-Location ai-service
+# 无真实MySQL测试配置时，相应集成用例会跳过。
+.venv/Scripts/python.exe -m unittest discover -s tests -v
+```
+
+回退时使用本次升级前保存的完整锁文件，恢复Core 0.3.84、Text Splitters 0.3.8、LangSmith SDK 0.7.33及Java旧版本指纹，并重建专用环境。历史任务保留自己的配置快照；若发布新构建前后输出存在差异，应通过既有新profile/索引构建流程发布，不覆盖旧修订或复用不兼容的向量。
+
+本轮验证基于 `91ed16b` 工作区，Python3.12.4、Java21.0.9：完整锁文件安装与 `pip check` 通过；Python 15项中14项通过、1项MySQL集成跳过；Java 92项中68项通过、24项集成跳过，无失败。10组TXT/Markdown合成样本的新旧切块JSON逐字节一致，包括文本、码点、块跨度和片段ID。内存SQLite/Chroma与模型替身经真实HTTP检索入口返回余弦距离0和1；即使环境变量要求开启追踪，受控socket检查也观测到0次外部连接。未验证真实模型质量、PDF或生产环境。脚本、原始测试记录、压缩切块结果和包元数据见[本轮验证证据](evidence/langchain-upgrade-2026-12-05/verification.json)。该目录的 `.py.txt` 脚本可由Python直接执行；切块脚本应分别在新旧环境从ai-service目录运行并比较JSON，不以单版本运行代替跨版本比较。
 
 ## 术语表
 

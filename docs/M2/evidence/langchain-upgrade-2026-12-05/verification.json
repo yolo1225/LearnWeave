@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-05",
+  "base_commit": "91ed16b",
+  "status": "工作区依赖升级，未提交",
+  "python": "3.12.4",
+  "java": "21.0.9",
+  "commands": {
+    "install": "ai-service/.venv/Scripts/python.exe -m pip install -r ai-service/requirements.lock",
+    "python": "cd ai-service; .venv/Scripts/python.exe -m unittest discover -s tests -v",
+    "java": "cd business-backend; ./mvnw.cmd test",
+    "retrieval": "cd ai-service; .venv/Scripts/python.exe ../docs/M2/evidence/langchain-upgrade-2026-12-05/retrieval-smoke.py.txt"
+  },
+  "python_tests": {
+    "run": 15,
+    "passed": 14,
+    "skipped": 1,
+    "failures": 0
+  },
+  "java_tests": {
+    "tests": 92,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 24
+  },
+  "chunk_comparison": {
+    "cases": 10,
+    "identical": true,
+    "old_versions": {
+      "core": "0.3.84",
+      "splitters": "0.3.8"
+    },
+    "new_versions": {
+      "core": "1.9.0",
+      "splitters": "1.2.0"
+    },
+    "sha256_old": "a7837e566be7fc89fe5de0a209889cbf745fa3b0a1eee9e889ed439ea3a625ca",
+    "sha256_new": "a7837e566be7fc89fe5de0a209889cbf745fa3b0a1eee9e889ed439ea3a625ca",
+    "scope": "合成文本；不证明任意真实文档兼容"
+  },
+  "tracing_smoke": {
+    "status": "passed",
+    "cosine_distances": [
+      0.0,
+      1.0
+    ],
+    "external_socket_connections": 0,
+    "scope": "SQLite与内存Chroma、模型替身；主动开启追踪环境变量后业务入口仍关闭追踪"
+  },
+  "limitations": [
+    "未运行真实MySQL/Redis集成环境",
+    "未调用真实模型或MinerU API",
+    "未重启用户本机服务"
+  ],
+  "files": {
+    "chunk-results.json.gz": "75c237cd174a37c26a3ec24974b8676c21806f28327065b9450c817ae0a10931",
+    "compare-chunks.py.txt": "63030f4a06a9ea600d601f0ee68dd55aa49684da78f1f028915866d7eb42eaa9",
+    "package-metadata.json": "8c2dd8c4b516328de5023ae26d267f59f5616b6db3061376fdc611dd21e94d21",
+    "pip-check.txt": "672aec65a45bed50e70229c70934a7eebf0462595c459b83023027645d57cccf",
+    "python-tests.log": "d965e3ff34c46a128a38cc823ab869723182263d7e79171d977eef510e6900bf",
+    "retrieval-smoke.json": "9830886b6baf9ed5fe8765e472eb554281567094c7285cb52934ba4c720e98b5",
+    "retrieval-smoke.py.txt": "a53c4dcf8e188eb8af4b07b9218c3351d29d2571d01c3275fcf2f2687ade127b"
+  },
+  "local_runtime": {
+    "environment": "%LOCALAPPDATA%/LearnWeave/ai-service-venv",
+    "core": "1.9.0",
+    "text_splitters": "1.2.0",
+    "langsmith": "0.16.8",
+    "pip_check": "passed",
+    "services_restarted": false
+  }
+}

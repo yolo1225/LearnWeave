@@ -9,6 +9,6 @@ chromadb==1.5.8
 markdown-it-py==4.0.0
 cryptography==46.0.5
 pypdf==6.9.2
-langchain-core==0.3.84
-langchain-text-splitters==0.3.8
-langsmith==0.7.33
+langchain-core==1.9.0
+langchain-text-splitters==1.2.0
+langsmith==0.16.8

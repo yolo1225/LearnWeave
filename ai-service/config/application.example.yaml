@@ -29,3 +29,7 @@ chunking:
   childTokenLimit: 768
   parentTokenLimit: 2048
   maxChildren: 5000
+
+# 仅供本地PDF探针使用；正式AI服务不读取此段。
+mineru:
+  apiToken: ""

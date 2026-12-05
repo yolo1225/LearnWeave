@@ -1,0 +1,38 @@
+{
+  "name": "mineru-open-sdk",
+  "version": "0.2.5",
+  "requires_dist": [
+    "httpx>=0.27"
+  ],
+  "requires_python": ">=3.10",
+  "license": null,
+  "license_expression": "Apache-2.0",
+  "project_urls": {
+    "Homepage": "https://github.com/opendatalab/MinerU-Ecosystem/sdk/python",
+    "Repository": "https://github.com/opendatalab/MinerU-Ecosystem/sdk/python"
+  },
+  "wheel": {
+    "comment_text": null,
+    "core-metadata": {
+      "sha256": "2da6174576043caab490eed5f22de8abb75b3ef87f35b2a3a92f6a94cb769412"
+    },
+    "digests": {
+      "blake2b_256": "96dd667e108350a0b4683e913d2b15b21da3b3117469f586bb0652c9cbc2754d",
+      "md5": "583d79c494f590ef0317d9300e429862",
+      "sha256": "db22bb764318eb3167d4cfb28849df70159b76a0ad268648ad91e9f2d47c0c1c"
+    },
+    "downloads": -1,
+    "filename": "mineru_open_sdk-0.2.5-py3-none-any.whl",
+    "has_sig": false,
+    "md5_digest": "583d79c494f590ef0317d9300e429862",
+    "packagetype": "bdist_wheel",
+    "python_version": "py3",
+    "requires_python": ">=3.10",
+    "size": 19553,
+    "upload_time": "2026-04-10T13:51:47",
+    "upload_time_iso_8601": "2026-04-10T13:51:47.648801Z",
+    "url": "https://files.pythonhosted.org/packages/96/dd/667e108350a0b4683e913d2b15b21da3b3117469f586bb0652c9cbc2754d/mineru_open_sdk-0.2.5-py3-none-any.whl",
+    "yanked": false,
+    "yanked_reason": null
+  }
+}

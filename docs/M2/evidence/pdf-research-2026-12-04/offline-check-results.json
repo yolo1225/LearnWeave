@@ -1,0 +1,53 @@
+{
+  "scope": "offline-synthetic-only",
+  "count": 8,
+  "checks": [
+    {
+      "name": "SDK保留content_list原始字段",
+      "status": "passed",
+      "observation": "页号、bbox和table_body在合成载荷中原样保留；不证明线上会返回这些字段"
+    },
+    {
+      "name": "SDK不将middle对象暴露为结构字段",
+      "status": "passed",
+      "observation": "原始ZIP仍保留，所需页尺寸/旋转信息必须由平台有界解析原始JSON"
+    },
+    {
+      "name": "SDK图片集合可能包含SVG",
+      "status": "passed",
+      "observation": "平台必须自行执行PNG/JPEG白名单与解码核验，不能直接展示SDK图片列表"
+    },
+    {
+      "name": "Loader不输出图表与区域元数据",
+      "status": "passed",
+      "observation": "不能用该Loader输出满足当前图表及块引用协议"
+    },
+    {
+      "name": "Loader正文仅为Markdown",
+      "status": "passed",
+      "observation": "底层SDK存在结构数据不代表加载器Document包含结构"
+    },
+    {
+      "name": "现成Loader依赖与当前项目冲突",
+      "status": "passed",
+      "observation": "固定0.3.84不满足>=1.2.18；未运行pip安装或完整依赖求解"
+    },
+    {
+      "name": "SDK上传失败前未返回批次身份",
+      "status": "passed",
+      "observation": "平台无法仅靠高层submit在上传前持久化batch_id；需要显式分阶段客户端调用"
+    },
+    {
+      "name": "官方上传接口提供页范围参数",
+      "status": "passed",
+      "observation": "参数在本地上传与URL批量接口均有记录；实际页映射与重试隔离待线上合成样本验证"
+    }
+  ],
+  "not_executed": [
+    "真实解析请求",
+    "SDK完整安装",
+    "供应商结果质量",
+    "浏览器渲染",
+    "远端删除"
+  ]
+}

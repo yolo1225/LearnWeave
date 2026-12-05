@@ -1,6 +1,6 @@
 # 系统设计与迁移方向
 
-> 文档版本：1.24；状态：设计基线（S3文本首片已落地，Epoch隔离重导入已实施；真实模型与完整现场验收待执行）；更新：2026-12-04。
+> 文档版本：1.32；状态：设计基线（S3文本首片已落地，Epoch隔离重导入已实施；真实模型与完整现场验收待执行）；更新：2026-12-05。
 
 > 维护角色：技术维护者；适用范围：目标架构、关键业务设计与迁移边界。
 当前工作区包含 Java 业务应用、Vue 前端与独立 Python 索引服务；完整学习闭环及 LangGraph 生成工作流仍待实现。
@@ -224,7 +224,7 @@ Service接口放`service`，实现放`service.impl`。SourceAcceptancePolicy是�
 | `content_page_reviews` | review_id P、owner U、version_id P、job_id P、page_number INT UNSIGNED、base_candidate_hash H、decision VARCHAR(16)、corrected_blocks J?、row_version V、reviewer U | UNIQUE(job_id,page_number)，decision=accept/correct/skip，纠正文本须合法且有原页映射 |
 | `content_index_builds` | build_id P、owner U、version_id P、revision_id P、embedding_config_hash H、chunk_config_hash H、manifest_hash H、state VARCHAR(16)、physical_index_ref VARCHAR(255)?、chunk_count INT UNSIGNED DEFAULT 0、attempt INT UNSIGNED DEFAULT 0、lease_token P?、lease_until DATETIME(6)?、failure_code VARCHAR(64)?、ready_at DATETIME(6)? | S3以UNIQUE(version_id,generation)替代同配置唯一约束，执行尝试移入独立表；INDEX(state,updated_at,id)，state=queued/building/ready/failed/revoked；详见M2.10 |
 | `content_index_heads` | owner U、version_id P、revision_id P、build_id P、row_version V | UNIQUE(version_id)，复合FK保证build属于同version/revision；只有ready构建可被Service设为head |
-| `content_artifacts` | artifact_id P、owner U、source_id P、version_id P、job_id P、page_number INT UNSIGNED?、kind VARCHAR(24)、storage_key VARCHAR(255) ASCII binary、byte_size BIGINT UNSIGNED、sha256 H、state VARCHAR(16)、expires_at DATETIME(6)? | UNIQUE(storage_key)，INDEX(source_id,state,id)，kind=rendered_page/preprocessed_page/ocr_payload/export_fragment，state=receiving/available/deleting/deleted；同owner复合FK绑定来源/版本/任务 |
+| `content_artifacts` | artifact_id P、owner U、source_id P、version_id P、job_id P、page_number INT UNSIGNED?、kind VARCHAR(24)、storage_key VARCHAR(255) ASCII binary、byte_size BIGINT UNSIGNED、sha256 H、state VARCHAR(16)、expires_at DATETIME(6)? | UNIQUE(storage_key)，INDEX(source_id,state,id)，kind=rendered_page/preprocessed_page/ocr_payload/export_fragment；PDF扩展embedded_image/region_crop/table_preview及字段、引用表见[图表设计](#pdf-images-tables)，state=receiving/available/deleting/deleted；同owner复合FK绑定来源/版本/任务 |
 页候选、校对记录、正式解析分别保存。人工校正产生完整新解析版本，未修改块仍按新revision引用，保留base_revision_id及差异；已发布版本不原地改块。页面状态可为queued/running/ready/needs_review/failed/skipped，method为extract/ocr/manual。索引head在新构建完成后CAS切换，旧构建用于历史可追溯，查询同时验证当前解析及授权。
 #### M2.4.3 目录、题库、发布与公共业务设施
 
@@ -260,7 +260,7 @@ Service接口放`service`，实现放`service.impl`。SourceAcceptancePolicy是�
 | --- | --- | --- |
 | 上传登记 | receiving→sealed→committed；receiving/sealed→cleaning→cleaned；cleaned按计划复查 | HEAD及有界GET核验通过且确认租约有效才能sealed；正式引用和committed同事务；清理前隔离租约 |
 | 处理任务 | queued→running→succeeded/failed；queued/running→cancelled；running租约过期→failed | 领取增attempt和token，终态提交检查token；终态保持稳定；重试另建job |
-| 页处理 | queued→running→ready/needs_review/failed；needs_review→ready/skipped；failed按显式重试生成新尝试 | 成功页缓存由input/config/engine/hash固定，人工纠正保存新的候选摘要 |
+| 页处理 | queued→running→ready/needs_review/failed；needs_review→ready/skipped；failed按显式重试生成新尝试 | 是否复用中间结果由处理器策略决定；S2 MinerU PDF 不缓存/复用失败 attempt 的页结果，人工纠正保存新解析修订 |
 | 不可变原件快照 | received→usable→withdrawn | 每个来源仅对应一次成功导入的原件；usable须有通过发布校验的解析修订；withdrawn阻止新引用，快照标识仅作内部追溯 |
 | 解析修订 | 创建即不可变正式版本 | 活动指针由版本CAS切换；疑难页仍在候选页表，完整覆盖信息标明成功/跳过/缺口 |
 | 索引构建 | queued→building→ready/failed/revoked；ready→revoked | 构建完成核对manifest和chunk数量后才ready；删除/撤销优先阻断授权 |
@@ -316,7 +316,7 @@ SourceSummary固定字段为sourceId/title/kind/mediaType/format/byteSize/create
 | POST `/collections/{id}/import-batches` | JSON items，每项包含clientItemId/fileName/byteSize→201 batch及逐项直传授权 | 文件数及批次总量按需求，重复clientItemId400；每项单独发布 |
 | GET `/import-batches/{batchId}` | →state/summary/items/nextCursor | 单项含resultId或error，不把部分失败当整批回滚 |
 | POST `/import-batches/{batchId}/retry` | `{itemIds}`→202批次状态 | 仅失败项，新item执行关联旧项，不重新导入已成功项 |
-单文件授权对应一个对象。批量端点逐项申请、直传和确认，批次配额与状态独立于单文件协议。源处理取消停止新工作并阻止结果应用，已成功页候选在保留窗口内可供显式新job复用。文本失败时保留原文，正文尚无正式解析版本则返回409。首次解析自动发布需所有结果通过规则，PDF存在待核验页面时等待用户处理后显式发布。
+单文件授权对应一个对象。批量端点逐项申请、直传和确认，批次配额与状态独立于单文件协议。源处理取消停止新工作并阻止结果应用；是否跨任务复用中间结果按处理器策略明确配置，S2 MinerU PDF 失败后整文件重试且不复用部分页。文本失败时保留原文，正文尚无正式解析版本则返回409。首次解析自动发布需所有结果通过规则，PDF需学习者确认/跳过页面后生成可用修订。
 校对接口expectedVersion针对page review行，首次记录用0，成功插入返回1；解析发布expectedVersion针对唯一source snapshot的rowVersion。删除确认针对source.rowVersion，导入确认针对batch.rowVersion。不存在来源activate或原文appendVersion操作。corrections每项含pageNumber、baseBlockId和完整替换blocks，事务内校验基线及总额度。批次预览及同步确认窗口初值24小时，到期expired且保留最小结果标识，私人预览正文按删除保留策略清理。
 #### M2.6.3 网页、目录、题库与发布
 
@@ -426,10 +426,12 @@ SourceSummary固定字段为sourceId/title/kind/mediaType/format/byteSize/create
 本地和远程处理共用`source-processing-1`逻辑协议。执行输入包含jobId、sourceVersionId、attempt、leaseToken、processorId、processorVersion、configHash、inputHash、resultSchemaVersion、mediaType、original={objectId,rawSha256,byteSize}、limits和授权读取句柄。SHA在HTTP JSON编码为64位小写hex，入库转H。句柄由Java按任务签发，绑定job/attempt/object/epoch及5分钟有效期；Java流式读取入口逐次核验任务仍running，凭据通过Authorization传递。Python获取指定对象的字节，Bucket权限由Java持有。
 远程服务使用TLS和独立服务凭据，Java的原文授权同时验证服务身份与短期句柄。服务凭据通过运行环境注入并支持双key短期轮换，权限只含source-processing，禁止用户Cookie替代服务认证。内部接口POST `/internal/v1/source-processing-tasks`按(jobId,attempt,inputHash)幂等，GET `.../by-job/{jobId}?attempt=...`用于未知受理结果查询，GET `.../{taskId}`返回状态，GET `.../{taskId}/result`取候选，POST `.../{taskId}/cancel`幂等取消。Java轮询并调用自身结果Service应用，Python持久任务和候选采用独立表`source_processing_tasks`、`source_processing_page_results`，各自UNIQUE(jobId,attempt)及(taskId,pageNumber,inputHash,engineConfigHash)。
 结果必含schemaVersion、jobId、sourceVersionId、attempt、leaseToken、inputHash、processorId、processorVersion、configHash、blocks、qualitySummary、coverage、resultHash。租约只参与身份核对，resultHash覆盖除leaseToken/resultHash外的规范结果字段。configHash覆盖完整格式配置、规范化与分块参数及引擎版本，使用同M2.6规范JSON规则。双方测试向量覆盖空数组、中文、emoji、数值及键序。
-block包含blockId、ordinal、text、locator、quality。ordinal从0连续，blockId在revision内唯一。textRange={kind,startCodePoint,endCodePoint}，码点左闭右开，块长度必须等于end-start；pageRegion={kind,pageNumber,regions,readingOrder}，页码从1起，regions为可空数组，有坐标时x/y/width/height在0～1内且边界不越页。SQL、表格区域保留结构不可靠标记。TXT块最大2000码点、最多500块，单结果正文不超过需求文本总额度；PDF页内可多块，协议最多10000块，单块最大20000码点，结果JSON传输上限32 MiB。原始限制由服务端任务配置发出，结果超限明确失败。
+source-processing-1的block包含blockId、ordinal、text、locator、quality；PDF图片/表格采用[图表协议v2](#pdf-images-tables)，下述文本范围规则按对应版本执行。ordinal从0连续，blockId在revision内唯一。textRange={kind,startCodePoint,endCodePoint}，码点左闭右开，块长度必须等于end-start；pageRegion={kind,pageNumber,regions,readingOrder}，页码从1起，regions为可空数组，有坐标时x/y/width/height在0～1内且边界不越页。SQL、表格区域保留结构不可靠标记。TXT块最大2000码点、最多500块，单结果正文不超过需求文本总额度；PDF页内可多块，协议最多10000块，单块最大20000码点，结果JSON传输上限32 MiB。原始限制由服务端任务配置发出，结果超限明确失败。
 quality={state:usable/needs_review/excluded,method,signals,reviewedBy?}，信号含引擎原始置信信息及其量纲、乱码/结构检查和不确定项。coverage={totalPages?,usablePages,skippedPages,unresolvedPages}，TXT使用totalPages=null及空页数组。人工确认只能标注已核对的具体页/块，平台文案区分文本提取、OCR、人工校正和自动检查。
+以下为本地处理器的通用资源与候选约束；PDF现按下方S2公共API方案执行，不能将这些约束解读为仍需部署本地MinerU。公共API的远程取消、页级重跑和保留能力以下方边界为准。
+
 PDF执行器按页读取文本层和版面质量，可靠文本页直接提取，扫描或质量差页渲染并OCR，同区域提取/OCR择优去重。渲染和OCR在受限独立进程内执行，应用配置初始单worker、每文档2 GiB内存、临时目录2 GiB、单页渲染不超过需求像素上限，任务总页数/窗口/单页时间引用需求10.2；超限停止对应页并记录RESOURCE_LIMIT。无密码解密流程的加密文件明确失败。引擎由M6配置适配器选择，依赖版本、语言包及模型摘要固定进任务config；实现时以标注样本确定具体引擎组合，现阶段协议不依赖厂商字段。
-页进度每完成一页就保存候选及摘要，工作器复用成功页前比较原文、页码、处理配置及引擎版本。任务中断后60秒内失联识别，2分钟内进入failed并可显式重试。新job可以引用兼容成功页，失败页和待核验页继续处理；已取消任务的成功页只供用户显式新请求引用。
+处理器可按其恢复策略持久保存页级进度；S2 MinerU PDF 仅将页数作为进度，不把进度记录当候选正文。完整 ZIP 未取得时整 attempt 失败，显式重试建立新 attempt 并重新提交完整原件。任务中断后60秒内失联识别，2分钟内进入failed并可显式重试；已取消任务的迟到结果不得发布。
 结果应用事务锁账号→来源→原件快照→任务，重验epoch、running、attempt/token、输入和结果摘要。相同job已成功且摘要相同返回原revision，摘要不同409 RESULT_CONFLICT。首次自动发布无疑难页时，同事务插revision/blocks/依赖、切active指针、写任务succeeded及index-requested事件；索引功能未启用时保持not_requested。存在疑难页时任务返回阶段`awaiting_review`进度但state保持running且释放执行资源，业务审核等待期限初始24小时，使用独立reviewDeadline，执行租约清空，恢复扫描按stage处理。用户校对完成后发布事务把同job置succeeded；到期failed/REVIEW_TIMEOUT，原候选按保留策略清理。stage枚举queued/executing/awaiting_review/finalizing/finished，约束awaiting_review仅允许无执行租约的running状态。
 `awaiting_review`由持有效执行租约的结果事务进入，进入后attempt固定，校对和发布改为账号/版本/job锁及expectedVersion检查，不接受旧worker后续输出。该阶段占用同配置活跃job唯一槽，释放工作器执行槽，队列容量按queued及真正执行中任务统计。校对输入corrections按pageNumber、baseBlockId和替换blocks明确表达，空页仅允许skip；修订已成功解析时使用基线revision，在新事务分配revisionNumber、job_id为空并保留base_revision_id，旧job终态保持稳定。
 渲染图和OCR中间文件登记到content_artifacts，服务器生成key为`learnweave/sources/{uploadId}/artifacts/{jobId}/{artifactId}`，原件继续使用`.../{uploadId}/original`。artifact授权读取绑定来源、页码、job、epoch，禁止客户端提交任意key。适配器采用原件/派生件两种受限key构造器，原件大小按启用格式的需求额度，派生件按任务磁盘与像素上限。artifact先登记receiving，事务外写OSS并核验后available，未知写入按登记清理；临时派生件在任务完成及恢复窗口后清理，用户原页核对所需渲染图可重建并受同一删除流程管理。
@@ -439,13 +441,25 @@ PDF执行器按页读取文本层和版面质量，可靠文本页直接提取�
 
 #### S2 统一 PDF 处理
 
-本节为待实施设计。普通、纯扫描、页间混合和同页混合 PDF 共用上传入口、异步任务、原页预览和搜索引用。独立 JPEG/PNG 仍属 S2，本节只定义 PDF。PDF 文本提取与 OCR 尚未接入业务任务。
+本节为待实施设计。普通、纯扫描、页间混合和同页混合 PDF 共用上传入口、异步任务、原页预览和搜索引用。首版仅支持 PDF 上传，不含独立 JPEG/PNG 上传。PDF 文本提取与 OCR 尚未接入业务任务。
 
-**接入与分流。** PDF 接入默认关闭，关闭时申请返回 415。开启后复用私有 OSS 直传，确认时检查对象大小和 PDF 签名，登记来源和处理任务在同一事务完成。Python 通过 M2.8 授权句柄读取并校验原件 SHA-256，检查结构、加密和 200 页上限。文件最大 50 MiB，规范化正文最多 100 万码点，超限明确失败。解析失败保留原件供授权下载。受限子进程逐页提取文本、分析乱码及布局并检查可见图像区域。可靠文本页直接采用提取结果。无可靠文本层的页进入 OCR。有可靠文本且图像区域可能含字的页保留文本候选并进入混合处理。可疑空白页和无法判定的页面进入校对。记录分类信号，保留每页候选及失败原因。沿用单页 60 秒、本次执行 30 分钟、内存及临时目录各 2 GiB 的限制，渲染单页最多 2,000 万像素。
+**接入与分流。** PDF接入默认关闭，关闭时申请返回415。开启后复用私有OSS直传，确认实际字节、PDF签名及摘要，来源和处理任务同事务登记。Python按任务授权核验原件，做有界结构/加密/页数预检，额度使用M7有效配置快照，不硬编码。四类PDF统一提交公共API，由平台检查返回的逐页覆盖、文本/OCR及图表出处；不把本地文本层探测当作供应商内部逐页路由，也不直接拼接本地文本与远程OCR。疑似空白、遗漏或无法判定页进入校对。失败保留原件供授权下载。本地预检、下载、解包和必要原页渲染受时间、内存、磁盘/像素限制；供应商排队/执行期限单独配置，不把本地单页时限当远端SLA。
 
-**MinerU 执行与结构化输出。** S2 采用自托管 MinerU，作为 Python 文档处理工作器调用的独立受限执行器。启用前用四类合成 PDF 选择可用的本地后端，锁定 MinerU、模型和输出协议版本并计入配置摘要。读取 MinerU 的中间 JSON，将页面索引、块类型、阅读顺序、坐标和文本映射到内部页候选。物理页码由零基页索引和实际提交范围映射得到。Markdown 可用于预览。首轮直接消费结构化输出，LangChain Loader 是否保留必要字段另行验证。MinerU 的自动模式可能按整份文档分类，混合页仍由 LearnWeave 逐页核对，必要时对目标页显式执行 OCR 并保存页码映射。输出未提供块级 OCR 来源时记录未知，交由质量门禁判定。[MinerU 输出格式](https://github.com/opendatalab/mineru/blob/master/docs/en/reference/output_files.md)
+**MinerU 公共 API 与结构化输出。** 按用户确认，S2 调用 MinerU 官方公共 API，不部署本地 MinerU 引擎、模型或 GPU。2026-12-04调研确认官方公共API SDK为mineru-open-sdk 0.2.5；2026-12-05已由本机探针对一份23页可搜索文字PDF完成真实v4任务并取回ZIP，真实PDF第14页返回同页文字、表格和图片块；随后以合成纯扫描两页及文字/扫描/文字三页混合样本成功取回结果并找回预设印刷词。结果摘要及同页字段关系见[PDF教程样本记录](M2/M2_统一PDF接入.md#pdf-live-sample)和[同页混排字段核验](M2/M2_统一PDF接入.md#58-同页文字图片与表格字段关系)。这些结果确认结构字段和资源引用可用，但不证明真实扫描质量或bbox坐标换算可用于原页高亮。现成langchain-mineru 0.1.3要求langchain-core>=1.2.18，本项目现使用core 1.9.0，已满足其版本下限，但该Loader只输出Markdown与有限metadata，当前不直接采用。SDK高层提交在上传后才返回batch_id，查询完成时自动下载/解析ZIP，缺少本项目所需的阶段持久化与有界下载。首片采用已有httpx的显式分阶段客户端，参考已核验SDK协议，再映射项目已有LangChain Document，不自建通用PDFLoader。SDK未来补齐公开钩子后可替换薄客户端。SDK/集成的包名、版本、实际服务地址和字段能力在实施时核对，不以本地 do_parse 示例代替公共 API。Java 只调用 Python 任务协议，供应商 Token 仅由 Python 服务端读取，不交给浏览器。
 
-**任务与恢复。** 复用 M2.8 服务认证、限时原件读取和 jobId、attempt、inputHash 幂等受理。文档及派生件只在受控部署环境内处理。单任务临时目录由执行器管理，按页或小批次持久化候选后释放临时输出。重试只复用同一授权来源下原件、配置及引擎版本一致的成功页。超过资源限制、中断或取消时终止执行，删除或租约过期后的结果由 Java 拒绝发布。自托管运行环境、资源上限和实际输出兼容性待样本验证。
+官方资料入口为 https://mineru.net/apiManage/docs 。2026-12-04 查证的批量本地文件流程为：POST /api/v4/file-urls/batch 取得 batch_id/file_urls；Python 将已核验的原件上传到返回的受限地址，供应商自动开始解析；GET /api/v4/extract-results/batch/{batch_id} 查询状态，完成后取得 full_zip_url。供应商响应须同时验证 HTTP 状态与业务 code，不能以 HTTP 200 直接认定成功。供应商限制、Token有效性、模型选项和保留条款在启用前复核；平台有效限额不得超过供应商能力。优先使用上传流程，避免把平台原件 OSS 读取直链交给供应商。
+
+适配器有界下载并安全解包结果，提取真实页号、块、区域、图片与表格结构；禁止 ZIP 路径穿越、符号链接、超量文件和解压超限，下载/重定向目标仅限经验证的供应商域名及公共地址，Token 不发送给上传/CDN地址。结构字段缺失转待校对或明确不支持，不只消费 Markdown。供应商输出版本与可获得的模型标识记录入配置/候选，未公开的底层模型版本标记未知，不宣称能锁定供应商内部实现。以四类合成样本的真实API执行验证混合页、OCR 来源与页映射，不假设公共 API 支持指定页重跑或输出与开源版本完全相同。
+
+**外部处理、任务与恢复。** 启用前向学习者说明原件将发送给 MinerU、处理用途和适用保留规则，并取得相应授权；未授权保留原件但不外发。该技术选型不构成购买服务或启动付费请求的授权。Java 保持来源/任务事实源；Python 持久记录 jobId/attempt/inputHash/configHash、供应商 batch/task/data_id、提交阶段、轮询状态和本地结果摘要。取得供应商身份后先落库，再上传/轮询；进程重启优先查询原身份，不盲目重新提交。data_id 仅作关联，未查证前不视为供应商幂等保证；申请响应丢失且无法对账时进入提交状态未知，显式恢复，不承诺供应商恰好执行一次。
+
+文档外发后不能靠终止本地进程撤回供应商已接收副本。取消停止平台后续操作并拒绝迟到结果发布；供应商取消/删除接口及保留承诺未核实前标为外部清理未知，不宣称 R18 全链删除已完成。首版不采用 `file.page_ranges`，也不重用跨 attempt 的页结果。一次解析仅在完整结果 ZIP 取回、资源路径与文件清单校验通过、页覆盖和结构校验完成后才形成可复用候选；此前中断/超时/不完整均使本次 attempt 失败。用户确认后创建新 attempt，完整重传同一原件及冻结的配置快照，并提示可能再次产生费用。调用申请响应丢失、供应商状态未知时不自动重复提交，先对账/查询原 batch；无法恢复时转人工可见的“状态未知/需确认重试”，避免后台无限重试和意外重复调用。已完成候选可在页面刷新、阅读和校对时本地复用。下载、解包、图片核验等本地操作继续受时间、内存和磁盘限额约束；供应商内部资源不由平台控制。
+
+**技术调研与启用门槛。** 公开页面、发行包源码和8项离线合成核验依据见[教程调研记录](M2/M2_统一PDF接入.md#52-技术调研实证哪些能力已经确认)及[evidence manifest](M2/evidence/pdf-research-2026-12-04/manifest.json)，不等于真实解析验收。采用带Token的v4精准解析；轻量agent API只有Markdown，不满足图表结构，禁止静默回退。官方单文件200 MB/200页、上传接口每批50项/上传链接24小时是调研时能力；概览写200项与具体接口不一致，按具体较严值并在启用前复核。每天1000页是最高优先级额度，非免费额度或平台硬上限；MB定义未确认，不能等同MiB。Token凭据、供应商能力和保留/删除约定仍需实际账户核验。当前错误码-60014明确运行中任务暂不支持删除，不能推导有可调用的取消/删除接口，远端副本清理期限未知时不得承诺R18全链删除完成。
+
+公共API的 `extracted_pages` 进度不等于可下载的页候选。由于首版失败后完整重试，不依赖部分页结果与页级缓存；完整 ZIP 之前仅保存供应商任务状态和可观测进度，不把已计数页伪装为可用解析正文。`model_version` 也不等于不可变引擎构建号；未公开时记未知，并绑定每个整文件 attempt 的配置与可获得的供应商版本信息。
+
+**原页校对组件。** 浏览器采用PDF.js（pdfjs-dist）候选，通过Java现有授权原件流取字节、交给渲染器；左侧显示原 PDF 当前页，右侧显示对应解析文本/表格并允许学习者编辑、确认或跳过。首版仅按物理页关联，不要求 bbox 区域高亮；只修改解析修订。首片完整200流读取并受有效大小/内存限制，不宣称已有Range；性能证据触发后再加受控206代理。当前npm候选6.5.438要求Node>=22.13.0或>=24，现有22.22.0满足声明，但Vue/Vite/TypeScript构建、worker资源与浏览器仍待验证。原件attachment下载语义保留，程序读取字节不依赖iframe导航。
 
 **坐标、合并与校对。** 按页旋转和裁剪框统一到左上原点、0～1 的坐标。整页 OCR 使用 OCR 候选，纯文本返回可保留页级引用。同页混合自动合并需要可比区域及可靠阅读顺序。重叠且文本一致的区域保留可靠文本层，非重叠 OCR 区域按阅读顺序补入。区域缺失、重叠文本冲突、SQL 或表格结构可疑时转人工核对。复用 awaiting_review 和 M2.8 的校对发布规则，预览展示物理页、候选及失败原因，用户可对照原页修改或跳过。Java 检查所有物理页均有明确状态且至少一页可用，再事务发布不可变修订和索引请求。发布复核 epoch、租约或校对版本、输入与结果摘要。相同结果重复应用返回原修订，撤销及过期结果拒绝应用。
 
@@ -453,7 +467,45 @@ PDF执行器按页读取文本层和版面质量，可靠文本页直接提取�
 
 **元数据与引用。** 原件复用来源 ID、版本、文件名、媒体类型、大小和摘要。Java 正式修订保存总页数、覆盖情况、引擎及版本、配置与结果摘要和发布时间。页记录以修订 ID 和物理页号唯一，保存 text、ocr、mixed 或 manual 方法、质量、正文范围和页摘要。Python 候选另存分流信号、失败码和执行器版本和任务关联。块保存阅读顺序、区域及全文码点范围，章节路径优先取可映射的 PDF 书签或可信标题，无法确定时为空。向量片段清单保留来源 ID、版本、修订、块定位、文件类型、起止物理页码、章节路径及是否包含 OCR 派生文本。片段限定单页，起止页号相同。向量库只存检索所需的标识和定位字段。文件名、章节文字和原文由 Java 授权后回查，OCR 标识按片段覆盖的块推导，人工修订保留其出处。引用展示物理页码，并在有坐标时定位区域。
 
-**兼容与验收。** Java 和 Python 各自新增迁移保存正式页和执行候选。关闭 PDF 接入或 MinerU 执行开关即可停止对应新工作，已发布资料仍可按权限读取。验收用四类合成 PDF 覆盖中英文、SQL、旋转、空白、低质量、重复页边文字和真实标题。检查分流、本地执行边界、无重复合并、校对门禁及页码引用。另测加密损坏超限、资源超限、执行超时及任务中断、成功页复用、取消删除后的迟到结果、账号隔离和 TXT/Markdown 回归。替身与真实 MinerU 执行分别记录证据，当前均待执行。
+**兼容与验收。** Java 和 Python 各自新增迁移保存正式解析修订和执行候选。关闭 PDF 接入或 MinerU 执行开关即可停止对应新工作，已发布资料仍可按权限读取。验收用 PDF 样本覆盖中英文、SQL、旋转、空白、低质量、重复页边文字和真实标题。检查外部处理授权与公共API边界、无重复合并、左右校对门禁及页码引用。另测加密损坏超限、资源超限、执行超时及任务中断、整文件重试与可能再次计费提示、取消删除后的迟到结果、账号隔离和 TXT/Markdown 回归。替身与真实 MinerU 执行分别记录证据，当前均待执行。
+
+<a id="pdf-images-tables"></a>
+
+##### 图片与表格：结构、存储和读取（待实施）
+
+**处理边界。** 原始 PDF 始终作为不可变依据保存。MinerU SDK/Loader 输出经适配器归一化为文字、图片和表格块；不以 Markdown 中的图片路径或 HTML 直接作为正式结果。普通段落继续使用正文码点定位，图片和表格补充物理页/区域及结构化引用。解析成功不等于图片语义已理解或表格数据已核实。
+
+**图片分类与提取。** 扫描整页是 OCR 输入，整页渲染图用于校对，不再作为正文插图重复插入。文中的照片、示意图、流程图及截图保留为图片块。优先使用 MinerU 可验证的内嵌图片；内嵌资源与可见区域不一致、缺失或无法安全解码时，按渲染后的页面区域裁剪，记录 extractionMethod=embedded/crop 及原页映射。裁剪图反映实际显示内容，不能将被遮挡、裁剪外或隐藏的原始图片当作正文展示。图注与附近正文用关联块ID表达，不复制成第二份原文。
+
+图片区域内的OCR文字单独保存为派生文字块并关联图片块；与PDF文本层重叠且一致时去重，冲突时进入校对。装饰性图片保留原页可见性，可标记不参与索引；不能自动删除承载教学含义的图。非文字图片默认仅展示图片和原始图注，不虚构内容描述。视觉模型解读是独立可选任务，须有配置及外部处理授权；保存模型/Prompt/输入图片摘要及用量，标记 ai_description，与原文/OCR字段分离，不自动作为已核实依据。
+
+**表格结构。** 保存 tableId、captionBlockIds、rowCount、columnCount、cells；每个单元格包含 row/column（从0起）、rowSpan/columnSpan、text、headerRole（row/column/none/unknown）、所在物理页及可用区域、提取方法和质量信号。校验跨度为正、占位不冲突、坐标不越界；缺失单元格标记未知，不能默认填0或空字符串。保留原始提取候选及区域截图供对照；无法可靠恢复结构时标记 needs_review，仍允许看原图，默认不进入正式索引。表格内图片引用独立artifact，不塞入单元格二进制。
+
+跨页表格默认保存各页 tablePart，只有列结构、重复表头及连续关系可靠时建立同一逻辑tableId关联；不仅凭相邻页自动拼接。每个单元格保留本页定位。索引继续按单页分片，超长表格按行组切分并携带表头、单位和caption上下文；附加表头明确为上下文，引用指向真实单元格，不伪造连续正文范围。合并单元格不能在切分时丢失所属关系。数字、正负号、比较符、单位、空值和列错位列为校对重点，不用“转成SQL可执行”替代正确性核验。
+
+**内部结果协议。** 新增版本 source-processing-2，block增加 kind=text/image/table；保留 text、locator、quality，新增 image={artifactId,ocrBlockIds,captionBlockIds} 或 table={tableId,partId,captionBlockIds,rowCount,columnCount,cells,previewArtifactId?}，各类型字段互斥。text为经版本规则确定的规范文本投影，图片无文字时可为空并使用空码点区间；二进制和base64不进入结果JSON。原图、OCR和AI解读的出处分别记录。结构对象和artifact清单纳入规范结果摘要，临时URL、租约和存储路径不参与内容摘要；规范JSON规则沿用M2.8。协议级字段、码点投影、空值、枚举及摘要测试向量在实施时同步JSON Schema、OpenAPI、Java/Python模型和前端类型。
+
+**私有OSS与元数据。** 沿用 content_artifacts 及服务器构造路径 learnweave/sources/{uploadId}/artifacts/{jobId}/{artifactId}，不使用原文件名/MinerU路径构造对象键。kind扩展 embedded_image/region_crop/table_preview；补充media_type、width、height、region_json、extraction_method、engine_version、retention_class、row_version。像素图仅接受经解码核验并安全编码的PNG/JPEG，限制字节、宽高和像素总量，去除非展示所需元数据；不直接展示引擎输出的SVG/HTML或可执行内容。sha256按最终保存字节计算，原始资源摘要另存候选元数据，不能混淆。
+
+新增 content_revision_artifacts（owner、sourceId、versionId、revisionId、blockId、artifactId、purpose），同owner/来源复合外键约束，UNIQUE(revisionId,blockId,artifactId,purpose)。发布事务写入引用，历史修订共享同一artifact时不移动对象键；人工修改建立新修订及引用，不覆盖旧图。表格结构由正式块的版本化payload保存，Python候选保存在独立执行库，Python不能写Java业务表。不默认跨用户去重；公开发布必须另建经授权的发布副本，不能暴露私人对象地址。
+
+**写入、核验与恢复。** Python仅持有本任务工作目录及短期受限原件读取能力。拟议内部POST /internal/v1/source-processing-tasks/{taskId}/artifacts由Java登记，输入attempt、leaseToken、inputHash、kind、pageNumber、region及预期媒体类型/大小/摘要；Java核验服务身份、任务/epoch和派生容量后返回artifactId及绑定精确对象键、短有效期的写入授权。Python上传后调用 .../artifacts/{artifactId}/complete，Java核验对象元数据并在发布前完成有界解码与摘要检查，核验未完成不置available。响应丢失以稳定clientArtifactId幂等查询/重放；同键不同内容409，不新建对象猜测结果。客户端不可提交任意key、文件路径或外部下载URL；SDK输出路径必须解析后位于任务目录内，拒绝符号链接和路径穿越。
+
+登记为receiving，核验后available，发布只接受同任务/来源且available的artifact。表格/图片必需对象缺失时对应块转待校对或失败，不发布破图。DB与OSS不做分布式事务，未知写入、取消、超时及无引用候选进入可恢复清理；写入授权过期并满足迟到写入宽限后删除和复查，不能仅因任务取消就认定对象已擦除。内部接口沿用服务认证及幂等语义，任务/epoch冲突409，容量超限413，依赖503，无权或不存在404；详情不泄露存储路径。
+
+**授权读取与页面展示。** 拟议GET /api/v1/sources/{sourceId}/revisions/{revisionId}/artifacts/{artifactId}/access返回artifactId、mediaType、width、height、expiresAt和短期只读URL；Java验证会话、来源授权/epoch、修订可访问、正式引用或当前用户可校对候选引用、artifact为available，再签发精确对象GET。候选引用须额外携带jobId并复核校对阶段。401/404/409/503及no-store沿用现有契约，签名URL不入日志、localStorage或持久正文。页面按阅读顺序显示图片、图注和结构表格，支持放大、原页定位、失败重试和过期后重新授权；没有图片描述时使用来源页/图号说明，不编造替代文本。表格按单元格文本及受控结构渲染，不注入引擎HTML。前端不在持久状态保存私人正文或授权URL。
+
+短期直链在撤权后可能到期前仍可用，界面及验收必须承认这一窗口。默认访问TTL作为M7可配置值并受部署上限限制；需要即时撤销的读取使用Java受控流式代理，每次请求重新鉴权，不宣称OSS签名能即时撤销。浏览器已获得的内容无法远程收回。删除后禁止签发新URL，并禁止私人图片被公开缓存。
+
+**索引与引用。** 纯图片无文字时不生成虚构文本向量；首版只索引质量合格的原图注及OCR，保留对应image block/artifact引用。视觉描述另设来源类型和质量规则，未核实默认排除。表格使用受控文本投影做Embedding，引用携带tableId/partId及行列范围并回查正式修订；向量库不存私有对象键、签名URL和图片二进制。LangChain Document metadata保留来源、修订、块类型、物理页、区域和artifact/table标识，Loader字段丢失必须失败或转待校对，不能静默降成普通文本后声称可精确引用。
+
+**容量、保留与删除。** M7增加每派生图片字节/像素、每任务图片数/派生总字节、每用户派生存储、表格行列/单元格数及文本长度、访问TTL、临时保留和孤儿回收窗口；均为待验证配置，不把既有原件空间额度宣称覆盖派生件。派生对象登记先预留容量，核验后结算，清理确认后释放，重试不得重复扣除。达到上限明确 RESOURCE_LIMIT/待处理范围，不静默漏图或截表。
+
+retention_class区分temporary/review/published：临时预处理和OCR载荷按恢复窗口清理；待校对图在校对/失败恢复期限内保留；被可访问正式修订引用的正文图/表格预览按修订生命周期保留。重建失败不能以可重建为由提前删除必要展示图。来源删除即时撤权，按M2删除任务清理所有修订引用、派生图、Python临时/候选、缓存及导出副本；多修订共享对象在最后有效引用移除后清理，跨来源复用若后续引入必须另建显式引用计数与授权规则。清理失败记录blocked及重试，不提前报告物理删除完成；备份恢复重放删除墓碑。
+
+**迁移与验收。** Java新增artifact字段/引用表及块payload Schema，Python升级候选Schema；TXT/Markdown保持 source-processing-1，缺kind的历史块在读取适配为text，不重写旧摘要。新PDF任务显式协商v2，消费者不支持v2时禁止启用，不按v1忽略结构字段。configHash记录协议、规范文本投影、裁剪/OCR/表格规则和引擎版本；重试不得混用。停用v2停止新任务，旧修订仍需兼容读取；代码回退须保留v2读取能力，否则先关闭相关入口，不丢弃历史图表数据。
+
+验收关联 AC-R9-01～05、AC-R10-01～04及R18，至少覆盖：扫描整页不重复插图、内嵌图/区域裁剪、旋转及裁剪框、文字重叠去重、无坐标转校对、纯图片不伪造描述；合并单元格/多级表头/跨页表/数字单位错误及超长分片；路径穿越、伪造图片和解码超限；上传响应丢失、OSS成功DB失败、重试容量幂等、取消/删除迟到写入；跨账号/跨修订读取、链接过期、直链撤权窗口及代理即时鉴权；历史修订共享与最后引用清理、临时保留及删除恢复。分别记录SDK真实样本、替身、数据库、OSS和浏览器证据，目前均未执行。
 
 ### M2.9 调度、并发、重试和清理参数
 
@@ -477,7 +529,7 @@ INVALID_TEXT、EMPTY_TEXT、TEXT_TOO_LARGE、UNSUPPORTED_FORMAT、INPUT_CORRUPT�
 
 #### LangChain 迁移目标
 
-Python AI 链路采用 LangChain 统一文档对象、通用切分、向量模型、模型调用和检索组合接口。先迁移现有 TXT/Markdown 的原件加载、解析和索引。Java 登记 OSS 原件并分派持久解析任务，Python 通过 M2.8 限时授权读取原件，依据核验后的媒体类型选择 LangChain Loader 并产出候选。TXT/Markdown 走保留源标记的严格 UTF-8 文本加载器。PDF 加载器调用 S2 的 MinerU 解析引擎，将页、块和区域映射到同一候选协议。其他格式可接入各自的加载器。Java 校验并发布正式修订，阅读与索引共同消费该修订。历史修订可以直接用于索引。浏览器业务接口沿用现有契约，内部新增的远程解析交互按 M2.8 实施。项目保留结构约束、码点校验、任务持久化、授权和引用发布。向量化沿用批次检查点及用量账本，Chroma 沿用预计算向量和距离契约。项目处于开发阶段，LangChain 链路接通后直接移除被替代的加载、解析和索引执行代码，统一使用新路径。索引语义改变时使用新 profile 重建开发测试索引。S6 使用 LangChain 模型与结构化输出接口，复杂流程由 LangGraph 编排。TXT/Markdown 加载、解析发布及索引检索已接入，PDF/MinerU 和真实服务验收待执行。文本任务由 Java 后台调度，Python 持久化限时解析候选以便恢复丢失响应。Alembic 0004 创建候选表，Flyway V12 自动重新登记活动修订的索引请求。[迁移教程](M2/M2_LangChain文档与检索迁移.md)
+Python AI 链路采用 LangChain 统一文档对象、通用切分、向量模型、模型调用和检索组合接口。先迁移现有 TXT/Markdown 的原件加载、解析和索引。Java 登记 OSS 原件并分派持久解析任务，Python 通过 M2.8 限时授权读取原件，依据核验后的媒体类型选择 LangChain Loader 并产出候选。TXT/Markdown 走保留源标记的严格 UTF-8 文本加载器。PDF 集成调用 S2 的 MinerU 公共 API，将页、块和区域映射到同一候选协议。其他格式可接入各自的加载器。Java 校验并发布正式修订，阅读与索引共同消费该修订。历史修订可以直接用于索引。浏览器业务接口沿用现有契约，内部新增的远程解析交互按 M2.8 实施。项目保留结构约束、码点校验、任务持久化、授权和引用发布。向量化沿用批次检查点及用量账本，Chroma 沿用预计算向量和距离契约。项目处于开发阶段，LangChain 链路接通后直接移除被替代的加载、解析和索引执行代码，统一使用新路径。索引语义改变时使用新 profile 重建开发测试索引。S6 使用 LangChain 模型与结构化输出接口，复杂流程由 LangGraph 编排。TXT/Markdown 加载、解析发布及索引检索已接入，PDF/MinerU 和真实服务验收待执行。文本任务由 Java 后台调度，Python 持久化限时解析候选以便恢复丢失响应。Alembic 0004 创建候选表，Flyway V12 自动重新登记活动修订的索引请求。[迁移教程](M2/M2_LangChain文档与检索迁移.md)
 
 #### S3 首片范围与当前状态
 
@@ -599,7 +651,7 @@ WebSourceService规范化https URL，清理fragment、保留有语义查询参�
 现有集合表id为有符号BIGINT，追加关系表引用时保持其目标列类型，新的无符号id约定只用于全新表。账号公开ID长度和排序规则沿用V1，新增复合FK在迁移时逐项验证类型兼容。现有名称允许同名，name按Unicode码点校验，SQL使用utf8mb4。现有创建/列表的`IDENTITY_UNAVAILABLE`错误码保持兼容，新增内容端点采用本节CONTENT_UNAVAILABLE分类。
 现行文本导入只创建来源的首个原件快照；本次产品决定不提供同一来源的原件更新、历史列表、激活或回滚。现有V4表结构允许同一source有多个version_number；V6已追加`UNIQUE(source_id)`与`CHECK(version_number=1)`明确一对一不变量。迁移通过约束检查实际数据，对每个source至多一行且version_number=1的记录才建立约束。若发现多行或非1编号，迁移阻止继续并保留原记录，先补独立数据处理方案，不合并或删除历史。保留现有`sourceVersionId`、兼容的current/selected字段及处理接口路径，它们继续指向该来源唯一快照。单快照约束迁移失败时保留原数据，必要时由维护操作移除新增约束。V6还包含删除门禁；一旦存在删除墓碑，不得切回不识别lifecycle的旧应用。回退必须停止新写与清理、保留墓碑并使用兼容门禁的版本，不能删除来源、原件、解析结果或历史引用来处理迁移问题。
 新表和连接会话采用UTC，JDBC明确connectionTimeZone=UTC及forceConnectionTimeZoneToSession=true，Java时间转换使用Instant/UTC。现有DATETIME记录先核对实际写入实现和环境时间语义，确认有时区偏移的数据按有记录的迁移转换，时间语义不明的历史数据保留原值及来源标记，禁止仅更改连接时区后宣称已完成历史时间迁移。
-教程0.6的存储读取和DTO覆盖文本本地执行。接入实现时按本节统一storage的有界读取及摘要核验、阶段及reviewDeadline字段、完整结果quality/coverage/hash和租约身份，保留UTF-8算法作为首个处理器。PDF等格式的单文件额度由能力配置按mediaType解析，原件读取可流式传输，文本20 MiB常量仅用于文本profile。
+教程0.6的存储读取和DTO覆盖文本本地执行。接入实现时按本节统一storage的有界读取及摘要核验、阶段及reviewDeadline字段、完整结果quality/coverage/hash和租约身份，保留UTF-8算法作为首个处理器。PDF等格式的单文件额度由能力配置按mediaType解析，原件读取可流式传输，文本profile也读取版本化有效配置，不保留20 MiB业务常量。
 每个功能上线前生成并核对OpenAPI、Schema、迁移和适用测试，数据库修改采用可并存的追加字段/新表；发布开关按files/text/pdf/web/index/questions/sharing分别控制，能力端点反映实际已注册处理器。当前启动Java直接连接MySQL/Redis/私有OSS，M2使用受控OSS原文存储。依赖版本在构建文件锁定，PDF执行器语言包和引擎模型随配置记录摘要。
 ### M2.17 设计覆盖与验证矩阵
 
@@ -707,7 +759,7 @@ Java工作器在短事务领取queued，生成attempt/leaseToken并续租；处�
 未来Python适配器使用服务认证和`/internal/v1/source-processing-tasks`，以jobId/attempt/inputHash受理幂等任务，查询状态及结果；Java提供短期授权原文读取，不给全Bucket凭据。Python只产候选，Java执行正式结果提交。内部超时先按业务任务ID查询，避免新建重复任务；过期attempt、被取消任务和已删除来源的迟到结果不得应用。没有Python执行器时不注册PDF处理器，任务不会虚构成功。具体服务认证/传输Schema和超时参数须在该执行器上线前生成并做协议测试，不表示当前已有远程接口。
 ### 8. 当前实施、兼容与验收
 
-当前必须实现：通用接入/OSS补偿、来源与任务分离、持久任务领取及恢复、Utf8TextProcessor、统一解析版本/blocks、只读接口和任务查询/重试。当前不实现：PDF/OCR执行器、联网接入、索引构建、批量和复杂编辑。未来开启PDF前必须补格式策略、处理配置、Python适配器及样本质量/页级恢复验收，不能只加扩展名。
+当前必须实现：通用接入/OSS补偿、来源与任务分离、持久任务领取及恢复、Utf8TextProcessor、统一解析版本/blocks、只读接口和任务查询/重试。当前不实现：PDF/OCR执行器、联网接入、索引构建、批量和复杂编辑。未来开启PDF前必须补格式策略、处理配置、Python适配器及样本质量/整文件恢复验收，不能只加扩展名。
 AC-R9-06～10覆盖接收/任务状态/文本结果、归属、同字节跨配置空间复用、并发额度、OSS补偿、任务恢复、迟到结果及按R18删除后重新导入；PDF/OCR仍归AC-R9-01～05。接收成功后解析失败是有效来源+失败任务，不能用“无可见半份资料”要求回滚来源。
 Java/真实MySQL/OSS分别验证：未启用PDF无正式记录；任务创建与来源同事务；接收后重启能处理；解析失败仍保留文件；结果多表写入原子；重复/过期结果不覆盖；读取不要求诊断或AI。备份同时涵盖OSS对象、来源、任务与解析版本，暂停发布/结果应用/清理取得一致恢复点；回退关闭新入口和工作器保留数据，不DROP表。私人资料删除与备份恢复仍需R18交付后才能生产开放。
 
@@ -1195,22 +1247,22 @@ A 的预期行依次为 `(1,1,100.00)`、`(2,1,200.00)`、`(3,0,0.00)`。数据�
 
 对应[R9资料导入与验收](requirements.md#requirement-r9)。物理存储、页级协议、校对/取消状态、资源限制和索引发布已在[M2详细设计](#m2-detail-design)定义。本节保留M6文档执行与样本质量要求，具体引擎组合和依赖版本需通过实现时的标注样本实测确定。
 
-首版支持文本 PDF、扫描 PDF、混合 PDF 和 JPEG/PNG 扫描图片。Java 内容模块持有权限、来源版本、页级处理状态、校对与正式解析版本；Python 文档处理 worker 按页选择文本提取或 OCR，执行方向校正和必要预处理，输出文本块、阅读顺序、可用的坐标及质量信号。任务默认使用本地 CPU OCR，具体引擎在实现时以中英文、混合页和代码/表格样本验证后选择，不在需求中固定供应商。
+首版支持文本 PDF、扫描 PDF 和混合 PDF，不支持独立 JPEG/PNG 扫描图片上传。Java 内容模块持有权限、来源版本、解析任务状态、校对与正式解析版本；Python 文档处理 worker 调用 MinerU 公共 API，输出页、文本、图像及表格块。S2按统一PDF设计调用公共API，不部署本地引擎/模型；外部授权、供应商任务恢复与输出能力须实测。图片与表格作为 PDF 派生内容的结构、存储和引用见[图表详细设计](#pdf-images-tables)。
 
-文档转换/OCR 是可恢复的处理任务，不必包装成多模型 Agent。逐页保存进度、失败及缓存，任务身份与权限沿用受控内部协议；页级结果与所用引擎/配置绑定，断点恢复不得混用版本。OCR 与语言模型生成使用独立的资源并发和超时设置，具体限额以需求第 10.2 节为准。
+文档转换/OCR 是可恢复的处理任务，不必包装成多模型 Agent。首版输入仅为 PDF；任务保存供应商批次、完整结果下载与校验状态，Java/Python 使用受控任务协议。首版不建立按页可复用的 OCR 结果缓存，也不将不同整文件尝试的页面拼成一个解析修订：MinerU 结果只有整份 ZIP 完整取回、资源路径验证及结构校验通过后，才形成候选解析结果。任务在此之前失败或结果不完整时，状态为可重试失败；学习者/管理员明确发起新 attempt，完整重传同一不可变原件，并沿用已冻结的配置版本。界面重试确认须说明再次调用公共 API 可能产生费用；平台不得承诺供应商只对成功结果计费。已完成候选在普通刷新、读取和校对时复用，不重新调用 OCR。OCR 与语言模型生成使用独立的资源并发和超时设置，具体限额以需求第 10.2 节为准。
 
-检索片段保留来源版本、页码/区域和解析方法。低质量块等待核验或明确跳过后才形成对应可用范围，人工修正产生新解析版本并重建受影响索引。引用可定位回原页，模型补全与 OCR 原文分开，不能由生成模型自行“修正”后当作原始事实发布。文件读取、临时图像和中间输出遵循同一授权及删除策略，外部 OCR 需明确启用。
+检索片段保留来源版本、物理页码和解析方法。学习者校对页面采用左右布局：左侧通过 PDF.js 展示授权原 PDF 的当前页，右侧显示对应页的解析文本/表格结构；学习者自行判断后可编辑解析文本、确认该页或明确跳过。首版只要求页级对应，不要求 bbox 区域精确高亮。确认/跳过动作记录操作者、时间及基线版本；人工修正生成新的不可变解析修订并使受影响索引失效，未确认结果不能进入正式检索。引用可定位回原页，模型补全与 OCR 原文分开，不能由生成模型自行“修正”后当作原始事实发布。文件读取、临时图像和中间输出遵循同一授权及删除策略，外部 OCR 需明确启用。
 
-当前 `knowledge_parser_service.py` 使用 `pypdf` 提取 PDF 文本；本轮没有安装 OCR 引擎、运行扫描样本或修改解析代码。实现时补充真实文档样本、质量标注、资源测量和暂停/重试验证后才能声明扫描件支持完成。
+当前 `knowledge_parser_service.py` 使用 `pypdf` 提取 PDF 文本；S2业务解析仍未接入。本轮已用 MinerU 公共API探针测试一份文字PDF、合成纯扫描件和页间混合件；合成印刷词与页覆盖符合预期，但未验证复杂真实扫描质量、同页混排、质量标注、正式资源测量或业务暂停/重试，不能据此声明扫描件功能已交付。
 
 | 验收编号 | 对应设计与拟用验证方法 |
 | --- | --- |
-| AC-R9-01 | 用文本/扫描/混合、中英文及旋转/拍照样本核对逐页解析方式、文本/阅读顺序、去重与原页映射；SQL/数据关键符号单独对照 |
+| AC-R9-01 | 已有一份文字样本及合成扫描/页间混合探针；仍需用真实扫描/混合、中英文及旋转/拍照样本核对逐页解析方式、文本/阅读顺序、去重与原页映射；SQL/数据关键符号单独对照 |
 | AC-R9-02 | 用人工标注的疑难、空白与缺失迹象样本验证待校对/跳过流程及正式检索隔离；不把引擎分数直接当作统一准确率 |
-| AC-R9-03 | 页级成功后中断或取消再主动重试，核对缓存键、引擎/配置版本、成功页是否复用及旧执行结果是否受控 |
+| AC-R9-03 | 整文件任务在ZIP可用前中断/失败、ZIP损坏/不完整、取消后迟到完成：核对不发布部分结果；明确重试后创建新attempt并完整处理原件；重试提示可能产生供应商费用；成功的已校验候选在刷新/校对时不重复调用 |
 | AC-R9-04 | 校正 SQL 符号或数字后建立新解析/索引版本，验证新旧引用映射和未就绪状态；不以可执行 SQL 代替原文核对 |
 | AC-R9-05 | 按需求额度边界导入超限/损坏文件及部分失败批次，重复提交与重试，核对拒绝、去重和各阶段状态 |
-上述新验收均未执行。编码阶段据M2设计生成迁移、结果Schema、存储/授权适配和页级执行器，落实M6引擎配置与路由规则；内容及技术维护者固定标注样本及判据。记录页数、识别差异、失败率、耗时、资源峰值和引擎版本，需求额度以第10.2节为准。恢复及删除验证原文、图像和中间结果。
+上述新验收均未执行。编码阶段据M2设计生成迁移、结果Schema、存储/授权适配和整文件执行器，落实M6引擎配置与路由规则；内容及技术维护者固定标注样本及判据。记录页数、识别差异、失败率、耗时、资源峰值和引擎版本，需求额度以第10.2节为准。恢复及删除验证原文、图像和中间结果。
 
 ## MySQL 教学评测边界（目标，尚未实现）
 
@@ -1277,7 +1329,49 @@ CI 在合并前执行适用检查和镜像构建，发布执行数据库迁移�
 
 以学习目录/进度和 AI 补救任务构成首批验证边界，随后扩展其他模块。先证明鉴权、事务、跨服务任务与运维链路可用，再依据实测决定是否拆出更多服务或引入消息中间件；具体组件的增加应有可复现的问题依据。
 
+<a id="platform-configuration"></a>
+
+## M7 管理员可视化配置（待实施）
+
+对应 R10。Java 是平台业务配置的唯一写入方，前端新增“管理 → 平台配置”页面，仅管理员可读写；M2/M6 消费配置，不各自保存可编辑副本。所有本节接口、表和页面均为设计，不表示已实现。
+
+**配置范围。** 页面按以下分组呈现已注册配置，字段具备类型、单位、说明、默认值、允许范围、当前值、来源、版本、生效方式及状态：
+
+- 资料上传：按媒体类型的单文件字节上限、格式开关、单批数量/总字节、用户空间、账号活跃上传数、待清理上限、签名/确认/清理窗口。前端传输并发受服务端名额约束。
+- 文档处理：PDF 页数、图片像素、正文码点和结果大小、MinerU 公共API模型选项、供应商能力及凭据状态、语言、并发、超时、整文件重试策略、校对期限、工作进程内存/临时空间限额。管理员可在页面录入/轮换 MinerU API 密钥；页面仅提交新密钥，不读取或回显已保存密钥。密钥由服务端使用部署环境中的加密主密钥加密保存，配置修订仅含秘密引用/版本，审计仅记录“已设置/已轮换/已清除”，绝不记录密钥值。
+- 模型与检索：供应商、模型、Embedding 维度、批大小、分块与检索 profile、召回 TopK、超时/重试/并发、功能开关及用量限额；TopK 是检索配置，不是 MinerU OCR 配置。S3 不新增单价和人民币预算门禁。维度及分块等变更建立新 profile，不混写旧索引。
+- 运行治理：其他 AI 能力预算、网页允许域名及抓取限制、数据与中间产物保留窗口、清理任务策略。未接入的能力标记“待实现”且不可提交，不能显示模拟生效。
+
+数据库/Redis/OSS 连接、服务身份密钥、加密主密钥、网络出口及进程部署参数保留在部署环境；页面只显示安全的配置状态和“需部署修改/重启”说明。管理员页面允许录入/轮换 MinerU 供应商密钥；后端使用部署环境的加密主密钥将其加密存储，活动配置只引用秘密版本，读取接口只返回已配置状态/脱敏标记，不返回原值。清除/轮换操作需显式确认并审计。其他供应商密钥可沿用同一机制。不得把明文密钥放入 platform_config_revisions、普通日志、审计差异或浏览器持久存储；不允许任意路径、SDK模块或命令输入。界面表单覆盖已注册的业务配置，而非任意修改环境变量。
+
+**上传权威值与快照。** 第10.2节数值是初始化默认值，不是前后端常量。配置注册表定义字段和可支持范围，版本化配置保存有效值。已有上传能力端点返回实际启用格式、maxFileBytes 等非敏感有效限额及 configVersion，浏览器获取后展示并预检；申请上传、OSS 签名约束、确认核验、原文读取及 Python 执行使用同一服务端配置快照。MiB 仅为显示单位，协议及持久化使用整数字节（1 MiB=1,048,576 字节），禁止靠前端校验放行。
+
+新上传登记保存 configVersion 和有效限额，确认与后续处理沿用该快照；降低上限不追溯拒绝已受理上传、不删除历史资料，新申请采用新版本。任务另存 processor/profile/engine 版本及 configHash，恢复使用原快照。停用格式阻止新受理；紧急停机通过独立取消/撤销流程终止旧任务。客户端版本过期时申请返回409 CONFIG_VERSION_CONFLICT及可公开的新能力，刷新后重新校验。配置不可用返回503，不以本地硬编码值或模拟成功兜底。代理、OSS及执行器硬上限作为部署能力约束，超出能力的配置发布失败并说明原因。
+
+**存储与发布。** 拟新增 platform_config_revisions（revisionId、schemaVersion、baseVersion、非秘密配置JSON、configHash、createdBy、createdAt）和单例 platform_config_head（activeRevisionId、version）；历史版本不可变。秘密只保存引用。审计保存操作者ID、键名、版本、时间和脱敏差异，不记录凭据和正文。首个版本从当前服务端有效配置导入，经校验后发布，未覆盖字段必须明确初始化来源，不以文档建议覆盖本机实际值。
+
+管理员编辑本地草稿，先服务端校验字段、跨字段约束和部署能力，再展示差异及新任务/重启/重建影响，提交时以 expectedVersion 做 CAS。短事务写版本、切活动指针并记审计；并发失败409，不覆盖他人修改。Python 通过受认证内部配置读取或任务内最小快照消费，返回实际应用版本；页面区分“已保存”和各消费者“已应用/待应用/失败”，不得把数据库提交当成全链路生效。配置更新不执行付费模型请求，连接验证需另设明确动作。
+
+**拟议接口。** 沿用 /api/v1、ApiResponse、no-store、现有身份/Origin/CSRF和严格JSON校验。
+
+- GET /api/v1/admin/platform-config：返回注册字段、安全值、schemaVersion、activeVersion、部署约束及消费者应用状态；仅admin。
+- POST /api/v1/admin/platform-config/validate：接收 expectedVersion、changes，返回字段错误、脱敏差异和生效影响，无写入副作用。
+- PUT /api/v1/admin/platform-config：接收 expectedVersion、changes、reason，重新校验后原子发布，返回新版本及应用状态。
+- GET /api/v1/admin/platform-config/revisions：分页读取脱敏历史；POST /api/v1/admin/platform-config/revisions/{revisionId}/restore 接收 expectedVersion、reason，按当前Schema和部署能力重验后发布新版本，不移动或改写旧历史。
+
+无会话401、非管理员403、字段/跨字段错误400、并发或Schema不兼容409、依赖不可用503；失败不改变活动版本。页面处理加载、未初始化、字段错误、权限失败、冲突重载、依赖故障及重试；离开未保存表单需提示。保存失败保留草稿，刷新以服务器版本为准。
+
+**迁移与回退。** 新增Flyway表与配置Schema，先导入并比较现有有效值，再切换全部消费者及能力端点；切换前核对旧上传登记与任务的限额来源并补齐可追溯快照，未知值需显式处理，不猜测历史配置。运行时回退发布兼容历史值为新版本；代码回退需兼容已受理快照和新表，不删除配置历史。验收覆盖管理员权限/CSRF、上下限与跨字段校验、并发保存、超限及新旧上传、重启恢复、消费者应用失败、秘密脱敏及历史恢复，对应 AC-R10-01～04。实施顺序只在项目路线图维护。
+
 ## 变更记录
+
+- 2026-12-04，1.28：依据官方公共API页面及精确发行包调研修正选型；确认页范围，记录Loader依赖/结构限制及SDK恢复缺口，明确PDF.js候选与8项离线证据，真实解析未执行。
+
+- 2026-12-04，1.27：按用户确认改用MinerU公共API，补充外部授权、供应商任务恢复、安全取回与远端删除未知边界；不部署本地模型。
+
+- 2026-12-04，1.26：补齐PDF图片/表格块协议v2、私有OSS派生件、受限写入与授权读取、结构检索、容量保留和删除恢复设计；未实施。
+
+- 2026-12-04，1.25：新增M7可视化配置、上传配置快照及迁移设计；MinerU优先SDK并封装LangChain Loader，均待实施。
 
 - 2026-12-03，1.23：LangChain 迁移覆盖原件加载与解析，明确 Python 产候选、Java 正式发布。
 
@@ -1325,3 +1419,8 @@ CI 在合并前执行适用检查和镜像构建，发布执行数据库迁移�
 ### Java M1 CSRF 实现修订（2026-11-25）
 
 CsrfFilter 保留双重提交校验；Cookie 仓库改为只读，SessionManager 统一编排 CSRF Cookie。新会话按服务端密钥、域前缀与随机 sid 稳定派生 token，Redis 仍只保存摘要。有效 access 会话可经 GET csrf 恢复，不修改摘要或延长会话；旧随机会话保留原 Cookie 时兼容，丢失后重新登录。完整实现、回退和验证边界见 [登录教程](M1/M1_账号登录.md)。
+
+- 2026-12-05，1.30：记录LangChain 1.x升级验证及首份MinerU v4公共API小样本结果；只证明单个可搜索文字PDF完成解析和字段探查，扫描/混合OCR、坐标换算及业务验收仍待执行。
+
+- 2026-12-05，1.31：记录合成纯扫描与页间混合PDF的MinerU公共API探针结果；识别到合成印刷体文本及表格，但不扩大为真实扫描准确率或同页混排验收结论。
+- 2026-12-05，1.32：按用户决策将 S2 首版限定为 PDF，定义左右原页/解析结果人工校对、不要求区域高亮、整文件失败后完整重试及配置页设置密钥与召回 TopK；移除页级OCR缓存/拼接假设，未实施。

@@ -1,0 +1,153 @@
+{
+  "date": "2026-12-04",
+  "scope": "Public read-only documentation and package source inspection; no authenticated extraction",
+  "official_api": {
+    "url": "https://mineru.net/apiManage/docs",
+    "html_sha256": "aeefe77688fdf262840eb6f5b593d5957847f17509b4849ae56b8cc8ad601c76",
+    "text_sha256": "5699722925538abf5532b0e6b0fbcb98edff3fa042eb0a5f9999eeba1fc4e5a4"
+  },
+  "packages": [
+    {
+      "name": "langchain-mineru",
+      "version": "0.1.3",
+      "requires_python": ">=3.10",
+      "requires_dist": [
+        "langchain-core>=1.2.18",
+        "pypdf>=6.8.0",
+        "mineru-open-sdk>=0.1.0"
+      ],
+      "project_urls": null,
+      "wheel_url": "https://files.pythonhosted.org/packages/fc/c1/496e55b801d14966bbf97cd4f950382ff34b5d65f72cd911bcf44562fccf/langchain_mineru-0.1.3-py3-none-any.whl",
+      "wheel_sha256": "9b3cf6a669d7d3d5093af05ee9d27f9ecb073b3ca76951b25e1ab1f4e2c2c8ba",
+      "uploaded": "2026-03-20T11:14:10.620135Z"
+    },
+    {
+      "name": "mineru-open-sdk",
+      "version": "0.2.5",
+      "requires_python": ">=3.10",
+      "requires_dist": [
+        "httpx>=0.27"
+      ],
+      "project_urls": {
+        "Homepage": "https://github.com/opendatalab/MinerU-Ecosystem/sdk/python",
+        "Repository": "https://github.com/opendatalab/MinerU-Ecosystem/sdk/python"
+      },
+      "wheel_url": "https://files.pythonhosted.org/packages/96/dd/667e108350a0b4683e913d2b15b21da3b3117469f586bb0652c9cbc2754d/mineru_open_sdk-0.2.5-py3-none-any.whl",
+      "wheel_sha256": "db22bb764318eb3167d4cfb28849df70159b76a0ad268648ad91e9f2d47c0c1c",
+      "uploaded": "2026-04-10T13:51:47.648801Z"
+    }
+  ],
+  "limitations": [
+    "No authenticated extraction requests",
+    "GitHub tree API returned 403 rate limit",
+    "Guessed upstream test_zip.py URL returned 404; not treated as evidence of no tests",
+    "Live main pyproject version differs from PyPI; analysis uses wheel hashes",
+    "Shell public GET required network sandbox escalation; read-only requests succeeded"
+  ],
+  "files": [
+    {
+      "path": "ecosystem-license.txt",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "ecosystem-readme.txt",
+      "sha256": "5e352542de0009ffa1541893877102a60d9bfad8f06d244b5cc0fc290269332c"
+    },
+    {
+      "path": "langchain-mineru--langchain_mineru____init__.py.txt",
+      "sha256": "5f1ce586e7505a2f4b6a7e85e1b4ae5785702ba5b36e58ac6f37e58b536d9ca1"
+    },
+    {
+      "path": "langchain-mineru--langchain_mineru__document_loaders____init__.py.txt",
+      "sha256": "29b8b032e459b9afd72548f3d8f87b4b77441cd5f288bf1859205010c310c39f"
+    },
+    {
+      "path": "langchain-mineru--langchain_mineru__document_loaders__mineru.py.txt",
+      "sha256": "70b1ae6862b21820746f8dd29c3f3a094a36f2188e9cfb0dad864969b1df844b"
+    },
+    {
+      "path": "langchain-mineru--langchain_mineru__utils____init__.py.txt",
+      "sha256": "778206d0ec545e3d877df7a9cd07188b11e565ebaeb8330015ad3d1ffe8bb665"
+    },
+    {
+      "path": "langchain-mineru--langchain_mineru__utils__pdf.py.txt",
+      "sha256": "b3dd28dd03930b4a03f7dec311a7cfb1fdc243d59c3a0f646f910d2a0d8dc918"
+    },
+    {
+      "path": "langchain-mineru-description.txt",
+      "sha256": "f90ac12520e85a0b105b3a1021b8be54fa9eceef00574a3103836994812cf5bd"
+    },
+    {
+      "path": "langchain-mineru-metadata.json",
+      "sha256": "072ca1d04523e570239a5e59d73f20c643c1fa7bdf1fc140b0bfa595d2a73ac0"
+    },
+    {
+      "path": "mineru-open-sdk--mineru____init__.py.txt",
+      "sha256": "eb0b50a64b7515ff21370c7be2e31722d296fe8fcf96e38c5cf0d5797b87513d"
+    },
+    {
+      "path": "mineru-open-sdk--mineru___api.py.txt",
+      "sha256": "e799b7926a4af91a3c51a787d0b6a643f76773ff35ac614819051da3086a93ea"
+    },
+    {
+      "path": "mineru-open-sdk--mineru___constants.py.txt",
+      "sha256": "7deb4e3fe11a1a427922bf9d1b3c9b064309010642df9ce80246cd814ce84c9f"
+    },
+    {
+      "path": "mineru-open-sdk--mineru___flash_api.py.txt",
+      "sha256": "563780f733f489043f6b2e4d2912baa87d1213daffb96b6652666c68e2b932d4"
+    },
+    {
+      "path": "mineru-open-sdk--mineru___zip.py.txt",
+      "sha256": "b0c0ad19b0d8b8581b4273d22e53482a8459ac689917c30c1d82cd04c926a773"
+    },
+    {
+      "path": "mineru-open-sdk--mineru__client.py.txt",
+      "sha256": "1600dcad0e9bda7b5d8ac542bb5f80dee87e200a0050a4210c6eda7316911572"
+    },
+    {
+      "path": "mineru-open-sdk--mineru__exceptions.py.txt",
+      "sha256": "2179bb4897ba287ccdbed4ae699e1cdb3051e05bd9d912c84c5588c706ca16a0"
+    },
+    {
+      "path": "mineru-open-sdk--mineru__models.py.txt",
+      "sha256": "fc0bc0ca7c40a40d0d5986f7cca73e26bc0f58239698b40072d93c06bd1cb333"
+    },
+    {
+      "path": "mineru-open-sdk--mineru_open_sdk-0.2.5.dist-info__licenses__LICENSE.txt",
+      "sha256": "1aa7a842e66f6d8600904a4cd13185300a3d886273b3cd0c3a3e095ed09d0ff5"
+    },
+    {
+      "path": "mineru-open-sdk-description.txt",
+      "sha256": "50de1e62bb7999f431a485a1a589e9235a3fe21f3cfcbd614a2aa1a1aea5535b"
+    },
+    {
+      "path": "mineru-open-sdk-metadata.json",
+      "sha256": "c0e31ca6bed64f97eb82b5703f95230cfd099002826618736dea9b1edf034191"
+    },
+    {
+      "path": "official-api-text.txt",
+      "sha256": "fdf8e3189531c2114f6bf0bca790c6bb7db07fda285309bca6a88e9b3551ceb7"
+    },
+    {
+      "path": "offline-check-results.json",
+      "sha256": "b1c3913013a25eb307402885fdd8bcb1b3dcd532b6c7f2bf6ad196427a12ce05"
+    },
+    {
+      "path": "offline-check.py.txt",
+      "sha256": "03a6f7808dc95da05eac0821db29ddf19f311879238178aada61140759301a2c"
+    },
+    {
+      "path": "pdfjs-api.txt",
+      "sha256": "1810a3c1274a8196a5bf3bec6b928f6e45072276296307bf3a53699da8adb536"
+    },
+    {
+      "path": "pdfjs-package.txt",
+      "sha256": "7efa1cc9f5a69987b1fd9d2da83fd2267c4d9e2914e1fe3aa7e04b3590091fd7"
+    },
+    {
+      "path": "sdk-main-pyproject.txt",
+      "sha256": "a25a883ba8bbde2b9eda32ebbffb21ad9796ef184568e9190e2a9dafe3b739d0"
+    }
+  ]
+}

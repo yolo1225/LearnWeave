@@ -1,0 +1,125 @@
+"""离线核验已下载的公开源码；只用合成数据，不调用网络，不安装第三方包。"""
+import ast
+import io
+import json
+import sys
+import types
+import zipfile
+from pathlib import Path
+
+ROOT = Path("docs/M2/evidence/pdf-research-2026-12-04")
+checks = []
+
+
+def source(name):
+    return (ROOT / name).read_text(encoding="utf-8")
+
+
+def record(name, condition, observation):
+    # 每项断言验证明确的适配风险，不将合成结果当供应商质量证据。
+    if not condition:
+        raise AssertionError(name)
+    checks.append({"name": name, "status": "passed", "observation": observation})
+
+
+def load_module(name, text):
+    # 仅加载先前审阅过的标准库模型/ZIP解析代码，不导入SDK客户端或网络模块。
+    module = types.ModuleType(name)
+    module.__package__ = name.rpartition(".")[0]
+    sys.modules[name] = module
+    exec(compile(text, name, "exec"), module.__dict__)
+    return module
+
+
+def function(text, name, namespace):
+    # 精确提取待核验方法；不执行第三方包入口、构造器或依赖导入。
+    node = next(n for n in ast.walk(ast.parse(text))
+                if isinstance(n, ast.FunctionDef) and n.name == name)
+    module = ast.Module(body=[node], type_ignores=[])
+    exec(compile(ast.fix_missing_locations(module), name, "exec"), namespace)
+    return namespace[name]
+
+
+package = types.ModuleType("research_mineru")
+package.__path__ = []
+sys.modules[package.__name__] = package
+models = load_module("research_mineru.models", source("mineru-open-sdk--mineru__models.py.txt"))
+parser = load_module("research_mineru._zip", source("mineru-open-sdk--mineru___zip.py.txt"))
+
+# 构造仅含测试标记的ZIP，验证原样结构与原始中间JSON的处理差异。
+items = [{"type": "table", "page_idx": 3, "bbox": [10, 20, 90, 80],
+          "table_body": "<table><tr><td>样本</td></tr></table>"}]
+buffer = io.BytesIO()
+with zipfile.ZipFile(buffer, "w") as z:
+    z.writestr("example.md", "合成样本")
+    z.writestr("example_content_list.json", json.dumps(items))
+    z.writestr("example_middle.json", json.dumps({"pdf_info": [{"page_idx": 3}]}))
+    z.writestr("images/sample.svg", "<svg/>")
+result = parser.parse_zip(buffer.getvalue(), "synthetic-task")
+record("SDK保留content_list原始字段", result.content_list == items,
+       "页号、bbox和table_body在合成载荷中原样保留；不证明线上会返回这些字段")
+record("SDK不将middle对象暴露为结构字段", not hasattr(result, "middle_json"),
+       "原始ZIP仍保留，所需页尺寸/旋转信息必须由平台有界解析原始JSON")
+record("SDK图片集合可能包含SVG", result.images[0].name == "sample.svg",
+       "平台必须自行执行PNG/JPEG白名单与解码核验，不能直接展示SDK图片列表")
+
+# 加载器的元数据构造与正文投影只依赖对象属性，可单独核验。
+loader_text = source("langchain-mineru--langchain_mineru__document_loaders__mineru.py.txt")
+loader = types.SimpleNamespace(mode="precision", language="ch", pages=None, split_pages=False)
+build = function(loader_text, "_build_metadata", {})
+metadata = build(loader, "synthetic.pdf", result, None, None)
+record("Loader不输出图表与区域元数据",
+       not any(k in metadata for k in ["content_list", "images", "bbox", "task_id"]),
+       "不能用该Loader输出满足当前图表及块引用协议")
+content = function(loader_text, "_result_to_page_content", {})(loader, result)
+record("Loader正文仅为Markdown", content == "合成样本",
+       "底层SDK存在结构数据不代表加载器Document包含结构")
+
+manifest = json.loads(source("manifest.json"))
+dependency = next(p for p in manifest["packages"] if p["name"] == "langchain-mineru")
+runtime = Path("ai-service/requirements.txt").read_text(encoding="utf-8")
+record("现成Loader依赖与当前项目冲突",
+       "langchain-core>=1.2.18" in dependency["requires_dist"] and "langchain-core==0.3.84" in runtime,
+       "固定0.3.84不满足>=1.2.18；未运行pip安装或完整依赖求解")
+
+# 用假API与假路径验证公开submit方法何时才把批次身份返回调用方。
+client_text = source("mineru-open-sdk--mineru__client.py.txt")
+events = []
+
+
+class FakeApi:
+    def post(self, path, payload):
+        events.append("申请成功，已取得batch_id")
+        return {"data": {"batch_id": "synthetic-batch", "file_urls": ["https://example.invalid/upload"]}}
+
+    def put_file(self, url, data):
+        events.append("上传中抛出异常")
+        raise OSError("合成上传失败")
+
+
+class FakePath:
+    def __init__(self, value):
+        self.name = "synthetic.pdf"
+
+    def read_bytes(self):
+        return b"synthetic-only"
+
+
+scope = {"Path": FakePath, "FileParam": object, "_apply_file_fields": lambda *args: None}
+upload = function(client_text, "_upload_and_submit", scope)
+fake = types.SimpleNamespace(_require_auth=lambda: FakeApi())
+try:
+    upload(fake, ["synthetic.pdf"], {}, None, None, None)
+    raise AssertionError("预期合成上传失败")
+except OSError:
+    record("SDK上传失败前未返回批次身份", events == ["申请成功，已取得batch_id", "上传中抛出异常"],
+           "平台无法仅靠高层submit在上传前持久化batch_id；需要显式分阶段客户端调用")
+
+api_text = source("official-api-text.txt")
+record("官方上传接口提供页范围参数", api_text.count("file.page_ranges") >= 2,
+       "参数在本地上传与URL批量接口均有记录；实际页映射与重试隔离待线上合成样本验证")
+
+report = {"scope": "offline-synthetic-only", "count": len(checks), "checks": checks,
+          "not_executed": ["真实解析请求", "SDK完整安装", "供应商结果质量", "浏览器渲染", "远端删除"]}
+(ROOT / "offline-check-results.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+print(json.dumps({"offline_checks": len(checks), "status": "passed"}))

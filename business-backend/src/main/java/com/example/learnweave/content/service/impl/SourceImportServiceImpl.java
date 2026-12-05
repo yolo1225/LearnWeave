@@ -216,7 +216,7 @@ public class SourceImportServiceImpl implements SourceImportService {
     private String textConfigHash() {
         try {
             // 配置变化时更新处理器 profile；任务保存当时的指纹。
-            byte[] config = "{\"blockCodePoints\":2000,\"maxCodePoints\":1000000,\"langchainCore\":\"0.3.84\"}"
+            byte[] config = "{\"blockCodePoints\":2000,\"maxCodePoints\":1000000,\"langchainCore\":\"1.9.0\"}"
                     .getBytes(java.nio.charset.StandardCharsets.UTF_8);
             return java.util.HexFormat.of().formatHex(
                     java.security.MessageDigest.getInstance("SHA-256").digest(config));

@@ -2,6 +2,8 @@
 
 Python3.12；独立MySQL数据库、Chroma1.5.8；不访问Java业务表，不读取环境变量覆盖配置。完整安装、初始化和本机运行见[开发教程](../docs/M2/M2_索引检索与引用.md)。
 
+当前LangChain依赖：Core 1.9.0、Text Splitters 1.2.0、LangSmith SDK 0.16.8；外部追踪保持关闭。升级和验证记录见[LangChain迁移教程](../docs/M2/M2_LangChain文档与检索迁移.md)。
+
 1. 用独立虚拟环境安装 `python -m pip install -r requirements.lock`。
 2. 从 `config/application.example.yaml` 准备受保护的 `application-local.yaml`；模型和API Key按要求留空。新本机可用tools/bootstrap_local.py创建运行/迁移账号并生成服务Token，已有配置拒绝覆盖。迁移账号配置与运行账号配置分开，均不提交Git。
 3. 使用迁移账号执行 `python -m alembic -x config=config/application-migration.local.yaml upgrade head`。

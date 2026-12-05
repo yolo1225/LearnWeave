@@ -1,0 +1,50 @@
+import json
+import os
+from pathlib import Path
+import socket
+import sys
+import uuid
+from unittest.mock import patch
+
+sys.path[:0] = [str(Path.cwd()), str(Path.cwd() / 'tests')]
+import chromadb
+import httpx
+from fastapi.testclient import TestClient
+from app.db import Task
+from app.main import create_app
+from app.indexing.vector_store import VectorStore
+from test_indexing import factory, settings
+
+# 只用合成数据、内存SQLite、内存Chroma与模型替身；禁止网络连接。
+config, sessions = settings(), factory()
+config.data['embedding'].update(model='synthetic', apiKey='test-only', dimensions=3,
+                                externalProcessingAllowed=True)
+build = str(uuid.uuid4())
+store = VectorStore(config.data['chroma'])
+store._client = chromadb.EphemeralClient(settings=chromadb.Settings(anonymized_telemetry=False))
+store.write(build, 1, [{'chunkId': 'same', 'parentId': 'p'},
+                       {'chunkId': 'orthogonal', 'parentId': 'p'}], [[1, 0, 0], [0, 1, 0]])
+with sessions.begin() as db:
+    db.add(Task(id=str(uuid.uuid4()), build_id=build, attempt=1, input_hash='a'*64,
+                payload={}, state='succeeded'))
+transport = httpx.MockTransport(lambda r: httpx.Response(200, json={
+    'data': [{'index': 0, 'embedding': [1, 0, 0]}], 'usage': {'total_tokens': 1}}))
+app = create_app(config, sessions, store, transport, run_worker=False)
+try:
+    with TestClient(app) as client:
+        # 即使外部环境要求开启追踪，业务入口也必须覆盖为关闭。
+        with patch.dict(os.environ, {'LANGSMITH_TRACING': 'true', 'LANGCHAIN_TRACING_V2': 'true'}), \
+             patch.object(socket.socket, 'connect', side_effect=AssertionError('禁止外部连接')) as network:
+            response = client.post('/internal/v1/retrievals',
+                headers={'Authorization': 'Bearer ' + config.data['server']['serviceToken']},
+                json={'owner': 'synthetic-owner', 'query': 'synthetic query', 'profile': config.profile,
+                      'topK': 2, 'scopes': [{'buildId': build, 'attempt': 1}]})
+            assert response.status_code == 200, response.text
+            rows = response.json()['results']
+            assert [r['chunkId'] for r in rows] == ['same', 'orthogonal'], rows
+            assert abs(rows[0]['distance']) < 1e-6 and abs(rows[1]['distance']-1) < 1e-6, rows
+            assert network.call_count == 0, network.call_count
+            print(json.dumps({'status': 'passed', 'distances': [r['distance'] for r in rows],
+                              'externalSocketConnections': network.call_count}))
+finally:
+    store.delete(build, 1)

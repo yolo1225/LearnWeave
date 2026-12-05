@@ -1,0 +1,158 @@
+[
+  {
+    "name": "langchain-core",
+    "version": "1.9.0",
+    "requires_python": "<4.0.0,>=3.11.0",
+    "requires_dist": [
+      "certifi>=2026.10.19",
+      "httpx>=0.23.0",
+      "jsonpatch>=1.33.0",
+      "jsonpointer>=1.9",
+      "langchain-protocol>=0.0.22",
+      "langsmith<1.0.0,>=0.14.9",
+      "packaging>=23.2.0",
+      "pydantic<3.0.0,>=2.7.4",
+      "pyyaml>=5.3.0",
+      "tenacity!=8.4.0,>=8.1.0",
+      "typing-extensions>=4.7.0",
+      "uuid-utils>=0.12.0"
+    ],
+    "download": {
+      "url": "https://files.pythonhosted.org/packages/e6/a4/e28dab957f56dabc42bd4d2a73e6473e02648f4357df6426b230a8fa3807/langchain_core-1.9.0-py3-none-any.whl",
+      "archive_info": {
+        "hash": "sha256=125211ca0afd172c460803864c73babf7f0babeb8ebd420818c7869c204fe9a2",
+        "hashes": {
+          "sha256": "125211ca0afd172c460803864c73babf7f0babeb8ebd420818c7869c204fe9a2"
+        }
+      }
+    }
+  },
+  {
+    "name": "langchain-text-splitters",
+    "version": "1.2.0",
+    "requires_python": "<4.0.0,>=3.11.0",
+    "requires_dist": [
+      "langchain-core<2.0.0,>=1.4.7"
+    ],
+    "download": {
+      "url": "https://files.pythonhosted.org/packages/42/fa/fe89d3109248e51890bd7839ee24576728b4aed7deb61a9f7afe57d7f381/langchain_text_splitters-1.2.0-py3-none-any.whl",
+      "archive_info": {
+        "hash": "sha256=be4e5b288ee7cd5c20c47f540cb359732cb2c83980ce4bab34120f63d1e40f76",
+        "hashes": {
+          "sha256": "be4e5b288ee7cd5c20c47f540cb359732cb2c83980ce4bab34120f63d1e40f76"
+        }
+      }
+    }
+  },
+  {
+    "name": "langsmith",
+    "version": "0.16.8",
+    "requires_python": ">=3.11",
+    "requires_dist": [
+      "anyio<5,>=3.5.0",
+      "distro<2,>=1.7.0",
+      "httpx2<3,>=2",
+      "orjson>=3.9.14; platform_python_implementation != 'PyPy'",
+      "packaging>=23.2",
+      "pydantic<3,>=2",
+      "requests-toolbelt>=1.0.0",
+      "requests>=2.0.0",
+      "sniffio",
+      "typing-extensions<5,>=4.14",
+      "uuid-utils<1.0,>=0.12.0",
+      "websockets>=15.0",
+      "xxhash>=3.0.0",
+      "zstandard>=0.23.0",
+      "aiohttp<4,>=3.14.3; extra == 'aiohttp'",
+      "httpx-aiohttp>=0.1.9; extra == 'aiohttp'",
+      "claude-agent-sdk>=0.1.0; extra == 'claude-agent-sdk'",
+      "google-genai>=1.75; extra == 'gemini-live'",
+      "google-adk>=1.0.0; extra == 'google-adk'",
+      "wrapt>=1.16.0; extra == 'google-adk'",
+      "google-adk>=2.3.0; extra == 'google-adk-live'",
+      "langsmith-pyo3>=0.1.0rc2; extra == 'langsmith-pyo3'",
+      "cachetools>=5.0.0; extra == 'livekit'",
+      "livekit-agents<2,>=1.9.0; extra == 'livekit'",
+      "opentelemetry-api>=1.45.2; extra == 'livekit'",
+      "opentelemetry-exporter-otlp-proto-http>=1.30.0; extra == 'livekit'",
+      "opentelemetry-sdk>=1.30.0; extra == 'livekit'",
+      "openai-agents>=0.0.3; extra == 'openai-agents'",
+      "openai-agents>=0.0.3; extra == 'openai-realtime'",
+      "openai>=1.50; extra == 'openai-realtime'",
+      "opentelemetry-api>=1.45.2; extra == 'otel'",
+      "opentelemetry-exporter-otlp-proto-http>=1.30.0; extra == 'otel'",
+      "opentelemetry-sdk>=1.30.0; extra == 'otel'",
+      "cachetools>=5.0.0; extra == 'pipecat'",
+      "opentelemetry-api>=1.45.2; extra == 'pipecat'",
+      "opentelemetry-exporter-otlp-proto-http>=1.30.0; extra == 'pipecat'",
+      "opentelemetry-sdk>=1.30.0; extra == 'pipecat'",
+      "pipecat-ai>=1.0; extra == 'pipecat'",
+      "pytest>=7.0.0; extra == 'pytest'",
+      "rich>=13.9.4; extra == 'pytest'",
+      "vcrpy>=7.0.0; extra == 'pytest'",
+      "pyjwt[crypto]>=2.8.0; extra == 'sandbox-auth'",
+      "opentelemetry-api>=1.45.2; extra == 'strands-agents'",
+      "opentelemetry-exporter-otlp-proto-http>=1.30.0; extra == 'strands-agents'",
+      "opentelemetry-sdk>=1.30.0; extra == 'strands-agents'",
+      "strands-agents-tools<0.9,>=0.2.0; extra == 'strands-agents'",
+      "strands-agents>=0.1.0; extra == 'strands-agents'",
+      "vcrpy>=7.0.0; extra == 'vcr'"
+    ],
+    "download": {
+      "url": "https://files.pythonhosted.org/packages/9f/c3/6e4612300ff52754a668788e15c1eab8d84f1d977cb473502180db94070f/langsmith-0.16.8-py3-none-any.whl",
+      "archive_info": {
+        "hash": "sha256=f19eff665883d8395938fa42dfc714b4eaa70ad5ed2a2ff4f8615fabb1d2babb",
+        "hashes": {
+          "sha256": "f19eff665883d8395938fa42dfc714b4eaa70ad5ed2a2ff4f8615fabb1d2babb"
+        }
+      }
+    }
+  },
+  {
+    "name": "distro",
+    "version": "1.9.0",
+    "requires_python": ">=3.6",
+    "requires_dist": null,
+    "download": {
+      "url": "https://files.pythonhosted.org/packages/12/b3/231ffd4ab1fc9d679809f356cebee130ac7daa00d6d6f3206dd4fd137e9e/distro-1.9.0-py3-none-any.whl",
+      "archive_info": {
+        "hash": "sha256=7bffd925d65168f85027d8da9af6bddab658135b840670a223589bc0c8ef02b2",
+        "hashes": {
+          "sha256": "7bffd925d65168f85027d8da9af6bddab658135b840670a223589bc0c8ef02b2"
+        }
+      }
+    }
+  },
+  {
+    "name": "langchain-protocol",
+    "version": "0.0.22",
+    "requires_python": "<4.0.0,>=3.10.0",
+    "requires_dist": [
+      "typing-extensions<5.0.0,>=4.13.0"
+    ],
+    "download": {
+      "url": "https://files.pythonhosted.org/packages/71/0a/e96b6ca3b5a7d91af31fd82aee42e65beb6bbe884587e27df5460feee486/langchain_protocol-0.0.22-py3-none-any.whl",
+      "archive_info": {
+        "hash": "sha256=d264998a507b735320c15a7b366051cbf41e21f771bea1b03a911f2c58af02e7",
+        "hashes": {
+          "sha256": "d264998a507b735320c15a7b366051cbf41e21f771bea1b03a911f2c58af02e7"
+        }
+      }
+    }
+  },
+  {
+    "name": "sniffio",
+    "version": "1.3.1",
+    "requires_python": ">=3.7",
+    "requires_dist": null,
+    "download": {
+      "url": "https://files.pythonhosted.org/packages/e9/44/75a9c9421471a6c4805dbf2356f7c181a29c1879239abab1ea2cc8f38b40/sniffio-1.3.1-py3-none-any.whl",
+      "archive_info": {
+        "hash": "sha256=2f6da418d1f1e0fddd844478f41680e794e6051915791a034ff65e5f100525a2",
+        "hashes": {
+          "sha256": "2f6da418d1f1e0fddd844478f41680e794e6051915791a034ff65e5f100525a2"
+        }
+      }
+    }
+  }
+]

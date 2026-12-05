@@ -83,6 +83,7 @@ backend/uv.lock
 # Python AI本机配置与凭据。
 /ai-service/config/application-local.yaml
 /ai-service/.venv/
+/ai-service/.local/mineru-probe/
 
 /ai-service/config/application-migration.local.yaml
 
