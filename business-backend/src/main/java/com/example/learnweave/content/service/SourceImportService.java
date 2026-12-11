@@ -10,6 +10,8 @@ public interface SourceImportService {
     record Prepared(String uploadId, Instant expiresAt, Instant confirmBy, UploadGrant upload) {}
     record Preparation(Prepared data, boolean replayed) {}
     Preparation prepare(String owner, String collection, String key, String fileName, long bytes);
+    Preparation prepare(String owner, String collection, String key, String fileName, long bytes,
+                        boolean externalProcessingConsent);
     // 回执随发布事务保存，可重放同一 HTTP 状态与数据。
     record Processing(String jobId, String statusUrl) {}
     record Published(String sourceId, String sourceVersionId, boolean reused, Processing processing) {}
@@ -20,7 +22,12 @@ public interface SourceImportService {
                         boolean slotReleased, String cleanupState, Instant updatedAt) {}
     record JobStatus(String jobId, String state, int attempt, String failureCode,
                      boolean retryable, String resultId, Instant updatedAt) {}
-    record Text(String sourceId, String sourceVersionId, String parsingRevisionId, String text) {}
+    record Text(String sourceId, String sourceVersionId, String parsingRevisionId, String text,
+                List<java.util.Map<String,Object>> blocks) {
+        public Text(String sourceId,String sourceVersionId,String parsingRevisionId,String text) {
+            this(sourceId,sourceVersionId,parsingRevisionId,text,List.of());
+        }
+    }
     record Retry(String jobId, String retryOfJobId) {}
 
     // 原件可用性未在列表逐项 HEAD；null 表示未知，不能把解析可读性当作原件仍在。
@@ -41,5 +48,28 @@ public interface SourceImportService {
     Text text(String owner, String source, String version);
     Retry retry(String owner, String source, String version, String job);
     byte[] readProcessingInput(UUID job, int attempt, UUID token);
+    byte[] readPdfProcessingInput(UUID job, int attempt, UUID token);
+
+    record ProcessingConfiguration(long configVersion, String mineruModelVersion,
+            com.example.learnweave.platform.PdfProcessingLimits limits, String mineruApiKey) {
+        @Override public String toString() {
+            return "ProcessingConfiguration[configVersion=" + configVersion + ", credentials=REDACTED]";
+        }
+    }
+    ProcessingConfiguration processingConfiguration(UUID job, int attempt, UUID token);
+    ProcessingConfiguration pdfProcessingConfiguration(UUID job, int attempt);
+    void acceptPdfCandidate(UUID job, int attempt, UUID token, tools.jackson.databind.JsonNode candidate);
+    void acceptPdfArtifact(UUID job, int attempt, UUID token, UUID artifactId,
+                           String mediaType, int pageNumber, int width, int height,
+                           String sha256, byte[] bytes);
+    void failPdfTask(UUID job, int attempt, UUID token, tools.jackson.databind.JsonNode body);
+    record PdfReview(String sourceId,String sourceVersionId,String jobId,long reviewVersion,
+                     tools.jackson.databind.JsonNode candidate,List<java.util.Map<String,Object>> pages) {}
+    record PdfPageChange(long expectedVersion,int pageNumber,String reviewStatus,
+                         List<tools.jackson.databind.JsonNode> blockEdits) {}
+    PdfReview pdfReview(String owner,String source,String version,String job);
+    PdfReview updatePdfPage(String owner,String source,String version,String job,PdfPageChange change);
+    String publishPdfReview(String owner,String source,String version,String job,long expectedVersion);
+    byte[] readPdfArtifact(String owner,String source,String version,String job,String artifact);
 
 }

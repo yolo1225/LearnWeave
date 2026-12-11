@@ -8,6 +8,7 @@ export interface UploadTask {
   state: State; loaded: number; total: number | null; message: string
   uploadId?: string; result?: PublishedSource; attempted: boolean; transferred: boolean
   cancelRequested: boolean; controller?: AbortController; busy: boolean; retryable?: boolean
+  externalProcessingConsent: boolean
 }
 export const uploadQueue = reactive({ tasks: [] as UploadTask[], paused: false, revision: 0 })
 // 客户端传输并发初值；服务端配额仍独立校验。
@@ -24,10 +25,11 @@ export function friendlyError(error: unknown) {
   }
   return '操作暂时未完成，请稍后重试。'
 }
-export function addUploads(files: File[], collectionId: string, collectionName: string) {
+export function addUploads(files: File[], collectionId: string, collectionName: string, externalProcessingConsent = false) {
   for (const file of files) uploadQueue.tasks.push({ id: crypto.randomUUID(), collectionId, collectionName, file,
     key: crypto.randomUUID(), state: 'waiting', loaded: 0, total: file.size, message: '', attempted: false,
-    transferred: false, cancelRequested: false, busy: false })
+    transferred: false, cancelRequested: false, busy: false,
+    externalProcessingConsent: /\.pdf$/i.test(file.name) && externalProcessingConsent })
   pump()
 }
 function pump() {
@@ -61,7 +63,7 @@ async function cancelOnServer(task: UploadTask, epoch: number) {
   try {
     if (!task.uploadId) {
       // 授权响应丢失时重放原命令，找回登记后再取消，不能另开登记。
-      const grant = await prepareSourceUpload(task.collectionId, task.file, task.key)
+      const grant = await prepareSourceUpload(task.collectionId, task.file, task.key, task.externalProcessingConsent)
       if (epoch !== generation) return
       task.uploadId = grant.uploadId
     }
@@ -95,7 +97,7 @@ async function run(task: UploadTask) {
     }
     if (!task.transferred) {
       task.state = 'preparing'
-      const grant = await prepareSourceUpload(task.collectionId, task.file, task.key)
+      const grant = await prepareSourceUpload(task.collectionId, task.file, task.key, task.externalProcessingConsent)
       if (epoch !== generation) return
       task.uploadId = grant.uploadId
       if (task.cancelRequested) { await cancelOnServer(task, epoch); return }
@@ -187,7 +189,8 @@ export async function restoreUploadQueue(userId: string) {
       const task: UploadTask = reactive({ id: crypto.randomUUID(), collectionId: row.collectionId, collectionName: '已保存的上传',
         file: new File([], '刷新前的上传任务'), key: row.key, uploadId: row.uploadId,
         state: 'confirming', loaded: 0, total: null, message: '正在恢复任务状态…', attempted: true,
-        transferred: false, cancelRequested: row.cancelRequested === true, busy: false })
+        transferred: false, cancelRequested: row.cancelRequested === true, busy: false,
+        externalProcessingConsent: false })
       uploadQueue.tasks.push(task)
       try {
         const status = await getUploadStatus(task.collectionId, task.uploadId!)

@@ -25,7 +25,8 @@ public class SourceUploadController {
         this.service = service;
     }
 
-    public record Request(@NotNull String fileName, @NotNull Long byteSize) {}
+    public record Request(@NotNull String fileName, @NotNull Long byteSize,
+                          boolean externalProcessingConsent) {}
 
     @PostMapping
     public ResponseEntity<ApiResponse<SourceImportService.Prepared>> prepare(
@@ -36,7 +37,9 @@ public class SourceUploadController {
             throw new BusinessException(HttpStatus.UNAUTHORIZED, "AUTH_REQUIRED", "请重新登录");
         }
         SourceRequestPolicy.requireQueryParameters(request);
-        var result = service.prepare(identity.userId(), collectionId.toString(), key, body.fileName(), body.byteSize());
+        var result = body.externalProcessingConsent()
+                ? service.prepare(identity.userId(), collectionId.toString(), key, body.fileName(), body.byteSize(), true)
+                : service.prepare(identity.userId(), collectionId.toString(), key, body.fileName(), body.byteSize());
         Object requestId = request.getAttribute(RequestIdFilter.ATTRIBUTE_NAME);
         // 签名 URL 提供临时写入权限，不进入客户端缓存。
         return ResponseEntity.status(result.replayed() ? 200 : 201)

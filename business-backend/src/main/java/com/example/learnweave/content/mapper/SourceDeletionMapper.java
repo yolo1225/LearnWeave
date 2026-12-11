@@ -11,6 +11,7 @@ public interface SourceDeletionMapper {
                String state, String stage, Long objectId, String uploadId, Long byteSize,
                int attempt, String failureCode, LocalDateTime requestedAt, LocalDateTime updatedAt) {}
     record Original(long objectId, String uploadId, long byteSize) {}
+    record PdfArtifactToDelete(long jobId,String jobPublic,String uploadId,String artifactId,long byteSize,String owner,String state) {}
 
     @Select("SELECT id,lifecycle,epoch FROM content_sources WHERE owner=#{owner} AND public_id=#{source} FOR UPDATE")
     Root root(@Param("owner") String owner, @Param("source") String source);
@@ -49,6 +50,12 @@ public interface SourceDeletionMapper {
     int retryLinks(@Param("source") long source);
     int jobsDelete(@Param("source") long source);
     int admissions(@Param("source") long source);
+    List<PdfArtifactToDelete> pdfArtifacts(@Param("source") long source);
+    int deletePdfArtifacts(@Param("source") long source);
+    int deletePdfReviewPages(@Param("source") long source);
+    int deletePdfReviewCandidates(@Param("source") long source);
+    int refundPdfArtifactBytes(@Param("owner") String owner,@Param("used") long usedBytes,
+                               @Param("reserved") long reservedBytes);
     @Delete("DELETE FROM content_source_versions WHERE source_id=#{source}")
     int versions(@Param("source") long source);
     @Select("SELECT COUNT(*) FROM content_source_versions WHERE object_id=#{object}")

@@ -1,28 +1,28 @@
 # M2 统一 PDF 接入：从原件到可追溯的图文与表格
 
-> 文档版本：0.6；状态：开发教程草案，文字、纯扫描和页间混合的单样本已通过 MinerU v4 公共 API；真实质量标注和左右对照校对联调待执行；更新：2026-12-05。
+> 文档版本：0.11；状态：实施记录与教程草案（真实依赖验收及逐文件复现步骤待完成）；PDF配置、持久worker、候选及派生件接收、左右校对与不可变发布已有代码；更新：2026-12-06。
 > 维护角色：项目维护者；适用范围：路线图 S2 的 PDF 接入，不包含独立图片上传的完整实施。
 
 本切片接在“集合上传不可变原件”之后，为阅读、校对及 S3 索引提供正式解析修订。首版只接收 PDF，不包含独立图片上传；目标覆盖普通、扫描、页间混合、同页混合 PDF，保留文字、图片和表格出处。校对页面左侧展示原 PDF 当前页、右侧展示该页解析结果，学习者自行判断并可修改、确认或跳过；首版不要求区域高亮。完整结果未取回或校验失败时，整份 PDF 重新发起新 attempt，不做页级 OCR 缓存或跨 attempt 拼接。视觉模型解图和跨页表格智能拼接暂缓。
 
-**阅读须知：本文是依据设计编写的实施教程草案，并非可直接复制全部文件后运行的完成版。** 当前没有 MinerU 依赖、v2 Schema、图表存储迁移和校对页面；这些关键实现仍待执行，不能用示意接口代替完整实现。本篇先提供完整学习路径、文件级改造边界、公共API查证依据和验收方法。待版本及真实输出样本固定后，应在相应步骤补入经过验证的完整实现代码，方可把教程状态升级为“可复现实施”。本文不建立新的项目排期，顺序仍以[项目路线图](../development-roadmap.md)为准。
+**阅读须知：功能代码主链已接入，但尚未完成真实环境验收，不能据此认定生产可用。** 已实现管理员可视化配置/密钥加密/动态限制、Java持久任务派发、Python worker与MinerU batch检查点、v2候选回传、Java校验、私有OSS派生图存储、左右原页校对、不可变修订发布和索引请求登记；配置页可在API密钥等条件满足后启用 PDF。当前缺口是 MySQL V13/V14真实迁移、真实OSS及浏览器联调、真实PDF业务请求和复杂扫描质量验收。顺序仍以[项目路线图](../development-roadmap.md)为准。
 
 > 历史证据说明：`evidence/pdf-research-2026-12-04/` 保留调研当天0.3.84基线及原始摘要。其离线脚本的版本冲突断言针对旧依赖，不能作为升级后回归命令；SDK/Loader结构输出的源码发现仍需结合真实API验收。当前升级验证见[LangChain迁移教程](M2_LangChain文档与检索迁移.md)。
 
 ## 1. 涉及角色与用例图
 
 - 学习者：上传自己的 PDF，查看处理状态，对照原页校对，读取图片/表格，删除来源。
-- 管理员：维护解析配置和生效状态；该权限不授予他人私人正文访问权。配置页面待实施。
+- 管理员：维护解析配置和生效状态；该权限不授予他人私人正文访问权。平台配置页面已实现。
 - Python 文档处理服务：以服务身份执行受限任务，回传候选；它是系统协作者，不是可登录的人类角色。
 
-以下为目标方案，所有新增 PDF 用例均待实施。
+以下边界内的代码已实现；图中的整链路仍需真实依赖验收。
 
 ```mermaid
 flowchart LR
   learner[学习者]
   admin[管理员]
   worker[Python 文档处理服务]
-  subgraph boundary[LearnWeave 统一 PDF 接入：待实施]
+  subgraph boundary[LearnWeave 统一 PDF 接入：代码已接入，真实集成验收待完成]
     upload([上传 PDF 并查看状态])
     parse([受限解析与保存逐页候选])
     review([对照原页校对或跳过])
@@ -40,7 +40,7 @@ flowchart LR
 
 ## 2. 完整链路图
 
-图中上传、来源和文本任务已有基础，PDF 分流、图表、逐页校对及 v2 发布为目标设计。
+图中实现事实以代码调用链为准；公共API真实业务调用、MySQL迁移和浏览器/OSS验收待执行。
 
 ```mermaid
 flowchart TD
@@ -88,18 +88,18 @@ AC-R9-01 要求文本/扫描/混合 PDF 的解析与页码出处；AC-R9-02 要�
 
 | 入口 | 当前事实 | 本切片要补的边界 |
 | --- | --- | --- |
-| `frontend/src/stores/uploadQueue.ts`、`frontend/src/api/sources.ts`、`frontend/src/components/CollectionSourcesPage.vue` | 已有上传队列和来源界面 | 能力驱动的 PDF 准入、页状态、图表和校对 |
+| `frontend/src/stores/uploadQueue.ts`、`frontend/src/api/sources.ts`、`frontend/src/components/CollectionSourcesPage.vue` | 已有上传队列、动态能力和外发授权确认 | 浏览器端到端验收；当前不要求bbox区域高亮 |
 | `business-backend/src/main/java/com/example/learnweave/content/controller/SourceUploadController.java` | 准备、确认、状态、取消接口已存在 | 沿用接口，不另建 PDF 专用上传链 |
 | 同目录 `SourceController.java` | 来源、原件、任务、正文和重试入口 | 扩展 PDF 修订读取；新增接口不能冒充现有 |
-| `business-backend/src/main/java/com/example/learnweave/content/service/impl/SourceAcceptancePolicy.java` | 只收 TXT/Markdown，20 MiB 常量，实物核验拒绝 PDF | 配置快照和按核验媒体类型的策略 |
-| `business-backend/src/main/java/com/example/learnweave/content/storage/SourceProcessingClient.java` | 发 v1 文本命令，按 textRange 验证结果 | 协议协商、PDF 页区域及图表验证 |
+| `business-backend/src/main/java/com/example/learnweave/content/service/impl/SourceAcceptancePolicy.java` | 从配置修订读取文件上限；PDF准入检查开关与MinerU密钥 | 验证真实配置、迁移与上传链路 |
+| `business-backend/src/main/java/com/example/learnweave/content/storage/SourceProcessingClient.java` | 文本走 v1；PDF由 `acceptPdf` 发 v2任务受理身份 | Python候选与Java正式发布的业务集成验收 |
 | `business-backend/src/main/java/com/example/learnweave/content/dto/SourceProcessingResult.java` | 有 PageLocator 类型，但没有图表结果模型 | 有类型的 v2 负载；类型存在不等于业务支持 |
 | `ai-service/app/source_processing.py` | 严格文本 Loader，命令只接受两种文本媒体类型 | 增加 PDF 处理器路由与配置快照 |
-| `ai-service/app/main.py` | 同步处理后保存短期结果，可按 job/attempt 查询 | 持久页候选、受限执行及长任务恢复 |
+| `ai-service/app/main.py` | 提供PDF任务受理及候选读取；worker持久轮询 | worker中断恢复、远端超时及真实数据库验收 |
 | `ai-service/app/pdf_text.py` | pypdf 提取实验，50 MiB/200 页等硬编码；无 OCR，未找到业务调用 | 不作为统一解析器；迁移时处理掉被替代路径 |
 | `ai-service/requirements.txt` | pypdf 6.9.2、langchain-core 1.9.0、text-splitters 1.2.0、langsmith SDK 0.16.8；无 MinerU | 先验证依赖，再更新输入清单及锁文件 |
 
-直觉误区：已有 `PageLocator` 或 `pdf_text.py` 就能打开上传开关。实际原因：准入、任务模型、结果验证、正式存储和页面均未连通，单个类不能证明端到端支持。
+直觉误区：任一组件有代码或构建通过就代表PDF端到端可用。实际原因：功能实现与MySQL/OSS/浏览器/供应商业务验收是不同证据层级。
 
 ## 4. 演进与裁剪
 
@@ -113,7 +113,7 @@ AC-R9-01 要求文本/扫描/混合 PDF 的解析与页码出处；AC-R9-02 要�
 | 能并发 | 确有多 worker 需求或并发验收失败 | 扩容前验证统一锁序、领取冲突与资源槽；首版不为假设规模增分布式锁 |
 | 生产级 | 第二设备试用、运行指标及恢复门槛进入交付 | TLS、监控、容量实测、备份恢复和删除重放，沿 S9 闭合 |
 
-**当前停点是设计与查证阶段，目标业务代码尚未开始。** 实施先连通单 worker 最小链，再闭合故障档，不把所有生产机制一起塞进第一段客户端演示。
+**当前停点是代码主链已接入、真实集成验收未完成。** `mineru_client.py` 在创建batch后、上传前持久保存检查点；`pdf_execution.py` 与Alembic 0005保存attempt与供应商提交阶段；worker在既有batch状态下继续查询，不重复申请/上传。Java接收PDF候选和图片，人工校对后生成不可变修订并触发索引请求。仍须验证任务服务重启恢复、超时政策、数据库迁移、OSS权限/清理、浏览器交互与真实PDF业务质量；PDF启用不等于这些验收已通过。
 
 | 机制 | 真实引入理由 | 无该场景时的最小版本 | 责任分类 |
 | --- | --- | --- | --- |
@@ -247,36 +247,36 @@ PDF和MinerU结果包留在被Git忽略的 `ai-service/.local/mineru-probe/`。�
 
 ## 6. 接口设计
 
-表中 `{id}` 均为公开 UUID；大小为整数 bytes，页号对用户为从 1 起的物理页。现有接口只确认存在及文本能力，PDF 字段仍待扩展；新增接口均是设计状态。现有响应外壳及完整错误模型以[Java API](../api-java.md)、[Python OpenAPI](../../ai-service/openapi.json)为准，不能直接拿下面简表生成运行契约。
+表中 `{id}` 均为公开 UUID；大小为整数 bytes，页号对用户为从 1 起的物理页。下表区分当前已实现路径与待现场验证事项；完整响应外壳以[Java API](../api-java.md)及源码为准。
 
 ### 6.1 学习者接口
 
 | 方法与路径、状态 | 用途/调用方与鉴权 | 核心入参：类型、必要性、约束 | 核心出参 | HTTP 与业务含义 |
 | --- | --- | --- | --- | --- |
-| `POST /api/v1/collections/{collectionId}/source-uploads`；已有，PDF 待扩展 | 前端准备上传；登录且拥有集合，写操作沿用 CSRF/Origin | `fileName:string` 必填安全文件名；`byteSize:long` 必填正数；`Idempotency-Key:string` 必填，同键同体 | 上传登记、受限上传授权；拟增加 `configVersion:string` 及生效限制 | 201 新登记/200 重放；401 未登录；404 无权；409 异体冲突；413 `SOURCE_TOO_LARGE`；415 `UNSUPPORTED_SOURCE_FORMAT`；429 限流；503 依赖故障 |
+| `POST /api/v1/collections/{collectionId}/source-uploads`；已实现 | 前端准备上传；登录且拥有集合，写操作沿用 CSRF/Origin | `fileName:string`、`byteSize:long` 必填；PDF另需 `externalProcessingConsent:boolean=true`；`Idempotency-Key:string` 必填 | 上传登记、配置版本与额度快照、受限上传授权 | 201新登记/200重放；413 `SOURCE_TOO_LARGE`；415 `UNSUPPORTED_SOURCE_FORMAT`或未启用；409异体冲突；其余依Java API |
 | `POST /api/v1/collections/{collectionId}/source-uploads/{uploadId}/complete`；已有 | 前端确认；同一所有者 | 必填空对象 `{}`；服务端按登记快照核验，不接受客户端改限额 | 来源/快照/任务身份及受理状态 | 成功码沿当前实现；PDF 完整 Schema 待补；404 无权，409 状态冲突，422 实物不符，503 存储故障 |
-| `GET /api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}`；已有，页进度待扩展 | 前端查状态；来源归属验证 | 路径 UUID 必填且同属来源 | 任务状态；拟增加逐页方法/质量/失败范围及校对版本 | 200；401；404；503；不能将待校对映射成功 |
-| `POST /api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}/retry`；已有，PDF行为待扩展 | 用户显式重试；登录所有者 | 空对象必填及现行幂等约束；PDF失败时服务端创建完整文件新attempt，不复用部分页 | 新任务及历史重试关联，字段以当前契约为准 | 受理/复用按当前接口；409 不可重试；404；503；需再次调用时前端先提示可能计费 |
+| `GET /api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}`；已实现 | 前端查状态；来源归属验证 | 路径 UUID 必填且同属来源 | 当前任务状态和失败码；PDF候选另用校对读取接口 | 200；401/404；503 |
+| `POST /api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}/retry`；已实现 | 用户显式重试；登录所有者 | 空对象；失败PDF创建完整文件新attempt，不复用页结果 | 新任务及历史尝试关联 | 受理/复用按当前接口；失败不可重试409；需再次调用时前端提示可能计费 |
 | `GET /api/v1/sources/{sourceId}/versions/{versionId}/original`；已有 | 原页核对；登录且可读来源 | 路径 UUID 必填、匹配归属 | 受控原件流 | 200；401；404；503，不公开 OSS key |
-| `GET /api/v1/sources/{sourceId}/revisions/{revisionId}/artifacts/{artifactId}/access`；拟议 | 前端显示图片/表格预览；来源、修订和实际引用授权 | 路径 UUID 必填；候选 `jobId:UUID` 条件必填并校验校对阶段 | `artifactId:UUID`、`mediaType:string`、`width/height:int`、`expiresAt:string`、短期 `url:string` | 200；401；404 无权/不匹配；409 未就绪；503；`no-store` |
+| `GET /api/v1/sources/{sourceId}/versions/{versionId}/processing-jobs/{jobId}/pdf-review/artifacts/{artifactId}`；已实现 | 前端读取校对/正式图表；登录且拥有来源 | 路径身份必须匹配当前候选或已发布引用 | 私有OSS派生内容流，`no-store` | 200；404无权/不存在；冲突或存储错误按API错误模型 |
 
-能力读取、页候选读取、校对提交以及修订图文正文接口的**完整路径和 Schema 尚未定稿**，本篇不杜撰成现有 API。落地前必须补齐接口表：校对至少包含 `expectedVersion`、`pageNumber`、`baseBlockId`、替换块或显式 skip，并定义 409 基线冲突。此项未补齐时，不能宣称本教程可复现完整阅读/校对链。
+PDF准入能力、校对候选读取、页提交与发布路径已实现；校对提交以 `expectedVersion`、`pageNumber`、`reviewStatus` 和块编辑列表做CAS。逐项字段以 `SourceController`、`SourceImportService` 和 [Java API](../api-java.md) 为准，真实HTTP/DB联调仍需执行。
 
 ### 6.2 服务间接口
 
 | 方法与路径、状态 | 用途/鉴权 | 核心入参 | 核心出参 | HTTP 与业务含义 |
 | --- | --- | --- | --- | --- |
 | `GET /internal/v1/source-processing-inputs/{jobId}`；已有 | Python 取原件；服务身份 + `X-Task-Token`，验证 attempt/租约 | `attempt:int` 必填正数；job UUID | 原件字节流；按快照大小及摘要核验 | 200；404/409/410 失效或撤权；503 依赖故障，具体沿代码 |
-| `POST /internal/v1/source-processing-tasks`；已有 v1，v2 待实施 | Java 请求 Python；服务身份 | `schemaVersion:string`、job/version UUID、`attempt:int`、`leaseToken:UUID`、媒体类型、处理器版本、配置与输入摘要、`byteSize:int` 必填；v2 需扩展页范围及服务端配置快照 | 当前 v1 是完整文本结果；目标 v2 是受理身份/可恢复候选，完整异步响应待定稿 | 当前 200；409 冲突；422 请求/处理无效；503 不可用；不可声称已有 202 异步受理 |
-| `GET /internal/v1/source-processing-tasks/{jobId}/{attempt}/result`；已有 v1 | Java 丢失响应后查询；服务身份 + 任务 token | job UUID、正整数 attempt，任务 token 必填 | 当前结果载荷；目标 v2 页候选和图表清单待扩展 | 200；404 `PROCESSING_RESULT_NOT_FOUND`，不能遇到404就自动创建新任务 |
-| `POST /internal/v1/source-processing-tasks/{taskId}/artifacts`；拟议 Java 接口 | Python 登记派生件；服务身份、任务租约/epoch | `clientArtifactId:string`、`attempt:int`、`leaseToken:UUID`、`inputHash:string`、kind、页号、区域、媒体类型、字节及 SHA-256 必填且受配置限制 | `artifactId:UUID` 与精确对象短期写入授权 | 创建/重放成功码待 Schema 固定；404 无权；409 异体/代次冲突；413 容量超限；503 依赖 |
-| `POST /internal/v1/source-processing-tasks/{taskId}/artifacts/{artifactId}/complete`；拟议 | Python 确认；同任务服务授权 | 路径 UUID、attempt/token 必填；不得指定任意 key | artifact 身份及核验状态；未核验不能返回 available | 成功码与异步核验响应待定；404；409；413；503 |
+| `GET /internal/v1/source-processing-inputs/{jobId}/configuration`；已实现 | Python受理任务取冻结配置；服务Bearer + `X-Task-Token`及有效PDF租约 | job UUID、`attempt:int`必填 | `configVersion`、`mineruModelVersion`、`limits`、短时明文`mineruApiKey` | 200 `no-store`；401/404/503；凭据不能写日志 |
+| `POST /internal/v1/pdf-tasks`；已实现 | Java派发Python持久worker；服务Bearer | v2 schema、job/version、attempt、leaseToken、媒体类型、输入/配置摘要必填 | 202持久受理状态 | 409冲突；422输入无效；503依赖不可用 |
+| `POST /internal/v1/pdf-review-candidates/{job}/{attempt}`及`/failure`；已实现 | Python回传候选/失败；服务Bearer + `X-Task-Token` | 候选须匹配来源、尝试、配置与原件摘要 | 接收或稳定失败状态 | 202；冲突/无权/资源超限按业务错误码 |
+| `POST /internal/v1/source-processing-inputs/pdf-review-candidates/{job}/{attempt}/artifacts/{artifactId}`；已实现 | Python上传派生图；服务Bearer、任务token | PNG/JPEG字节、页号、宽高和SHA-256必填并按快照限额校验 | Java登记、私有OSS持久存储及额度结算 | 202；404撤权/不匹配；409冲突；413超限；503存储故障 |
 
-`taskId` 在新增接口落地前需与既有 `jobId` 明确一一映射，不能引入两个无约束身份。v2 用 `(jobId, attempt)` 幂等受理，同身份异输入冲突。结果按大小受限读取；未来页列表需游标和固定候选版本，不能把分页期间变化的候选混成一个摘要。确切分页字段待完整 Schema 定稿。
+`jobId` 与 `attempt` 是跨服务稳定身份；同身份异输入/配置冲突必须拒绝。当前完整候选作为一个受限结果提交，学习者按页读写校对状态，CAS冲突后刷新候选。
 
 ## 7. 实现总览与逐步实施
 
-职责顺序是：前端展示能力 → Java 受理及冻结配置 → Python 获取原件 → 受限 worker 产出页候选 → Java 管理派生件 → Java 事务发布 → 前端授权读取 → S3 消费正式修订。下面的“修改/新建”均指**读者未来实施的操作**，本次只写文档。
+职责顺序是：前端展示能力 → Java受理/冻结配置 → Python持久worker取原件 → MinerU公共API → Python规范候选 → Java接收/OSS派生件 → 学习者校对 → Java事务发布/请求索引。下列步骤解释由需求与风险推导出的实现顺序；当前代码入口和验证状态汇总在第9.2节，旧草案中“未来/待新建”的文件名以现存源码为准，不可照旧复制新建。
 
 ### 步骤 1：留存基线，确认没有隐形 PDF 入口
 
@@ -436,11 +436,56 @@ python -m unittest discover -s tests -v
 
 Java 和前端完整验证命令沿各自目录规则、包管理器及新增测试清单补入；当前没有 PDF 测试类，不能编造一个可运行的类名。真实公共API、数据库、OSS、浏览器各层分开留证，替身通过不等于真实解析质量达标。
 
-### 9.2 本次编写的证据与未完成项
+### 9.2 当前代码与验证记录
 
-截至2026-12-04的离线调研阶段只读核对代码和官方发行包、执行8项合成核验；当时未调用真实公共API。2026-12-05完成首份PDF的API样本探查，结果与限制见[样本记录](#pdf-live-sample)。尚未迁移业务数据库或执行S2业务验收。
+**工作区基线**：HEAD 为 `11bc72e3cf5eac3b11df297ca2145e1f82b69a19`，以下包含尚未提交的改动；不是该提交已交付全部 PDF 功能的声明。核验日期 2026-12-06。
 
-教程完成前还需补齐：锁定客户端/API选项及可运行调用；v2 完整 Schema/跨语言摘要向量；配置/页候选/校对/图文读取的完整接口；逐文件完整实现代码和迁移；真实资源隔离；前后端完整操作与验证命令；实施提交及实际样本结果。它们是**本教程的未完成记录**，实施先后仍服从项目路线图，不另立计划。
+- 配置/准入：Flyway V13、`PlatformConfigService*`、`PlatformSecretCipher`、`PdfProcessingLimits` 与 `PlatformConfigPage.vue` 保存版本化文件/处理限制、模型、密钥状态及TopK。上传值从服务端配置读取；PDF开关在密钥和加密配置满足后可启用。`PLATFORM_CONFIG_ENCRYPTION_KEY` 是服务部署密钥，不需要新增YAML或把API Key发到聊天。
+- 任务/供应商：Java `SourceProcessingDispatcher` 将PDF任务按 `source-processing-2` 发给Python `/internal/v1/pdf-tasks`。Python受理时通过任务授权读取Java冻结配置，并加密保存短期执行凭据。`PdfExecutionStore` 与 Alembic `0005` 持久化attempt/batch/状态；`0006` 新增按配置计算的供应商等待截止时间。batch创建后先保存检查点再上传；未知提交状态不自动重新提交。
+- 候选/派生资源：`mineru_archive.py` 有界校验ZIP；`pdf_normalization.py`、`pdf_candidate.py`、JSON Schema、`pdf_table.py`、`pdf_image.py` 将结构候选限定为文本/图片/表格。Python向Java提交候选和图片；Java按任务/来源授权核验，派生PNG/JPEG写私有OSS并预留/结算用户空间。删除链已加入派生图记录清理；真实OSS和额度联调未执行。
+- 校对/发布：`SourceController` 与 `PdfReviewWorkspace.vue` 提供左右原页和解析结果、块/单元格编辑、确认/跳过及CAS版本；未处理页阻止发布。Java发布不可变解析修订、绑定图表引用，并在有文本时登记索引请求。前端构建通过，但真实浏览器流程未执行。
+- 数据最小化：Java确认候选和派生资源接收后，Python只保留不含正文/图片/凭据的候选摘要，并清除执行库中的派生图片字节；失败或提交状态未知时清除密钥密文，避免执行凭据长期滞留。
+- PDF预览：`PdfSourcePreview.vue` 使用 `pdfjs-dist` 6.5.438，按需加载当前页canvas、释放翻页/关闭后的资源；没有文字选择层或bbox区域高亮，符合首版要求。
+- 本轮连接修复：FastAPI后台循环以 `transport` 参数调用 `process_pdf_once`，函数原先不接收该参数，导致每轮在worker入口抛 `TypeError`；现已修正签名，并将 transport 传至 MinerU 客户端。端到端替身也补上 batch 创建后先保存检查点的真实回调顺序。
+- 当前限制：供应商等待期限持久化，并在worker重新领取任务时检查；单次在途HTTP请求的最大阻塞仍由客户端连接/读取超时约束，未实现远端取消，也无法撤回供应商已接收文件。跨attempt不缓存OCR页结果，失败后由学习者明确确认整文件重试。
+
+依赖核对：npm 已确认 pdfjs-dist 6.5.438 的 Node 要求为 >=22.13.0 或 >=24，本机22.22.0满足；PyPI Pillow 13.0.0 要求 Python >=3.11，当前3.12满足。Pillow 的延迟解码及解压炸弹行为按 [官方 Image 文档](https://pillow.readthedocs.io/en/stable/reference/Image.html)核对，不能只检查扩展名或文件头后直接展示。
+
+在已有 Python 环境与 Node/Java 环境中复核，命令分别在对应子目录运行：
+
+```powershell
+# ai-service：单元/替身及可选环境测试；不发起 MinerU API 请求。
+.\.venv\Scripts\python.exe -m unittest discover -s tests -q
+.\.venv\Scripts\python.exe -m pip check
+# 仅复核本地既有 ZIP；这些是验证夹具限额，不代表管理员生效配置。
+.\.venv\Scripts\python.exe tools/check_pdf_candidates.py .local/mineru-probe/result.zip --pages 23
+.\.venv\Scripts\python.exe tools/check_pdf_candidates.py .local/mineru-probe/scanned-result.zip --pages 2
+.\.venv\Scripts\python.exe tools/check_pdf_candidates.py .local/mineru-probe/mixed-result.zip --pages 3
+# business-backend：真实 MySQL 测试按环境变量条件运行，跳过必须单列。
+.\mvnw.cmd -q test
+# frontend：构建与逻辑测试不代替浏览器验收。
+npm run build
+npm run lint
+npm run test
+```
+
+| 验证 | 实际结果 | 证据与边界 |
+| --- | --- | --- |
+| Java 全测 | 102项，0失败/错误，24项跳过 | `business-backend/target/surefire-reports/`；MySQL真实迁移未验收 |
+| Python 全测 | 47项，0失败，1项跳过；`pip check`通过 | 覆盖任务加密、batch检查点、候选回传、等待期限、派生图片总量限制、成功传输后清理私密正文/图片、ZIP/API替身、v2/表格/图片 |
+| 前端 | build通过；8项测试通过 | PDF渲染分块约503KB，Vite有大chunk提示；未执行浏览器人工校对流程 |
+| 既有真实ZIP离线转换 | 23页：224块/9表/22图；2页扫描：10块/2表/2图；3页混排：11块/1表/1图 | 全部页待人工校对；[机器摘要](evidence/pdf-candidate-validation-2026-12-06.json)，不代表识别准确率 |
+| MinerU业务请求 | 本次未发起 | 复用本机既有结果包；沿用之前公共API探针记录 |
+
+Java全测包含既有的预期错误日志；构建最终 `BUILD SUCCESS`。前端运行 `npm run build` 及 `npm run test` 均通过；build仍有PDF预览chunk约503KB的体积提示。
+
+23页样本第13页有一个供应商 table 块既无 table_body，也无 img_path。它保留为结构未知的待校对块，不能伪造表格或算作已核实内容；后续校对发布必须阻止这类未解决结构自动进入正式索引。
+
+### 9.3 未完成项
+
+代码主链已经接入，但S2仍不满足验收完成条件：MySQL真实V13/V14迁移及Alembic 0005/0006数据库部署未验证；真实OSS写入、派生额度结算、删除与恢复未联调；浏览器上传→校对→发布→阅读未做端到端验收；本轮没有发起真实MinerU业务请求，也没有复杂真实扫描质量数据。教程第7节仍保留早期逐步实施草案中的部分“未来修改”表述和示例，尚未整理成逐文件完整可复现代码教程；使用时以9.2当前代码路径为准，不能照旧步骤重复创建文件。
+
+配置 MinerU 密钥的产品入口是管理员平台配置页面；服务端必须先设置 `PLATFORM_CONFIG_ENCRYPTION_KEY` 为 Base64 编码的32字节随机主密钥。主密钥属于运维配置，不经页面管理，不提交仓库，不发到聊天。无需为本次离线复核配置或外发新凭据。
 
 ## 10. 术语表
 
@@ -456,10 +501,15 @@ Java 和前端完整验证命令沿各自目录规则、包管理器及新增测
 | epoch | 授权代次，撤权后递增，使旧任务身份不能再次发布内容。 |
 | CAS | 比较基线版本后才更新的方法，用于识别并发覆盖。 |
 | 检查点 | 已持久保存且有摘要/配置依据的执行进度，恢复前必须核验兼容性。 |
+| 供应商等待期限 | 从PDF任务受理起限制worker继续等待与轮询的时间；它不能取消已在MinerU运行的任务。 |
 | 规范文本投影 | 从图文结构按固定规则产生的可引用文字序列，与图片语义理解不同。 |
 | 物理页号 | 原 PDF 中从 1 起的实际页面序号，与印刷页码和局部批次索引不同。 |
 
-## 11. 设计原理自检
+## 11. 变更记录
+
+- 2026-12-06，0.11：据当前工作区核对PDF真实调用链，修正worker入口参数不匹配；接入并记录配置等待期限；同步Java/Python/前端验证结果和真实环境验收缺口。教程逐文件复现代码仍待补全。
+
+## 12. 设计原理自检
 
 1. 为什么已有文本提取工具和页坐标类型仍不能直接打开 PDF 上传？
 2. 为什么配置改变后旧上传必须保留受理快照，而前端能力响应不能作为最终准入依据？

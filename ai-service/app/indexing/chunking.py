@@ -129,7 +129,8 @@ def build_chunks(blocks: list[dict], revision: str, fmt: str, config: dict, prof
         parent_id = digest([revision, "parent", group[0].start, group[-1].end, profile])
         for kind, unit in [("parent", Unit(group[0].start, group[-1].end, "section", group[0].section))] + [("child", c) for c in group]:
             spans = [{"blockId": b["blockId"], "localStart": max(unit.start, b["startCodePoint"]) - b["startCodePoint"],
-                      "localEnd": min(unit.end, b["endCodePoint"]) - b["startCodePoint"]}
+                      "localEnd": min(unit.end, b["endCodePoint"]) - b["startCodePoint"],
+                      **({"pageNumber": b["pageNumber"]} if b.get("pageNumber") else {})}
                      for b in blocks if b["startCodePoint"] < unit.end and b["endCodePoint"] > unit.start]
             body = text[unit.start:unit.end]
             chunks.append({"chunkId": digest([revision, kind, unit.start, unit.end, profile]),

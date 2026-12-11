@@ -1,8 +1,8 @@
 from datetime import datetime, UTC
 from decimal import Decimal
-from sqlalchemy import (create_engine, String, Integer, Text, DateTime, Numeric, JSON,
+from sqlalchemy import (create_engine, String, Integer, Text, DateTime, Numeric, JSON, LargeBinary,
                         UniqueConstraint, ForeignKey, URL)
-from sqlalchemy.dialects.mysql import DATETIME
+from sqlalchemy.dialects.mysql import DATETIME, LONGBLOB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
@@ -50,6 +50,37 @@ class ProcessingResult(Base):
     token_hash: Mapped[str] = mapped_column(String(64))
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
     payload: Mapped[dict] = mapped_column(JSON)
+
+
+class PdfExecution(Base):
+    """执行库身份与供应商 checkpoint；绝不保存 API Token 或签名 URL。"""
+    __tablename__ = "pdf_executions"
+    job_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    attempt: Mapped[int] = mapped_column(Integer, primary_key=True)
+    input_hash: Mapped[str] = mapped_column(String(64))
+    config_hash: Mapped[str] = mapped_column(String(64))
+    config_version: Mapped[int] = mapped_column(Integer)
+    state: Mapped[str] = mapped_column(String(24), default="accepted")
+    batch_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    failure_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    payload: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    execution_lease_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    result_lease_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    task_token_hash: Mapped[str] = mapped_column(String(64))
+    config_payload: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    updated_at_epoch: Mapped[int] = mapped_column(Integer, default=0)
+    ready_at_epoch: Mapped[int] = mapped_column(Integer, default=0)
+    supplier_deadline_epoch: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    vendor_cost_bytes: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class PdfArtifact(Base):
+    __tablename__ = "pdf_execution_artifacts"
+    job_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    attempt: Mapped[int] = mapped_column(Integer, primary_key=True)
+    artifact_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    payload: Mapped[dict] = mapped_column(JSON)
+    data: Mapped[bytes] = mapped_column(LargeBinary().with_variant(LONGBLOB(), "mysql"))
 
 
 class Batch(Base):

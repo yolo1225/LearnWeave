@@ -15,6 +15,10 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.Map;
 import java.util.UUID;
+import java.io.ByteArrayInputStream;
+import com.aliyun.oss.model.ObjectMetadata;
+import com.aliyun.oss.model.PutObjectRequest;
+import org.springframework.http.MediaType;
 
 @Component
 public class OssSourceFileStorage implements SourceFileStorage {
@@ -74,8 +78,40 @@ public class OssSourceFileStorage implements SourceFileStorage {
         }
     }
 
+    @Override
+    public void putArtifact(UUID uploadId, UUID jobId, UUID artifactId, byte[] bytes, MediaType mediaType) {
+        try {
+            ObjectMetadata metadata = new ObjectMetadata();
+            metadata.setContentLength(bytes.length);
+            metadata.setContentType(mediaType.toString());
+            client.putObject(new PutObjectRequest(bucket, artifactKey(uploadId, jobId, artifactId),
+                    new ByteArrayInputStream(bytes), metadata));
+        } catch (OSSException | com.aliyun.oss.ClientException exception) {
+            throw unavailable();
+        }
+    }
+
+    @Override
+    public <T> T readArtifact(UUID uploadId, UUID jobId, UUID artifactId, ObjectReader<T> reader) {
+        try (OSSObject object = client.getObject(bucket, artifactKey(uploadId, jobId, artifactId))) {
+            return reader.read(object.getObjectContent());
+        } catch (OSSException | com.aliyun.oss.ClientException | IOException exception) {
+            throw unavailable();
+        }
+    }
+
+    @Override
+    public void deleteArtifact(UUID uploadId, UUID jobId, UUID artifactId) {
+        try { client.deleteObject(bucket, artifactKey(uploadId, jobId, artifactId)); }
+        catch (OSSException | com.aliyun.oss.ClientException exception) { throw unavailable(); }
+    }
+
     private String key(UUID uploadId) {
         return "learnweave/sources/" + uploadId + "/original";
+    }
+
+    private String artifactKey(UUID uploadId, UUID jobId, UUID artifactId) {
+        return "learnweave/sources/" + uploadId + "/artifacts/" + jobId + "/" + artifactId;
     }
 
     private BusinessException unavailable() {

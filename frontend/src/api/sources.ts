@@ -1,4 +1,4 @@
-import { ApiError, apiDelete, apiPatch, apiPost, apiRequest } from './client'
+import { ApiError, apiDelete, apiPatch, apiPost, apiRequest, fetchCsrfToken } from './client'
 
 export interface SourceSummary {
   sourceId: string
@@ -59,11 +59,23 @@ export interface SourceText {
   sourceVersionId: string
   parsingRevisionId: string
   text: string
+  blocks?: { block_id: string; kind: string; body: string; locator_json: string; payload_json: string }[]
 }
 
 export interface SourcePage {
   items: CollectionSource[]
   nextCursor: string | null
+}
+
+export interface SourceCapabilities {
+  configVersion: number
+  formats: string[]
+  pdfMaxFileBytes: number
+  textMaxFileBytes: number
+}
+
+export function getSourceCapabilities() {
+  return apiRequest<SourceCapabilities>('/source-capabilities')
 }
 
 export interface UploadGrant {
@@ -128,10 +140,12 @@ export function listCollectionSources(collectionId: string, cursor?: string) {
   return apiRequest<SourcePage>(`${collectionPath(collectionId)}/sources?${query.toString()}`)
 }
 
-export function prepareSourceUpload(collectionId: string, file: File, idempotencyKey: string) {
+export function prepareSourceUpload(collectionId: string, file: File, idempotencyKey: string,
+  externalProcessingConsent = false) {
   return apiPost<PreparedUpload>(`${collectionPath(collectionId)}/source-uploads`, {
     fileName: file.name,
     byteSize: file.size,
+    externalProcessingConsent,
   }, { 'Idempotency-Key': idempotencyKey })
 }
 
@@ -184,6 +198,46 @@ export function getSourceText(sourceId: string, versionId: string) {
   return apiRequest<SourceText>(`${sourcePath(sourceId)}/versions/${encodeURIComponent(versionId)}/text`)
 }
 
+export interface PdfReviewPage { page_number: number; review_status: 'pending' | 'confirmed' | 'skipped' }
+export interface PdfReview {
+  sourceId: string
+  sourceVersionId: string
+  jobId: string
+  reviewVersion: number
+  candidate: {
+    pageCount: number
+    pages: { pageNumber: number; reviewStatus: string }[]
+    blocks: { blockId: string; kind: 'text' | 'image' | 'table'; text: string; providerType?: string;
+      locator: { pageNumber: number }; image?: { artifactId: string };
+      table?: { tableId: string; structureStatus: string; rowCount: number | null;
+        columnCount: number | null; cells: { row: number; column: number; rowSpan: number;
+          columnSpan: number; text: string; headerRole: string }[]; previewArtifactId?: string | null } }[]
+    artifacts: { artifactId: string; pageNumber: number; mediaType: string; width: number; height: number }[]
+  }
+  pages: PdfReviewPage[]
+}
+
+export function getPdfReview(source: string, version: string, job: string) {
+  return apiRequest<PdfReview>(`${sourcePath(source)}/versions/${encodeURIComponent(version)}/processing-jobs/${encodeURIComponent(job)}/pdf-review`)
+}
+export async function updatePdfReviewPage(source: string, version: string, job: string, page: number,
+  expectedVersion: number, reviewStatus: 'confirmed' | 'skipped', blockEdits: Record<string, unknown>[]) {
+  const token = await fetchCsrfToken()
+  return apiRequest<PdfReview>(`${sourcePath(source)}/versions/${encodeURIComponent(version)}/processing-jobs/${encodeURIComponent(job)}/pdf-review/pages/${page}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
+    body: JSON.stringify({ expectedVersion, reviewStatus, blockEdits }),
+  })
+}
+export function publishPdfReview(source: string, version: string, job: string, expectedVersion: number) {
+  return apiPost<{ parsingRevisionId: string }>(`${sourcePath(source)}/versions/${encodeURIComponent(version)}/processing-jobs/${encodeURIComponent(job)}/pdf-review/publish`, { expectedVersion })
+}
+export function pdfReviewArtifact(source: string, version: string, job: string, artifact: string) {
+  return `/api/v1${sourcePath(source)}/versions/${encodeURIComponent(version)}/processing-jobs/${encodeURIComponent(job)}/pdf-review/artifacts/${encodeURIComponent(artifact)}`
+}
+export function retryPdfProcessing(source: string, version: string, job: string) {
+  return apiPost<{ jobId: string; retryOfJobId: string }>(`${sourcePath(source)}/versions/${encodeURIComponent(version)}/processing-jobs/${encodeURIComponent(job)}/retry`, {})
+}
+
 export async function downloadSourceOriginal(sourceId: string, versionId: string) {
   let response: Response
   try {
@@ -212,6 +266,54 @@ export async function downloadSourceOriginal(sourceId: string, versionId: string
   try { if (encoded) fileName = decodeURIComponent(encoded) } catch { /* fallback to the plain header/name */ }
   if (fileName === 'source-download' && plain) fileName = plain
   return { blob: await response.blob(), fileName }
+}
+
+/** Fetch an authorized original for an in-page viewer; bytes are held in memory only. */
+export async function readSourceOriginal(sourceId: string, versionId: string, expectedBytes: number, signal?: AbortSignal) {
+  if (!Number.isSafeInteger(expectedBytes) || expectedBytes < 1) {
+    throw new ApiError('原件大小信息无效。', 0, 'INVALID_SOURCE_SIZE')
+  }
+  let response: Response
+  try {
+    response = await fetch(`/api/v1${sourcePath(sourceId)}/versions/${encodeURIComponent(versionId)}/original`, {
+      credentials: 'include', cache: 'no-store', headers: { Accept: 'application/pdf' }, signal,
+    })
+  } catch {
+    throw new ApiError('无法连接服务，请检查服务状态后重试。', 0, 'NETWORK_ERROR')
+  }
+  if (!response.ok) {
+    let message = `服务暂时不可用（${response.status}）。`
+    try {
+      const envelope = await response.json() as { error?: { message?: string; code?: string; details?: Record<string, string> } }
+      throw new ApiError(envelope.error?.message ?? message, response.status, envelope.error?.code, envelope.error?.details)
+    } catch (error) {
+      if (error instanceof ApiError) throw error
+      throw new ApiError(message, response.status)
+    }
+  }
+  if (response.headers.get('Content-Type')?.split(';')[0]?.trim().toLowerCase() !== 'application/pdf') {
+    throw new ApiError('服务返回的原文件不是 PDF。', response.status, 'INVALID_SOURCE_MEDIA_TYPE')
+  }
+  const reader = response.body?.getReader()
+  if (!reader) throw new ApiError('原件读取失败。', 0, 'SOURCE_STORAGE_UNAVAILABLE')
+  const bytes = new Uint8Array(expectedBytes)
+  let offset = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (offset + value.byteLength > expectedBytes) {
+        throw new ApiError('原件大小与记录不符。', 0, 'SOURCE_SIZE_MISMATCH')
+      }
+      bytes.set(value, offset)
+      offset += value.byteLength
+    }
+    if (offset !== expectedBytes) throw new ApiError('原件不完整。', 0, 'SOURCE_SIZE_MISMATCH')
+    return bytes
+  } finally {
+    await reader.cancel()
+    reader.releaseLock()
+  }
 }
 export function retryProcessing(result: PublishedSource) {
   return apiPost<{ jobId: string }>(`${sourcePath(result.sourceId)}/versions/${encodeURIComponent(result.sourceVersionId)}/processing-jobs/${encodeURIComponent(result.processing.jobId)}/retry`, {})
@@ -265,11 +367,12 @@ export interface SourceCitation {
   contextLocator: TextLocator
   contextTruncated: boolean
   isCurrent: boolean
+  physicalPages?: number[]
   distance?: number
 }
 export function searchCollection(collection: string, query: string) {
   return apiPost<{ results: SourceCitation[]; notIndexedCount: number; scopeDigest: string }>(
-    `/collections/${encodeURIComponent(collection)}/search`, { query, topK: 5 })
+    `/collections/${encodeURIComponent(collection)}/search`, { query })
 }
 export function getSourceCitation(hit: SourceCitation) {
   return apiRequest<SourceCitation>(`/sources/${hit.sourceId}/versions/${hit.sourceVersionId}/parsing-revisions/${hit.parsingRevisionId}/chunks/${hit.chunkId}?buildId=${encodeURIComponent(hit.buildId)}`)

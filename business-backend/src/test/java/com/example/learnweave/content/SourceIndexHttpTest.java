@@ -4,6 +4,7 @@ import com.example.learnweave.common.ApiExceptionHandler;
 import com.example.learnweave.content.controller.SourceIndexController;
 import com.example.learnweave.content.service.SourceIndexService;
 import com.example.learnweave.identity.dto.IdentityResponse;
+import com.example.learnweave.platform.PlatformConfigService;
 import org.junit.jupiter.api.*;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -20,10 +21,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SourceIndexHttpTest {
     private final String id="11111111-1111-4111-8111-111111111111";
     private SourceIndexService service;
+    private PlatformConfigService config;
     private MockMvc mvc;
     @BeforeEach void setup(){
         service=mock(SourceIndexService.class);
-        mvc=MockMvcBuilders.standaloneSetup(new SourceIndexController(service)).setControllerAdvice(new ApiExceptionHandler())
+        config=mock(PlatformConfigService.class);
+        when(config.effective()).thenReturn(new PlatformConfigService.Snapshot(1,false,50L*1024*1024,
+                20L*1024*1024,"vlm",5,false));
+        mvc=MockMvcBuilders.standaloneSetup(new SourceIndexController(service,config)).setControllerAdvice(new ApiExceptionHandler())
             .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
             .setMessageConverters(new JacksonJsonHttpMessageConverter(JsonMapper.builder().build())).build();
     }

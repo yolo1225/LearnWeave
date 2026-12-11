@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onUnmounted, ref, watch } from 'vue'
 import CollectionSearch from './CollectionSearch.vue'
+const PdfSourcePreview = defineAsyncComponent(() => import('./PdfSourcePreview.vue'))
+const PdfReviewWorkspace = defineAsyncComponent(() => import('./PdfReviewWorkspace.vue'))
+const PdfPublishedContent = defineAsyncComponent(() => import('./PdfPublishedContent.vue'))
 import { addUploads, friendlyError, uploadQueue } from '../stores/uploadQueue'
 import {
   confirmSourceDeletion,
@@ -8,6 +11,7 @@ import {
   downloadSourceOriginal,
   getCollectionDetail,
   getSourceDetail,
+  getSourceCapabilities,
   getSourceDeletionStatus,
   getSourceText,
   listCollectionSources,
@@ -22,6 +26,7 @@ import {
   type SourceDeletionStatus,
   type SourceDetail,
   type SourceSummary,
+  type SourceCapabilities,
   type SourceText,
 } from '../api/sources'
 
@@ -50,10 +55,12 @@ const nextCursor = ref<string | null>(null)
 const loading = ref(false)
 const loadingMore = ref(false)
 const sourcesError = ref('')
+const sourceCapabilities = ref<SourceCapabilities | null>(null)
 
 const importDialog = ref<HTMLDialogElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const selectedFiles = ref<File[]>([])
+const externalProcessingConsent = ref(false)
 const importError = ref('')
 const dragging = ref(false)
 
@@ -126,12 +133,22 @@ const unavailableScopeNames = computed(() => (deletionImpact.value?.unavailableS
   .map((scope) => unavailableScopeLabels[scope] ?? scope))
 
 const errorMessage = friendlyError
+const hasPdfSelected = computed(() => selectedFiles.value.some(file => /\.pdf$/i.test(file.name)))
 watch(() => uploadQueue.revision, () => {
   void loadSources()
   void loadCollectionDetail()
 })
 
 const displayCollectionName = computed(() => collectionDetail.value?.name ?? props.collection.name)
+const uploadLimitDescription = computed(() => {
+  const value = sourceCapabilities.value
+  if (!value) return '正在读取当前允许的格式和大小…'
+  const labels = value.formats.map((format) => {
+    const bytes = format === 'pdf' ? value.pdfMaxFileBytes : value.textMaxFileBytes
+    return `${format.toUpperCase()} ≤ ${(bytes / 1_048_576).toLocaleString()} MiB`
+  })
+  return `当前可用：${labels.join(' · ')}`
+})
 
 async function loadCollectionDetail() {
   collectionDetailLoading.value = true
@@ -162,6 +179,8 @@ async function loadSources(append = false) {
 }
 
 watch(() => props.collection.collectionId, () => {
+  sourceCapabilities.value = null
+  void getSourceCapabilities().then(value => { sourceCapabilities.value = value }).catch(() => { sourceCapabilities.value = null })
   void loadCollectionDetail()
   void loadSources()
 }, { immediate: true })
@@ -222,20 +241,32 @@ function openImportDialog() {
 
 function resetImport() {
   selectedFiles.value = []
+  externalProcessingConsent.value = false
   importError.value = ''
   if (fileInput.value) fileInput.value.value = ''
 }
 function closeImportDialog() { importDialog.value?.close() }
 function acceptFiles(files: File[]) {
-  const invalid = files.filter(file => !/\.(txt|md|markdown)$/i.test(file.name) || file.size < 1 || file.size > 20 * 1024 * 1024)
-  importError.value = invalid.length ? '部分文件未添加：仅支持非空的 TXT / Markdown，单个不超过 20 MiB。' : ''
+  const capability = sourceCapabilities.value
+  if (!capability) { importError.value = '上传配置尚未加载，请稍后重试。'; return }
+  const invalid = files.filter(file => {
+    const match = file.name.toLowerCase().match(/\.(pdf|txt|md|markdown)$/)
+    if (!match || file.size < 1 || !capability.formats.includes(match[1]!)) return true
+    const limit = match[1] === 'pdf' ? capability.pdfMaxFileBytes : capability.textMaxFileBytes
+    return file.size > limit
+  })
+  importError.value = invalid.length ? '部分文件未添加：格式未启用或文件超过当前服务端配置的单文件上限。' : ''
   selectedFiles.value = [...selectedFiles.value, ...files.filter(file => !invalid.includes(file))]
 }
 function selectFile(event: Event) { acceptFiles(Array.from((event.target as HTMLInputElement).files ?? [])) }
 function dropFiles(event: DragEvent) { dragging.value = false; acceptFiles(Array.from(event.dataTransfer?.files ?? [])) }
 function submitImport() {
   if (!selectedFiles.value.length) { importError.value = '请先选择文件。'; return }
-  addUploads(selectedFiles.value, props.collection.collectionId, props.collection.name)
+  if (hasPdfSelected.value && !externalProcessingConsent.value) {
+    importError.value = '提交 PDF 前请确认 MinerU 公共 API 外部处理说明。'
+    return
+  }
+  addUploads(selectedFiles.value, props.collection.collectionId, props.collection.name, externalProcessingConsent.value)
   closeImportDialog()
   emit('notify', '文件已加入上传队列')
 }
@@ -290,6 +321,13 @@ async function openSourceDetail(item: CollectionSource) {
   } finally {
     sourceDetailLoading.value = false
   }
+}
+
+function closeSourceDetail() {
+  detailGeneration++
+  if (indexPoll) clearTimeout(indexPoll)
+  sourceDetail.value = null
+  sourceText.value = null
 }
 
 async function downloadOriginal(item: CollectionSource) {
@@ -514,17 +552,21 @@ onUnmounted(cancelDeletionPoll)
         <button class="modal-close" type="button" aria-label="关闭导入窗口" @click="closeImportDialog">×</button>
         <span class="small-label">ADD A SOURCE</span>
         <h2 id="source-import-title">导入资料</h2>
-        <p>支持 TXT 和 Markdown，单个文件最大 20 MiB。上传后会校验原件并开始解析。</p>
+        <p>上传前显示服务端当前启用的文件格式和大小限制；上传后仍由服务端核验。</p>
         <form class="source-import-form" @submit.prevent="submitImport">
           <label class="upload-dropzone" :class="{ dragging }" @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false" @drop.prevent="dropFiles">
-            <input id="source-file" ref="fileInput" class="upload-file-input" name="file" type="file" multiple accept=".txt,.md,.markdown" aria-describedby="source-file-hint" @change="selectFile">
+            <input id="source-file" ref="fileInput" class="upload-file-input" name="file" type="file" multiple accept=".pdf,.txt,.md,.markdown" aria-describedby="source-file-hint" @change="selectFile">
             <span class="upload-cloud" aria-hidden="true">↥</span>
             <strong>选择文件，或拖放到这里</strong>
-            <span id="source-file-hint">TXT / Markdown · 单个文件不超过 20 MiB</span>
+            <span id="source-file-hint">{{ uploadLimitDescription }}</span>
             <span class="choose-files">浏览本地文件</span>
           </label>
           <ul v-if="selectedFiles.length" class="picked-files"><li v-for="(file,index) in selectedFiles" :key="index"><span><strong>{{ file.name }}</strong><small>{{ formatBytes(file.size) }}</small></span><button type="button" :aria-label="`移除${file.name}`" @click="selectedFiles.splice(index,1)">×</button></li></ul>
           <p class="upload-help">文件将逐个进入队列。关闭窗口后，可继续查看进度或取消上传。</p>
+          <label v-if="hasPdfSelected" class="pdf-external-consent">
+            <input v-model="externalProcessingConsent" type="checkbox" name="externalProcessingConsent">
+            <span>我同意将选中的 PDF 原件发送给 MinerU 公共 API 用于解析和 OCR；供应商保留期限以当前服务条款为准，整份文件重试可能再次产生费用。</span>
+          </label>
           <p v-if="importError" class="form-error" role="alert">{{ importError }}</p>
           <div class="source-dialog-actions">
             <button class="outline-button" type="button" @click="closeImportDialog">取消</button>
@@ -609,7 +651,7 @@ onUnmounted(cancelDeletionPoll)
       </section>
     </dialog>
 
-    <dialog ref="sourceDetailDialog" class="source-native-dialog source-detail-dialog" aria-labelledby="source-detail-title" closedby="any">
+    <dialog ref="sourceDetailDialog" class="source-native-dialog source-detail-dialog" :class="{ 'source-detail-dialog-pdf': sourceDetail?.source.format === 'pdf' }" aria-labelledby="source-detail-title" closedby="any" @close="closeSourceDetail">
       <section class="source-dialog-content">
         <button class="modal-close" type="button" aria-label="关闭资料详情" @click="sourceDetailDialog?.close()">×</button>
         <span class="small-label">SOURCE DETAILS</span>
@@ -626,11 +668,19 @@ onUnmounted(cancelDeletionPoll)
             <span>索引状态<strong>{{ indexLabels[sourceDetail.indexing ?? ''] ?? '未知' }}</strong></span>
           </div>
           <div class="source-text-preview">
+            <PdfSourcePreview v-if="sourceDetail.source.format === 'pdf'" :source-id="sourceDetail.source.sourceId" :version-id="sourceDetail.sourceVersionId" :title="sourceDetail.source.title" :byte-size="sourceDetail.source.byteSize" />
+            <PdfReviewWorkspace v-if="sourceDetail.source.format === 'pdf' && sourceDetail.processing && sourceDetail.processing.state !== 'succeeded'"
+              :source-id="sourceDetail.source.sourceId" :version-id="sourceDetail.sourceVersionId"
+              :title="sourceDetail.source.title" :byte-size="sourceDetail.source.byteSize"
+              :job-id="sourceDetail.processing.jobId" :processing-state="sourceDetail.processing.state"
+              :retryable="sourceDetail.processing.retryable" @published="openSourceDetail({ source: sourceDetail.source, selectedVersionId: sourceDetail.sourceVersionId, linkId: '', kind: '', linkedAt: '', linkVersion: 0 })" />
             <p v-if="sourceDetail.indexBuild?.failureCode" role="status">{{ sourceDetail.indexBuild.failureCode === 'EMBEDDING_NOT_CONFIGURED' ? '阿里云向量模型或 API Key 尚未配置，原文仍可阅读。' : '搜索暂不可用：' + sourceDetail.indexBuild.failureCode }}</p>
             <button v-if="sourceDetail.indexBuild?.retryable" type="button" class="outline-button" :disabled="indexRetryPending" @click="retryIndex">重试搜索处理</button>
             <div class="source-text-heading"><strong>解析正文</strong><span v-if="sourceText">修订 {{ sourceText.parsingRevisionId }}</span></div>
             <p v-if="sourceTextLoading" class="source-progress-copy" role="status"><span class="state-spinner"></span>正在加载正文…</p>
             <p v-else-if="sourceTextError" class="form-error" role="alert">{{ sourceTextError }}</p>
+            <PdfPublishedContent v-else-if="sourceText && sourceDetail.source.format === 'pdf' && sourceText.blocks?.length && sourceDetail.processing"
+              :source-text="sourceText" :job-id="sourceDetail.processing.jobId" />
             <pre v-else-if="sourceText">{{ sourceText.text }}</pre>
             <p v-else class="source-muted-copy">当前来源尚未生成可读取正文。</p>
           </div>
@@ -645,7 +695,7 @@ onUnmounted(cancelDeletionPoll)
 </template>
 
 <style scoped>
-.upload-dropzone{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 16px;border:1.5px dashed #b1c5ae;border-radius:12px;background:#f6f9f3;cursor:pointer;color:#42634a;text-align:center}.upload-dropzone.dragging,.upload-dropzone:focus-within{border-color:#426c50;background:#edf5e9;outline:2px solid #426c50;outline-offset:3px}.upload-file-input{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}.upload-cloud{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#e5efdf;font-size:30px}.upload-dropzone strong{font-size:15px}.upload-dropzone>span:not(.upload-cloud){font-size:12px}.choose-files{padding:10px 18px;border:1px solid #c6d6bf;border-radius:8px;background:white}.picked-files{list-style:none;padding:0;margin:16px 0;max-height:200px;overflow:auto}.picked-files li{display:flex;align-items:center;justify-content:space-between;padding:12px;border-bottom:1px solid #edf0eb}.picked-files li>span{min-width:0;display:grid;gap:4px}.picked-files strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.picked-files small{color:#67766b}.picked-files button{border:0;background:transparent;min-width:32px;min-height:32px;cursor:pointer;font-size:20px}.upload-help{color:#65736a;font-size:12px;line-height:1.7}
+.pdf-external-consent{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid #e6dfc8;border-radius:8px;background:#fbf8ed;color:#766c4f;font-size:12px;line-height:1.6}.pdf-external-consent input{width:18px;height:18px;flex:none;accent-color:#557f5a}.upload-dropzone{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 16px;border:1.5px dashed #b1c5ae;border-radius:12px;background:#f6f9f3;cursor:pointer;color:#42634a;text-align:center}.upload-dropzone.dragging,.upload-dropzone:focus-within{border-color:#426c50;background:#edf5e9;outline:2px solid #426c50;outline-offset:3px}.upload-file-input{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}.upload-cloud{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#e5efdf;font-size:30px}.upload-dropzone strong{font-size:15px}.upload-dropzone>span:not(.upload-cloud){font-size:12px}.choose-files{padding:10px 18px;border:1px solid #c6d6bf;border-radius:8px;background:white}.picked-files{list-style:none;padding:0;margin:16px 0;max-height:200px;overflow:auto}.picked-files li{display:flex;align-items:center;justify-content:space-between;padding:12px;border-bottom:1px solid #edf0eb}.picked-files li>span{min-width:0;display:grid;gap:4px}.picked-files strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.picked-files small{color:#67766b}.picked-files button{border:0;background:transparent;min-width:32px;min-height:32px;cursor:pointer;font-size:20px}.upload-help{color:#65736a;font-size:12px;line-height:1.7}
 
 .sources-page { max-width: 1100px; }
 .sources-page-header { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
@@ -735,6 +785,7 @@ onUnmounted(cancelDeletionPoll)
 dialog:modal { overscroll-behavior: contain; }
 dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: #24352d55; }
 .source-detail-dialog { width: min(720px, calc(100vw - 32px)); }
+.source-detail-dialog-pdf { width: min(1180px, calc(100vw - 32px)); }
 .source-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 16px; }
 .source-detail-grid span { display: grid; gap: 5px; padding: 10px 11px; border: 1px solid #edf1ec; border-radius: 7px; color: #929d94; font-size: 10px; }
 .source-detail-grid strong { color: #55715c; font-size: 11px; font-weight: 650; }

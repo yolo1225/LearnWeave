@@ -97,6 +97,7 @@ async function open(hit: SourceCitation) {
     <section v-if="citation" class="citation" aria-label="引用原文">
       <header><h3>{{ citation.title }}</h3><button type="button" @click="citation = null">关闭原文</button></header>
       <p v-if="!citation.isCurrent">这是历史解析中的引用。</p>
+      <p v-if="citation.physicalPages?.length">PDF 原页：第 {{ citation.physicalPages.join('、') }} 页</p>
       <p v-if="citation.contextTruncated">该片段因长度限制拆分，可能需要继续阅读原资料。</p>
       <pre>{{ highlighted.before }}<mark>{{ highlighted.match }}</mark>{{ highlighted.after }}</pre>
     </section>

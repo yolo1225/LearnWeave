@@ -70,6 +70,14 @@ public class IndexExecutorClient {
         return "INDEX_EXECUTOR_HTTP_" + status;
     }
     private BusinessException mappedError(int status, String code) {
+        if (code.equals("RUNTIME_CONFIG_VERSION_CONFLICT"))
+            return new BusinessException(HttpStatus.CONFLICT, code, "向量配置已变化，请刷新后核对");
+        if (code.equals("EMBEDDING_TOKEN_LIMIT_TOO_SMALL"))
+            return new BusinessException(HttpStatus.BAD_REQUEST, code, "输入 Token 上限不能小于当前文本分块上限");
+        if (code.equals("INVALID_EMBEDDING_CONFIG"))
+            return new BusinessException(HttpStatus.BAD_REQUEST, code, "向量配置不合法，请检查模型和资源限制");
+        if (code.startsWith("RUNTIME_CONFIG_"))
+            return new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, code, "AI 配置文件暂不可读写，请检查文件权限及启动参数");
         if(status==404) return new BusinessException(HttpStatus.NOT_FOUND,code,"AI服务找不到对应任务");
         if(status==409) return new BusinessException(HttpStatus.CONFLICT,code,"AI服务拒绝了已变化的任务");
         if(status==429) return new BusinessException(HttpStatus.TOO_MANY_REQUESTS,code,"AI服务当前任务已满或额度受限");
@@ -78,8 +86,11 @@ public class IndexExecutorClient {
         return unavailable("INDEX_EXECUTOR_UNAVAILABLE");
     }
     private String route(String path) {
+        if (path.equals("/internal/v1/runtime/embedding")) return path;
         if (path.equals("/internal/v1/source-processing-tasks")) return path;
         if (path.startsWith("/internal/v1/source-processing-tasks/")) return "/internal/v1/source-processing-tasks/{job}/{attempt}/result";
+        if (path.startsWith("/internal/v1/pdf-tasks/")) return "/internal/v1/pdf-tasks/{job}/{attempt}";
+        if (path.startsWith("/internal/v1/pdf-review-candidates/")) return "/internal/v1/pdf-review-candidates/{job}/{attempt}";
         if (path.equals("/internal/v1/capabilities")) return path;
         if (path.equals("/internal/v1/index-tasks")) return path;
         if (path.startsWith("/internal/v1/index-tasks/")) {

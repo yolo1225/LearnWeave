@@ -7,7 +7,8 @@
     SELECT r.public_id,s.public_id,v.public_id,s.owner,s.epoch
     FROM content_source_versions v JOIN content_sources s ON s.id=v.source_id
     JOIN content_parsing_revisions r ON r.id=v.active_revision_id
-    WHERE s.lifecycle='active' AND v.format IN ('txt','md','markdown')
+    WHERE s.lifecycle='active' AND v.format IN ('txt','md','markdown','pdf')
+      AND EXISTS (SELECT 1 FROM content_parsing_blocks b WHERE b.revision_id=r.id AND CHAR_LENGTH(b.body)>0)
   </insert>
   <select id="due" resultType="map">
     SELECT q.* FROM content_index_requests q JOIN content_sources s ON s.public_id=q.source_id
@@ -23,7 +24,7 @@
     WHERE s.owner=#{owner} AND s.public_id=#{source} AND v.public_id=#{version} AND s.lifecycle='active'
   </select>
   <select id="blocks" resultType="map">
-    SELECT b.block_id,b.start_code_point,b.end_code_point,b.body
+    SELECT b.block_id,b.kind,b.start_code_point,b.end_code_point,b.body,b.locator_json
     FROM content_parsing_blocks b JOIN content_parsing_revisions r ON r.id=b.revision_id
     WHERE r.public_id=#{revision} ORDER BY b.ordinal
   </select>

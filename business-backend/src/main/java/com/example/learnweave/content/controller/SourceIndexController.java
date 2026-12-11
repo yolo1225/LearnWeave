@@ -3,6 +3,7 @@ package com.example.learnweave.content.controller;
 import com.example.learnweave.common.*;
 import com.example.learnweave.content.dto.*;
 import com.example.learnweave.content.service.SourceIndexService;
+import com.example.learnweave.platform.PlatformConfigService;
 import com.example.learnweave.identity.dto.IdentityResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -16,14 +17,16 @@ import java.util.*;
 @RequestMapping("/api/v1")
 public class SourceIndexController {
     private final SourceIndexService service;
-    public SourceIndexController(SourceIndexService service){this.service=service;}
+    private final PlatformConfigService platformConfig;
+    public SourceIndexController(SourceIndexService service, PlatformConfigService platformConfig){this.service=service;this.platformConfig=platformConfig;}
     private String owner(IdentityResponse user){if(user==null)throw new BusinessException(HttpStatus.UNAUTHORIZED,"AUTH_REQUIRED","请先登录");return user.userId();}
     private <T> ResponseEntity<ApiResponse<T>> response(HttpServletRequest request,T body){return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponse.success((String)request.getAttribute(RequestIdFilter.ATTRIBUTE_NAME),body));}
     @PostMapping("/collections/{collection}/search")
     public ResponseEntity<ApiResponse<Map<String,Object>>> search(@AuthenticationPrincipal IdentityResponse user,@PathVariable UUID collection,
                 @Valid @RequestBody SourceSearchRequest body,HttpServletRequest request){
         SourceRequestPolicy.requireQueryParameters(request);
-        return response(request,service.search(owner(user),collection.toString(),body.query(),body.topK()==null?5:body.topK()));
+        // 召回条数由管理员全局配置决定；忽略客户端覆盖值，避免页面间行为漂移。
+        return response(request,service.search(owner(user),collection.toString(),body.query(),platformConfig.effective().topK()));
     }
     @GetMapping("/sources/{source}/versions/{version}/index-builds")
     public ResponseEntity<ApiResponse<SourceIndexStatus>> status(@AuthenticationPrincipal IdentityResponse user,@PathVariable UUID source,@PathVariable UUID version,HttpServletRequest request){

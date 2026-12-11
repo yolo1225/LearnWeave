@@ -28,7 +28,12 @@
             <arg column="media_type" javaType="string"/>
             <arg column="processor_version" javaType="string"/>
             <arg column="config_hash" javaType="string"/>
+            <arg column="config_version" javaType="_long"/>
             <arg column="attempt" javaType="_int"/>
+            <arg column="result_token_hash" javaType="_byte[]"/>
+            <arg column="owner" javaType="string"/>
+            <arg column="source_public" javaType="string"/>
+            <arg column="external_processing_consent" javaType="_boolean"/>
         </constructor>
     </resultMap>
 
@@ -52,6 +57,7 @@
         <constructor>
             <arg column="id" javaType="_long"/>
             <arg column="revision" javaType="string"/>
+            <arg column="format" javaType="string"/>
         </constructor>
     </resultMap>
 
@@ -84,10 +90,13 @@
     <insert id="insertTicket">
         INSERT INTO content_file_uploads
             (upload_id,owner,collection_id,storage_key,original_name,declared_size,
-             reserved_bytes,expires_at,confirm_by,request_key_hash,created_at,updated_at)
+             reserved_bytes,config_version,external_processing_consent,external_processing_consent_at,
+             external_processing_policy_version,expires_at,confirm_by,request_key_hash,created_at,updated_at)
         VALUES (#{ticket.uploadId},#{owner},#{collection},
                 CONCAT('learnweave/sources/',#{ticket.uploadId},'/original'),
-                #{ticket.originalName},#{ticket.declaredSize},#{ticket.declaredSize},
+                #{ticket.originalName},#{ticket.declaredSize},#{ticket.declaredSize},#{ticket.configVersion},
+                #{ticket.externalProcessingConsent},IF(#{ticket.externalProcessingConsent},UTC_TIMESTAMP(6),NULL),
+                IF(#{ticket.externalProcessingConsent},'mineru-public-api-2026-12-v1',NULL),
                 #{ticket.expiresAt},#{ticket.confirmBy},UNHEX(SHA2(#{key},256)),
                 UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))
     </insert>
@@ -115,7 +124,7 @@
     <sql id="processingWork">
         SELECT j.id,j.public_id AS job_public,v.id AS version_id,
                v.public_id AS version_public,u.upload_id,o.byte_size,
-               HEX(o.digest) AS digest,v.media_type,j.processor_version,j.config_hash,j.attempt
+               HEX(o.digest) AS digest,v.media_type,j.processor_version,j.config_hash,u.config_version,j.attempt,j.result_token_hash,s.owner,s.public_id AS source_public,u.external_processing_consent
         FROM content_processing_jobs j
         JOIN content_source_versions v ON v.id=j.version_id
         JOIN content_source_objects o ON o.id=v.object_id
@@ -133,6 +142,150 @@
         <include refid="processingWork"/>
         WHERE j.public_id=#{job} AND j.attempt=#{attempt} AND j.lease_token=#{token}
           AND j.state='running' AND j.lease_until&gt;UTC_TIMESTAMP(6) AND s.lifecycle='active'
+    </select>
+
+    <select id="pdfProcessingInput" resultMap="work">
+        <include refid="processingWork"/>
+        WHERE j.public_id=#{job} AND j.attempt=#{attempt} AND j.state='awaiting_review'
+          AND j.result_token_hash=UNHEX(SHA2(#{token},256)) AND s.lifecycle='active'
+          AND v.media_type='application/pdf'
+    </select>
+
+    <select id="dispatchedPdfInput" resultMap="work">
+        <include refid="processingWork"/>
+        WHERE j.public_id=#{job} AND j.attempt=#{attempt} AND j.state='awaiting_review'
+          AND j.result_token_hash IS NOT NULL AND s.lifecycle='active' AND v.media_type='application/pdf'
+    </select>
+
+    <update id="dispatchPdf">
+        UPDATE content_processing_jobs SET state='awaiting_review',result_token_hash=UNHEX(SHA2(#{token},256)),
+            parsing_config_version=#{configVersion},lease_token=NULL,lease_until=NULL,updated_at=UTC_TIMESTAMP(6)
+        WHERE id=#{id} AND state='running'
+    </update>
+    <update id="failPdf">
+        UPDATE content_processing_jobs SET state='failed',failure_code=#{code},retryable=TRUE,
+            lease_token=NULL,lease_until=NULL,result_token_hash=NULL,updated_at=UTC_TIMESTAMP(6)
+        WHERE id=#{id} AND state='running' AND lease_token IS NOT NULL
+    </update>
+    <update id="failPdfReview">
+        UPDATE content_processing_jobs SET state='failed',failure_code=#{code},retryable=TRUE,
+            lease_token=NULL,lease_until=NULL,result_token_hash=NULL,updated_at=UTC_TIMESTAMP(6)
+        WHERE id=#{id} AND state='awaiting_review' AND result_token_hash=UNHEX(SHA2(#{token},256))
+    </update>
+    <insert id="savePdfCandidate">
+        INSERT INTO content_pdf_review_candidates(job_id,attempt,input_hash,config_hash,config_version,
+            candidate_json,candidate_hash,created_at,updated_at)
+        VALUES(#{id},#{attempt},UNHEX(#{inputHash}),#{configHash},#{configVersion},CAST(#{candidate} AS JSON),
+            UNHEX(#{candidateHash}),UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))
+        ON DUPLICATE KEY UPDATE candidate_hash=IF(attempt=VALUES(attempt) AND input_hash=VALUES(input_hash)
+            AND config_hash=VALUES(config_hash) AND candidate_hash=VALUES(candidate_hash),candidate_hash,NULL)
+    </insert>
+    <insert id="insertPdfPage">
+        INSERT INTO content_pdf_review_pages(job_id,page_number,review_status,updated_at)
+        VALUES(#{id},#{page},'pending',UTC_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE page_number=page_number
+    </insert>
+    <select id="pdfArtifact" resultType="map">
+        SELECT artifact_id,page_number,media_type,byte_size,width,height,HEX(sha256) sha256,state
+        FROM content_pdf_review_artifacts WHERE job_id=#{job} AND artifact_id=#{artifact}
+    </select>
+    <insert id="insertPdfArtifact">
+        INSERT INTO content_pdf_review_artifacts(job_id,artifact_id,page_number,media_type,byte_size,width,height,sha256,state,created_at)
+        VALUES(#{job},#{artifact},#{page},#{mediaType},#{bytes},#{width},#{height},UNHEX(#{sha256}),'receiving',UTC_TIMESTAMP(6))
+    </insert>
+    <update id="activatePdfArtifact">
+        UPDATE content_pdf_review_artifacts SET state='available'
+        WHERE job_id=#{job} AND artifact_id=#{artifact} AND state='receiving'
+    </update>
+    <update id="accountPdfArtifactBytes">
+        UPDATE content_storage_usage SET used_artifact_bytes=used_artifact_bytes+#{bytes},
+            row_version=row_version+1,updated_at=UTC_TIMESTAMP(6) WHERE owner=#{owner}
+    </update>
+    <update id="reservePdfArtifactBytes">
+        UPDATE content_storage_usage SET reserved_artifact_bytes=reserved_artifact_bytes+#{bytes},
+            row_version=row_version+1,updated_at=UTC_TIMESTAMP(6)
+        WHERE owner=#{owner} AND used_bytes+reserved_bytes+used_artifact_bytes+reserved_artifact_bytes+#{bytes} &lt;= #{quota}
+    </update>
+    <update id="settlePdfArtifactBytes">
+        UPDATE content_storage_usage SET reserved_artifact_bytes=reserved_artifact_bytes-#{bytes},
+            used_artifact_bytes=used_artifact_bytes+#{bytes},row_version=row_version+1,
+            updated_at=UTC_TIMESTAMP(6) WHERE owner=#{owner} AND reserved_artifact_bytes&gt;=#{bytes}
+    </update>
+    <select id="publishedPdfArtifact" resultType="map">
+        SELECT u.upload_id,j.public_id job_public,a.media_type,a.byte_size,HEX(a.sha256) sha256,
+            a.page_number,a.width,a.height
+        FROM content_sources s JOIN content_source_versions v ON v.source_id=s.id AND v.active_revision_id IS NOT NULL
+        JOIN content_source_objects o ON o.id=v.object_id
+        JOIN content_file_uploads u ON u.id=o.upload_id
+        JOIN content_parsing_revisions r ON r.id=v.active_revision_id
+        JOIN content_revision_artifacts ra ON ra.revision_id=r.id AND ra.artifact_id=#{artifact}
+        JOIN content_processing_jobs j ON j.id=r.job_id
+        JOIN content_pdf_review_artifacts a ON a.job_id=j.id AND a.artifact_id=ra.artifact_id AND a.state='available'
+        WHERE s.owner=#{owner} AND s.public_id=#{source} AND v.public_id=#{version} AND s.lifecycle='active'
+    </select>
+    <select id="pdfCandidate" resultType="map">
+        SELECT j.id AS job_id,j.public_id AS job_public,j.attempt,j.result_token_hash,v.id AS version_id,
+            c.config_version,c.candidate_json,c.candidate_hash,c.review_version,u.upload_id
+        FROM content_processing_jobs j JOIN content_source_versions v ON v.id=j.version_id
+        JOIN content_sources s ON s.id=v.source_id JOIN content_pdf_review_candidates c ON c.job_id=j.id
+        JOIN content_source_objects o ON o.id=v.object_id JOIN content_file_uploads u ON u.id=o.upload_id
+        WHERE s.owner=#{owner} AND s.public_id=#{source} AND v.public_id=#{version}
+          AND j.public_id=#{job} AND s.lifecycle='active' AND j.state='awaiting_review'
+    </select>
+    <select id="pdfCandidateForJob" resultType="map">
+        SELECT j.id AS job_id,j.public_id AS job_public,j.attempt,c.config_version,
+            c.candidate_json,c.candidate_hash,c.review_version
+        FROM content_processing_jobs j JOIN content_source_versions v ON v.id=j.version_id
+        JOIN content_sources s ON s.id=v.source_id JOIN content_pdf_review_candidates c ON c.job_id=j.id
+        WHERE s.owner=#{owner} AND j.public_id=#{job} AND s.lifecycle='active' AND j.state='awaiting_review'
+    </select>
+    <select id="pdfPages" resultType="map">
+        SELECT page_number,review_status FROM content_pdf_review_pages WHERE job_id=#{job} ORDER BY page_number
+    </select>
+    <select id="pdfBlocks" resultType="map">
+        SELECT block_id,kind,ordinal,start_code_point,end_code_point,body,locator_json,payload_json
+        FROM content_parsing_blocks b JOIN content_parsing_revisions r ON r.id=b.revision_id
+        WHERE r.public_id=#{job} ORDER BY ordinal
+    </select>
+    <update id="updatePdfPage">
+        UPDATE content_pdf_review_pages p JOIN content_pdf_review_candidates c ON c.job_id=p.job_id
+        SET p.review_status=#{status},p.updated_at=UTC_TIMESTAMP(6),c.candidate_json=CAST(#{candidate} AS JSON),
+            c.review_version=c.review_version+1,c.candidate_hash=UNHEX(SHA2(#{candidate},256)),
+            c.updated_at=UTC_TIMESTAMP(6)
+        WHERE p.job_id=#{job} AND p.page_number=#{page} AND p.review_status='pending'
+          AND c.review_version=#{expectedVersion}
+    </update>
+    <update id="reviewedPdfPage">
+        UPDATE content_pdf_review_pages p JOIN content_pdf_review_candidates c ON c.job_id=p.job_id
+        SET p.review_status=#{status},p.updated_at=UTC_TIMESTAMP(6),c.candidate_json=CAST(#{candidate} AS JSON),
+            c.review_version=c.review_version+1,c.candidate_hash=UNHEX(SHA2(#{candidate},256)),
+            c.updated_at=UTC_TIMESTAMP(6)
+        WHERE p.job_id=#{job} AND p.page_number=#{page} AND p.review_status='pending'
+          AND c.review_version=#{expectedVersion}
+    </update>
+    <select id="lockPdfReview" resultType="long">
+        SELECT review_version FROM content_pdf_review_candidates WHERE job_id=#{job}
+          AND review_version=#{version} FOR UPDATE
+    </select>
+    <insert id="publishPdfRevision">
+        INSERT INTO content_parsing_revisions(public_id,version_id,job_id)
+        VALUES(#{revision},#{version},#{job})
+    </insert>
+    <insert id="pdfBlock">
+        INSERT INTO content_parsing_blocks(revision_id,block_id,kind,ordinal,start_code_point,end_code_point,
+            body,locator_json,payload_json)
+        SELECT r.id,#{blockId},#{kind},#{ordinal},#{start},#{end},#{body},CAST(#{locator} AS JSON),
+            CAST(#{payload} AS JSON) FROM content_parsing_revisions r WHERE r.public_id=#{revision}
+    </insert>
+    <insert id="linkPdfArtifact">
+        INSERT INTO content_revision_artifacts(revision_id,block_id,artifact_id,purpose)
+        SELECT id,#{blockId},#{artifact},#{purpose} FROM content_parsing_revisions WHERE public_id=#{revision}
+    </insert>
+    <update id="succeedPdf">
+        UPDATE content_processing_jobs SET state='succeeded',retryable=FALSE,lease_token=NULL,lease_until=NULL,
+            result_token_hash=NULL,updated_at=UTC_TIMESTAMP(6) WHERE id=#{job} AND state='awaiting_review'
+    </update>
+    <select id="pdfArtifactsReady" resultType="int">
+        SELECT COUNT(*) FROM content_pdf_review_artifacts WHERE job_id=#{job} AND state='available'
     </select>
 
     <!-- 账号、来源、版本和任务一起约束；不能仅凭任务 UUID 读取。 -->
@@ -167,7 +320,7 @@
 
     <!-- LEFT JOIN 允许尚未可读的来源存在，授权通过后由 Service 返回 409。 -->
     <select id="textHead" resultMap="textHead">
-        SELECT v.id,r.public_id AS revision
+        SELECT v.id,r.public_id AS revision,v.format
         FROM content_source_versions v
         JOIN content_sources s ON s.id=v.source_id
         LEFT JOIN content_parsing_revisions r ON r.id=v.active_revision_id
@@ -181,6 +334,11 @@
         JOIN content_parsing_revisions r ON r.id=b.revision_id
         WHERE r.public_id=#{revision}
         ORDER BY b.ordinal
+    </select>
+    <select id="revisionBlocks" resultType="map">
+        SELECT b.block_id,b.kind,b.start_code_point,b.end_code_point,b.body,b.locator_json,b.payload_json
+        FROM content_parsing_blocks b JOIN content_parsing_revisions r ON r.id=b.revision_id
+        WHERE r.public_id=#{revision} ORDER BY b.ordinal
     </select>
 
     <!-- 已取消候选等待签名过期宽限后清理；旧候选仍按原窗口回收。 -->

@@ -38,6 +38,18 @@ SELECT value FROM (
 <select id="shared" resultType="int">SELECT COUNT(*) FROM content_source_versions v JOIN content_source_versions w ON w.object_id=v.object_id AND w.source_id!=v.source_id WHERE v.source_id=#{source}</select>
 <update id="cancel">UPDATE content_processing_jobs j JOIN content_source_versions v ON v.id=j.version_id SET j.state='failed',j.failure_code='SOURCE_DELETED',j.retryable=FALSE,j.lease_token=NULL,j.lease_until=NULL,j.updated_at=UTC_TIMESTAMP(6) WHERE v.source_id=#{source} AND j.state IN ('queued','running')</update>
 <select id="original" resultMap="originalRow">SELECT o.id AS object_id,u.upload_id,o.byte_size FROM content_source_versions v JOIN content_source_objects o ON o.id=v.object_id JOIN content_file_uploads u ON u.id=o.upload_id WHERE v.source_id=#{source}</select>
+<select id="pdfArtifacts" resultType="com.example.learnweave.content.mapper.SourceDeletionMapper$PdfArtifactToDelete">
+SELECT j.id jobId,j.public_id jobPublic,u.upload_id uploadId,a.artifact_id artifactId,
+    a.byte_size byteSize,s.owner owner,a.state state
+FROM content_pdf_review_artifacts a JOIN content_processing_jobs j ON j.id=a.job_id
+JOIN content_source_versions v ON v.id=j.version_id JOIN content_sources s ON s.id=v.source_id
+JOIN content_source_objects o ON o.id=v.object_id JOIN content_file_uploads u ON u.upload_id=o.upload_id
+WHERE s.id=#{source} AND a.state IN ('receiving','available','deleting')
+</select>
+<delete id="deletePdfArtifacts">DELETE a FROM content_pdf_review_artifacts a JOIN content_processing_jobs j ON j.id=a.job_id JOIN content_source_versions v ON v.id=j.version_id WHERE v.source_id=#{source}</delete>
+<delete id="deletePdfReviewPages">DELETE p FROM content_pdf_review_pages p JOIN content_processing_jobs j ON j.id=p.job_id JOIN content_source_versions v ON v.id=j.version_id WHERE v.source_id=#{source}</delete>
+<delete id="deletePdfReviewCandidates">DELETE c FROM content_pdf_review_candidates c JOIN content_processing_jobs j ON j.id=c.job_id JOIN content_source_versions v ON v.id=j.version_id WHERE v.source_id=#{source}</delete>
+<update id="refundPdfArtifactBytes">UPDATE content_storage_usage SET used_artifact_bytes=used_artifact_bytes-#{used},reserved_artifact_bytes=reserved_artifact_bytes-#{reserved},row_version=row_version+1,updated_at=UTC_TIMESTAMP(6) WHERE owner=#{owner} AND used_artifact_bytes&gt;=#{used} AND reserved_artifact_bytes&gt;=#{reserved}</update>
 <update id="clearActive">UPDATE content_source_versions SET active_revision_id=NULL WHERE source_id=#{source}</update>
 <delete id="blocks">DELETE b FROM content_parsing_blocks b JOIN content_parsing_revisions r ON r.id=b.revision_id JOIN content_source_versions v ON v.id=r.version_id WHERE v.source_id=#{source}</delete>
 <delete id="revisionsDelete">DELETE r FROM content_parsing_revisions r JOIN content_source_versions v ON v.id=r.version_id WHERE v.source_id=#{source}</delete>

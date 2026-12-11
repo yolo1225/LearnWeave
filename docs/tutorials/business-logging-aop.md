@@ -273,7 +273,7 @@ logging:
   pattern:
     level: "%5p [requestId=%X{requestId:-none}]"
 ```
-无需把 root 改为 DEBUG。启动日志 requestId=none 正常；请求内日志的 ID 应与响应一致。IDE 控制台需要允许 INFO 和 ERROR 输出。异常是多行堆栈，后续行不会逐行重复 requestId，使用首行关联。
+无需把 root 改为 DEBUG。启动日志 requestId=none 正常；请求内日志的 ID 应与响应一致。控制台 appender 不得按 requestId 是否存在过滤事件，否则启动、迁移及后台任务异常会被隐藏。IDE 控制台需要允许 INFO 和 ERROR 输出。异常是多行堆栈，后续行不会逐行重复 requestId，使用首行关联。
 ## 8. 自动检查与 Apifox 联调
 操作：新建或替换 `business-backend/src/test/java/com/example/learnweave/common/LoggingTest.java`，完整代码如下：
 ```java

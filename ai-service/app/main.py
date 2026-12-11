@@ -1,12 +1,16 @@
 import argparse
 import logging
 import time
+import json
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
 import secrets
 import threading
 import uuid
+import base64
+from hashlib import sha256
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from typing import Literal
 
 from fastapi import FastAPI, Depends, Header, HTTPException, Request, Query
@@ -20,7 +24,8 @@ from sqlalchemy import select, delete, func
 from sqlalchemy.exc import IntegrityError
 from app.config import Settings, digest
 from app.request_limits import RequestBodyLimit
-from app.db import sessions, Task, Chunk, Cleanup, ProcessingResult, now
+from app.db import sessions, Task, Chunk, Cleanup, ProcessingResult, PdfExecution, now
+from app.pdf_execution import PdfExecutionStore, ExecutionConflict, _java_request, process_pdf_once
 from app.indexing.embedding import Embedding, IndexErrorCode, TrackedEmbeddings
 from app.indexing.vector_store import VectorStore
 from app.indexing.worker import Worker
@@ -74,11 +79,12 @@ class CleanupCommand(BaseModel):
     buildId: uuid.UUID
 
 
-def create_app(settings, factory=None, vectors=None, transport=None, run_worker=True):
+def create_app(settings, factory=None, vectors=None, transport=None, run_worker=True, config_path=None):
     factory = factory or sessions(settings)
     vectors = vectors or VectorStore(settings.data["chroma"])
     embedding = Embedding(settings, factory, transport)
     worker = Worker(settings, factory, vectors, embedding)
+    pdf_store = PdfExecutionStore(factory)
     stop = threading.Event()
 
     def loop():
@@ -91,6 +97,7 @@ def create_app(settings, factory=None, vectors=None, transport=None, run_worker=
                     next_processing_cleanup = time.monotonic() + 60
                 worker.clean_once()
                 worker.run_once()
+                process_pdf_once(settings, factory, transport=transport)
             except Exception as error:
                 logging.getLogger("learnweave.worker").error(
                     "worker_loop outcome=failure errorCode=WORKER_LOOP_UNAVAILABLE errorType=%s",
@@ -113,6 +120,8 @@ def create_app(settings, factory=None, vectors=None, transport=None, run_worker=
             raise HTTPException(401, "SERVICE_AUTH_REQUIRED")
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    from app.runtime_config import register_runtime_config
+    register_runtime_config(app, settings, config_path, auth)
 
     @app.middleware("http")
     async def log_http_result(request: Request, call_next):
@@ -141,6 +150,67 @@ def create_app(settings, factory=None, vectors=None, transport=None, run_worker=
             raise
 
     app.add_middleware(RequestBodyLimit)
+
+    class PdfTaskCommand(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        schemaVersion: Literal["source-processing-2"]
+        jobId: uuid.UUID
+        sourceVersionId: uuid.UUID
+        attempt: int = Field(ge=1)
+        leaseToken: uuid.UUID
+        mediaType: Literal["application/pdf"]
+        configVersion: int = Field(ge=1)
+        configHash: str = Field(pattern=r"^[0-9a-f]{64}$")
+        inputHash: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+    @app.post("/internal/v1/pdf-tasks", status_code=202, dependencies=[Depends(auth)])
+    def accept_pdf_task(command: PdfTaskCommand):
+        try:
+            config_response = _java_request(settings,
+                f"/internal/v1/source-processing-inputs/{command.jobId}/configuration?attempt={command.attempt}",
+                task_token=str(command.leaseToken))
+            if config_response.status_code != 200:
+                raise HTTPException(409, "PDF_CONFIG_UNAVAILABLE")
+            config = config_response.json()
+            limits = config["limits"]
+            if command.configVersion != config["configVersion"]:
+                raise HTTPException(409, "PDF_CONFIG_VERSION_CONFLICT")
+            from os import urandom
+            secret_key = sha256(settings.data["server"]["serviceToken"].encode()).digest()
+            nonce = urandom(12)
+            encrypted = AESGCM(secret_key).encrypt(nonce,
+                json.dumps({"apiKey": config["mineruApiKey"], "taskToken": str(command.leaseToken)}).encode(),
+                str(command.jobId).encode())
+            snapshot = {"mineruCredentialsCiphertext": base64.b64encode(nonce + encrypted).decode(),
+                        "mineruModelVersion": config["mineruModelVersion"],
+                        "limits": limits, "sourceVersionId": str(command.sourceVersionId)}
+            view = pdf_store.accept(str(command.jobId), command.attempt, command.inputHash,
+                command.configHash, command.configVersion,
+                sha256(str(command.leaseToken).encode()).hexdigest(), snapshot)
+            return {"jobId": view["jobId"], "attempt": view["attempt"], "state": view["state"]}
+        except ExecutionConflict as error:
+            raise HTTPException(409, str(error)) from error
+
+    @app.get("/internal/v1/pdf-review-candidates/{job_id}/{attempt}", dependencies=[Depends(auth)])
+    def pdf_candidate_result(job_id: uuid.UUID, attempt: int, x_task_token: uuid.UUID = Header()):
+        token_hash = __import__("hashlib").sha256(str(x_task_token).encode()).hexdigest()
+        result = pdf_store.result(str(job_id), attempt, token_hash)
+        if result is None:
+            raise HTTPException(404, "PDF_CANDIDATE_NOT_FOUND")
+        return result
+
+    @app.get("/internal/v1/pdf-review-candidates/{job_id}/{attempt}/artifacts/{artifact_id}",
+             dependencies=[Depends(auth)])
+    def pdf_candidate_artifact(job_id: uuid.UUID, attempt: int, artifact_id: uuid.UUID,
+                               x_task_token: uuid.UUID = Header()):
+        token_hash = __import__("hashlib").sha256(str(x_task_token).encode()).hexdigest()
+        artifact = pdf_store.artifact(str(job_id), attempt, str(artifact_id), token_hash)
+        if artifact is None:
+            raise HTTPException(404, "PDF_ARTIFACT_NOT_FOUND")
+        metadata, data = artifact
+        from fastapi.responses import Response
+        return Response(content=data, media_type=metadata["mediaType"],
+                        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
     @app.post("/internal/v1/source-processing-tasks", dependencies=[Depends(auth)])
     def process_source(command: ProcessingCommand):
@@ -349,7 +419,7 @@ def main():
     args = parser.parse_args()
     settings = Settings.load(args.config)
     logging.getLogger("uvicorn.error").addFilter(UvicornProtocolWarningFilter())
-    uvicorn.run(create_app(settings), host=settings.data["server"]["host"],
+    uvicorn.run(create_app(settings, config_path=args.config), host=settings.data["server"]["host"],
                 port=settings.data["server"]["port"], access_log=False)
 
 

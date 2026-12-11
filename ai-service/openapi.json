@@ -5,6 +5,312 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/internal/v1/runtime/embedding": {
+      "get": {
+        "summary": "Get Embedding Config",
+        "operationId": "get_embedding_config_internal_v1_runtime_embedding_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Save Embedding Config",
+        "operationId": "save_embedding_config_internal_v1_runtime_embedding_put",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmbeddingChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/pdf-tasks": {
+      "post": {
+        "summary": "Accept Pdf Task",
+        "operationId": "accept_pdf_task_internal_v1_pdf_tasks_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PdfTaskCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/pdf-review-candidates/{job_id}/{attempt}": {
+      "get": {
+        "summary": "Pdf Candidate Result",
+        "operationId": "pdf_candidate_result_internal_v1_pdf_review_candidates__job_id___attempt__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "attempt",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Attempt"
+            }
+          },
+          {
+            "name": "x-task-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Task-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/pdf-review-candidates/{job_id}/{attempt}/artifacts/{artifact_id}": {
+      "get": {
+        "summary": "Pdf Candidate Artifact",
+        "operationId": "pdf_candidate_artifact_internal_v1_pdf_review_candidates__job_id___attempt__artifacts__artifact_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "attempt",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Attempt"
+            }
+          },
+          {
+            "name": "artifact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Artifact Id"
+            }
+          },
+          {
+            "name": "x-task-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Task-Token"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/v1/source-processing-tasks": {
       "post": {
         "summary": "Process Source",
@@ -801,6 +1107,67 @@
         ],
         "title": "Command"
       },
+      "EmbeddingChange": {
+        "properties": {
+          "expectedVersion": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Expectedversion"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9._-]+$",
+            "title": "Model"
+          },
+          "dimensions": {
+            "type": "integer",
+            "maximum": 4096.0,
+            "minimum": 1.0,
+            "title": "Dimensions"
+          },
+          "batchSize": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Batchsize"
+          },
+          "maxInputTokens": {
+            "type": "integer",
+            "maximum": 32768.0,
+            "minimum": 1.0,
+            "title": "Maxinputtokens"
+          },
+          "externalProcessingAllowed": {
+            "type": "boolean",
+            "title": "Externalprocessingallowed"
+          },
+          "apiKey": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apikey"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expectedVersion",
+          "model",
+          "dimensions",
+          "batchSize",
+          "maxInputTokens",
+          "externalProcessingAllowed"
+        ],
+        "title": "EmbeddingChange"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -813,6 +1180,69 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "PdfTaskCommand": {
+        "properties": {
+          "schemaVersion": {
+            "type": "string",
+            "const": "source-processing-2",
+            "title": "Schemaversion"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Jobid"
+          },
+          "sourceVersionId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sourceversionid"
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Attempt"
+          },
+          "leaseToken": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Leasetoken"
+          },
+          "mediaType": {
+            "type": "string",
+            "const": "application/pdf",
+            "title": "Mediatype"
+          },
+          "configVersion": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Configversion"
+          },
+          "configHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Confighash"
+          },
+          "inputHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Inputhash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schemaVersion",
+          "jobId",
+          "sourceVersionId",
+          "attempt",
+          "leaseToken",
+          "mediaType",
+          "configVersion",
+          "configHash",
+          "inputHash"
+        ],
+        "title": "PdfTaskCommand"
       },
       "ProcessingCommand": {
         "properties": {

@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
 @Component
 public class SourceProcessingClient {
@@ -22,6 +23,15 @@ public class SourceProcessingClient {
 
     public SourceProcessingClient(IndexExecutorClient executor) {
         this.executor = executor;
+    }
+
+    public void acceptPdf(Work work, String token, Map<String, Object> command) {
+        var identity = new java.util.HashMap<>(command);
+        identity.put("schemaVersion", "source-processing-2");
+        identity.put("sourceVersionId", work.versionPublic());
+        identity.put("leaseToken", token);
+        identity.put("mediaType", work.mediaType());
+        executor.call("POST", "/internal/v1/pdf-tasks", identity);
     }
 
     public SourceProcessingResult process(Work work, String token) {

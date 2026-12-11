@@ -82,6 +82,65 @@ public class SourceController {
         return respond(request, 200, service.text(owner(identity), sourceId.toString(), versionId.toString()));
     }
 
+    @GetMapping("/versions/{versionId}/processing-jobs/{jobId}/pdf-review")
+    public ResponseEntity<ApiResponse<SourceImportService.PdfReview>> pdfReview(
+            @AuthenticationPrincipal IdentityResponse identity, @PathVariable UUID sourceId,
+            @PathVariable UUID versionId, @PathVariable UUID jobId, HttpServletRequest request) {
+        SourceRequestPolicy.requireQueryParameters(request);
+        return respond(request, 200, service.pdfReview(owner(identity), sourceId.toString(),
+                versionId.toString(), jobId.toString()));
+    }
+
+    @PutMapping(value="/versions/{versionId}/processing-jobs/{jobId}/pdf-review/pages/{page}", consumes="application/json")
+    public ResponseEntity<ApiResponse<SourceImportService.PdfReview>> reviewPdfPage(
+            @AuthenticationPrincipal IdentityResponse identity, @PathVariable UUID sourceId,
+            @PathVariable UUID versionId, @PathVariable UUID jobId, @PathVariable int page,
+            @RequestBody JsonNode body, HttpServletRequest request) {
+        SourceRequestPolicy.requireQueryParameters(request);
+        if (body == null || !body.isObject() || body.size() != 3
+                || !body.path("expectedVersion").isIntegralNumber()
+                || !body.path("reviewStatus").isTextual() || !body.path("blockEdits").isArray()) {
+            throw SourceRequestPolicy.invalidRequest();
+        }
+        var edits = new java.util.ArrayList<JsonNode>();
+        for (var edit : body.path("blockEdits")) {
+            if (!edit.isObject() || edit.size() < 2 || !edit.path("blockId").isTextual()
+                    || edit.size() > 3 || (!edit.has("text") && !edit.has("cells")))
+                throw SourceRequestPolicy.invalidRequest();
+            if (edit.has("text") && !edit.path("text").isTextual()) throw SourceRequestPolicy.invalidRequest();
+            if (edit.has("cells") && !edit.path("cells").isArray()) throw SourceRequestPolicy.invalidRequest();
+            edits.add(edit);
+        }
+        return respond(request, 200, service.updatePdfPage(owner(identity), sourceId.toString(),
+                versionId.toString(), jobId.toString(), new SourceImportService.PdfPageChange(
+                        body.path("expectedVersion").asLong(), page, body.path("reviewStatus").asText(), edits)));
+    }
+
+    @PostMapping(value="/versions/{versionId}/processing-jobs/{jobId}/pdf-review/publish", consumes="application/json")
+    public ResponseEntity<ApiResponse<java.util.Map<String,String>>> publishPdfReview(
+            @AuthenticationPrincipal IdentityResponse identity, @PathVariable UUID sourceId,
+            @PathVariable UUID versionId, @PathVariable UUID jobId, @RequestBody JsonNode body,
+            HttpServletRequest request) {
+        SourceRequestPolicy.requireQueryParameters(request);
+        if (body == null || !body.isObject() || body.size() != 1 || !body.path("expectedVersion").isIntegralNumber())
+            throw SourceRequestPolicy.invalidRequest();
+        String revision = service.publishPdfReview(owner(identity), sourceId.toString(), versionId.toString(),
+                jobId.toString(), body.path("expectedVersion").asLong());
+        return respond(request, 201, java.util.Map.of("parsingRevisionId", revision));
+    }
+
+    @GetMapping("/versions/{versionId}/processing-jobs/{jobId}/pdf-review/artifacts/{artifactId}")
+    public ResponseEntity<byte[]> pdfArtifact(@AuthenticationPrincipal IdentityResponse identity,
+            @PathVariable UUID sourceId, @PathVariable UUID versionId, @PathVariable UUID jobId,
+            @PathVariable UUID artifactId, HttpServletRequest request) {
+        SourceRequestPolicy.requireQueryParameters(request);
+        byte[] data = service.readPdfArtifact(owner(identity), sourceId.toString(), versionId.toString(),
+                jobId.toString(), artifactId.toString());
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .contentType(MediaType.IMAGE_PNG).header("X-Content-Type-Options","nosniff").body(data);
+    }
+
+
     @PostMapping(value = "/versions/{versionId}/processing-jobs/{jobId}/retry", consumes = "application/json")
     public ResponseEntity<ApiResponse<SourceImportService.Retry>> retry(
             @AuthenticationPrincipal IdentityResponse identity, @PathVariable UUID sourceId,

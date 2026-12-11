@@ -12,7 +12,7 @@ spring:
       fail-on-unknown-properties: true
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:mysql://127.0.0.1:3306/learnweave_dev?connectionTimeZone=UTC}
-    username: ${SPRING_DATASOURCE_USERNAME:learnweave}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
 
   flyway:
     enabled: true
@@ -63,6 +63,9 @@ learnweave:
     bucket: ${OSS_BUCKET}
     region: ${OSS_REGION}
     endpoint: ${OSS_ENDPOINT}
+  platform-config:
+    # 仅用于服务端加密管理员录入的供应商密钥；必须由部署环境提供32字节Base64值。
+    encryption-key: ${PLATFORM_CONFIG_ENCRYPTION_KEY:}
 
 logging:
   level:

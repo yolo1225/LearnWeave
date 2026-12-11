@@ -10,6 +10,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Locale;
+import com.example.learnweave.platform.PlatformConfigService;
 
 /**
  * 源文件受理策略：负责上传前的声明校验与上传后的实物核验。
@@ -18,8 +19,8 @@ import java.util.Locale;
 @Component
 public class SourceAcceptancePolicy {
 
-    /** 单文件上限为 20 MiB；long 与大小字段统一，该乘积本身没有超出 int 范围。 */
-    public static final long MAX_BYTES = 20L * 1024 * 1024;
+    /** 最大可处理输入属于部署硬上限；实际每种格式限额来自上传登记的配置快照。 */
+    public static final long MAX_BYTES = 200L * 1024 * 1024;
 
     /**
      * 识别出的文件格式信息。
@@ -46,6 +47,12 @@ public class SourceAcceptancePolicy {
      * @throws BusinessException 文件名非法、大小越界或格式不受支持时抛出
      */
     public Format validateDeclaration(String fileName, long byteSize) {
+        return validateDeclaration(fileName, byteSize,
+                new PlatformConfigService.Snapshot(0, false, 50L * 1024 * 1024,
+                        20L * 1024 * 1024, "vlm", 5, false));
+    }
+
+    public Format validateDeclaration(String fileName, long byteSize, PlatformConfigService.Snapshot config) {
         // 文件名安全校验：非空、长度上限、禁止路径分隔符、禁止控制字符
         // 使用 codePointCount 而非 length，正确处理 emoji 等代理对字符
         if (fileName == null || fileName.isBlank()
@@ -60,14 +67,19 @@ public class SourceAcceptancePolicy {
         if (byteSize <= 0) {
             throw sizeMismatch();
         }
-        // 声明大小不得超过 20MB 上限
-        if (byteSize > MAX_BYTES) {
+        // 具体上限来自配置修订，部署绝对上限只用于阻止超大流。
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        long limit = lower.endsWith(".pdf") ? config.pdfMaxFileBytes() : config.textMaxFileBytes();
+        if (byteSize > limit) {
             throw new BusinessException(HttpStatus.PAYLOAD_TOO_LARGE,
                     "SOURCE_TOO_LARGE", "文件超过允许大小");
         }
 
         // 扩展名白名单匹配，使用 Locale.ROOT 避免特定语言环境下的字符转换异常
-        String lower = fileName.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".pdf")) {
+            if (!config.pdfEnabled() || !config.mineruKeyConfigured()) throw unsupported();
+            return new Format("pdf", "application/pdf");
+        }
         if (lower.endsWith(".txt")) {
             return new Format("txt", "text/plain");
         }
@@ -88,13 +100,30 @@ public class SourceAcceptancePolicy {
      * @throws BusinessException 大小不符或格式不受支持
      */
     public VerifiedObject inspect(InputStream stream, long expectedSize) throws IOException {
+        return inspect(stream, expectedSize, null);
+    }
+
+    public VerifiedObject inspect(InputStream stream, long expectedSize, Format format) throws IOException {
+        return inspect(stream, expectedSize, format,
+                new PlatformConfigService.Snapshot(0, false, 50L * 1024 * 1024,
+                        20L * 1024 * 1024, "vlm", 5, false));
+    }
+
+    public VerifiedObject inspect(InputStream stream, long expectedSize, Format format,
+                                  PlatformConfigService.Snapshot config) throws IOException {
         // 期望大小本身也要在合法区间内，防止调用方传入异常值
-        if (expectedSize <= 0 || expectedSize > MAX_BYTES) {
+        long configuredLimit = format == null || "pdf".equals(format.format())
+                ? config.pdfMaxFileBytes() : config.textMaxFileBytes();
+        if (expectedSize <= 0 || expectedSize > MAX_BYTES || expectedSize > configuredLimit) {
             throw sizeMismatch();
         }
         // 读取文件头最多 8 字节，用于魔数识别
         byte[] prefix = stream.readNBytes((int) Math.min(expectedSize, 8));
         String signature = HexFormat.of().formatHex(prefix);
+        if (format != null && "pdf".equals(format.format())) {
+            if (!signature.startsWith("255044462d")) throw unsupported();
+            return digestRemainder(stream, expectedSize, prefix);
+        }
         // 魔数黑名单：拦截伪装成 txt/md 的二进制文件
         // 255044462d = %PDF- ；89504e470d0a1a0a = PNG ；ffd8ff = JPEG ；504b0304 = ZIP 家族
         if (signature.startsWith("255044462d") || signature.startsWith("89504e470d0a1a0a")
@@ -103,6 +132,10 @@ public class SourceAcceptancePolicy {
             throw unsupported();
         }
         // 初始化摘要算法，先把已读取的文件头纳入计算
+        return digestRemainder(stream, expectedSize, prefix);
+    }
+
+    private VerifiedObject digestRemainder(InputStream stream, long expectedSize, byte[] prefix) throws IOException {
         MessageDigest digest = sha256();
         digest.update(prefix);
         long total = prefix.length;
@@ -145,6 +178,6 @@ public class SourceAcceptancePolicy {
     /** 构造"格式不支持"异常，统一错误码与文案。 */
     private BusinessException unsupported() {
         return new BusinessException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-                "UNSUPPORTED_SOURCE_FORMAT", "当前支持 TXT 和 Markdown 文件");
+                "UNSUPPORTED_SOURCE_FORMAT", "当前文件格式未在平台配置中启用");
     }
 }

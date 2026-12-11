@@ -11,6 +11,7 @@ import com.example.learnweave.content.service.impl.*;
 import com.example.learnweave.content.storage.SourceFileStorage;
 import com.example.learnweave.content.task.SourceProcessingDispatcher;
 import com.example.learnweave.content.task.SourceUploadCleanup;
+import com.example.learnweave.platform.PlatformConfigService;
 import org.apache.ibatis.session.Configuration;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
@@ -52,6 +53,7 @@ class SourceMysqlTest {
     private JdbcTransactionManager manager;
     private SourceImportServiceImpl service;
     private SourceProcessingResultService results;
+    private PlatformConfigService platformConfig;
     private MemoryStorage storage;
     private String owner;
     private String collection;
@@ -63,7 +65,9 @@ class SourceMysqlTest {
         admin = new DriverManagerDataSource(url, System.getenv("LW_MYSQL_TEST_USER"),
                 System.getenv("LW_MYSQL_TEST_PASSWORD"));
         database = "lw_source_test_" + UUID.randomUUID().toString().replace("-", "");
-        new JdbcTemplate(admin).execute("CREATE DATABASE `" + database + "` CHARACTER SET utf8mb4");
+        // Exercise database defaults different from V4's explicit utf8mb4 default (V14 FK regression).
+        new JdbcTemplate(admin).execute("CREATE DATABASE `" + database
+                + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
         var dataSource = new DriverManagerDataSource(url + database + "?connectionTimeZone=UTC",
                 System.getenv("LW_MYSQL_TEST_USER"), System.getenv("LW_MYSQL_TEST_PASSWORD"));
         Flyway.configure().dataSource(dataSource).locations("classpath:db/migration")
@@ -101,8 +105,14 @@ class SourceMysqlTest {
 
     private SourceImportServiceImpl service(SourceMapper mapper) {
         var json = JsonMapper.builder().build();
+        var config = mock(PlatformConfigService.class);
+        platformConfig = config;
+        var baseline = new PlatformConfigService.Snapshot(0, false, 50L * 1024 * 1024,
+                20L * 1024 * 1024, "vlm", 5, false);
+        when(config.effective()).thenReturn(baseline);
+        when(config.version(anyLong())).thenReturn(baseline);
         return new SourceImportServiceImpl(mapper, new SourceAcceptancePolicy(), storage, manager,
-                json, new SourceListCursor(SourceListCursorTest.testAuth(), json));
+                json, new SourceListCursor(SourceListCursorTest.testAuth(), json), config);
     }
 
     private String addOwner() {
@@ -146,7 +156,7 @@ class SourceMysqlTest {
             }
             return textCandidate(work, token, new String(bytes, StandardCharsets.UTF_8).replace("\r\n", "\n"));
         });
-        return new SourceProcessingDispatcher(mapper, processor, results, manager);
+        return new SourceProcessingDispatcher(mapper, processor, results, manager, platformConfig);
     }
 
     private SourceProcessingResult textCandidate(SourceMapper.Work work, String token, String text) {
@@ -154,6 +164,39 @@ class SourceMysqlTest {
                 work.attempt() + 1, token, work.processorVersion(), work.configHash(),
                 List.of(new SourceProcessingResult.Block("block-0", 0, text,
                         new SourceProcessingResult.TextLocator(0, text.codePointCount(0, text.length())))));
+    }
+
+    @Test void pdfPageConfirmationCommitsBothRowsAndRejectsStaleVersion() {
+        var data = publish(collection, "synthetic PDF review fixture");
+        long job = jdbc.queryForObject("SELECT id FROM content_processing_jobs WHERE public_id=?",
+                Long.class, data.processing().jobId());
+        jdbc.update("UPDATE content_processing_jobs SET state='awaiting_review' WHERE id=?", job);
+        String candidate = """
+                {"pageCount":2,"pages":[{"reviewStatus":"pending"},{"reviewStatus":"pending"}],
+                 "blocks":[],"artifacts":[]}
+                """;
+        jdbc.update("""
+                INSERT INTO content_pdf_review_candidates(job_id,attempt,input_hash,config_hash,
+                    config_version,candidate_json,candidate_hash,review_version,created_at,updated_at)
+                VALUES(?,1,UNHEX(SHA2('fixture',256)),?,0,CAST(? AS JSON),
+                    UNHEX(SHA2(?,256)),1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))
+                """, job, "a".repeat(64), candidate, candidate);
+        for (int page = 1; page <= 2; page++) jdbc.update("""
+                INSERT INTO content_pdf_review_pages VALUES(?,?,'pending',UTC_TIMESTAMP(6))
+                """, job, page);
+        var proxy = new ProxyFactory(service);
+        proxy.addAdvice(new TransactionInterceptor(manager, new AnnotationTransactionAttributeSource()));
+        var transactional = (SourceImportService) proxy.getProxy();
+        var result = transactional.updatePdfPage(owner, data.sourceId(), data.sourceVersionId(),
+                data.processing().jobId(), new SourceImportService.PdfPageChange(1, 1, "confirmed", List.of()));
+        assertThat(result.reviewVersion()).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT review_status FROM content_pdf_review_pages WHERE job_id=? AND page_number=1",
+                String.class, job)).isEqualTo("confirmed");
+        assertThat(jdbc.queryForObject("SELECT review_version FROM content_pdf_review_candidates WHERE job_id=?",
+                Long.class, job)).isEqualTo(2);
+        assertBusiness("PDF_REVIEW_VERSION_CONFLICT", () -> transactional.updatePdfPage(owner,
+                data.sourceId(), data.sourceVersionId(), data.processing().jobId(),
+                new SourceImportService.PdfPageChange(1, 2, "skipped", List.of())));
     }
 
     @Test void migrationsAndImportProcessReadRoundTrip() {
@@ -508,6 +551,12 @@ class SourceMysqlTest {
             if (failDelete) throw new IllegalStateException("synthetic storage failure");
             objects.remove(id);
         }
+        @Override public void putArtifact(UUID upload, UUID job, UUID artifact, byte[] bytes, org.springframework.http.MediaType type) {}
+        @Override public <T> T readArtifact(UUID upload, UUID job, UUID artifact, ObjectReader<T> reader) {
+            try { return reader.read(new ByteArrayInputStream(new byte[0])); }
+            catch(IOException error) { throw new IllegalStateException(error); }
+        }
+        @Override public void deleteArtifact(UUID upload, UUID job, UUID artifact) {}
     }
     @Test void indexPublishesAtomicallyScopesCitationsAndRejectsRevocation() throws Exception {
         var data = publish(collection, "JOIN😀说明");

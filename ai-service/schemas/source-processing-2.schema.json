@@ -1,0 +1,511 @@
+{
+  "$defs": {
+    "Artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "artifactId": {
+          "title": "Artifactid",
+          "type": "string"
+        },
+        "pageNumber": {
+          "minimum": 1,
+          "title": "Pagenumber",
+          "type": "integer"
+        },
+        "mediaType": {
+          "enum": [
+            "image/png",
+            "image/jpeg"
+          ],
+          "title": "Mediatype",
+          "type": "string"
+        },
+        "byteSize": {
+          "minimum": 1,
+          "title": "Bytesize",
+          "type": "integer"
+        },
+        "width": {
+          "minimum": 1,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "minimum": 1,
+          "title": "Height",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifactId",
+        "pageNumber",
+        "mediaType",
+        "byteSize",
+        "width",
+        "height",
+        "sha256"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "Cell": {
+      "additionalProperties": false,
+      "properties": {
+        "row": {
+          "minimum": 0,
+          "title": "Row",
+          "type": "integer"
+        },
+        "column": {
+          "minimum": 0,
+          "title": "Column",
+          "type": "integer"
+        },
+        "rowSpan": {
+          "minimum": 1,
+          "title": "Rowspan",
+          "type": "integer"
+        },
+        "columnSpan": {
+          "minimum": 1,
+          "title": "Columnspan",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "headerRole": {
+          "enum": [
+            "row",
+            "column",
+            "none",
+            "unknown"
+          ],
+          "title": "Headerrole",
+          "type": "string"
+        },
+        "pageNumber": {
+          "minimum": 1,
+          "title": "Pagenumber",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "row",
+        "column",
+        "rowSpan",
+        "columnSpan",
+        "text",
+        "headerRole",
+        "pageNumber"
+      ],
+      "title": "Cell",
+      "type": "object"
+    },
+    "ImageBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "image",
+          "default": "image",
+          "title": "Kind",
+          "type": "string"
+        },
+        "blockId": {
+          "pattern": "^block-[0-9]+$",
+          "title": "Blockid",
+          "type": "string"
+        },
+        "ordinal": {
+          "minimum": 0,
+          "title": "Ordinal",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "providerType": {
+          "default": "text",
+          "pattern": "^[a-z_]{1,64}$",
+          "title": "Providertype",
+          "type": "string"
+        },
+        "locator": {
+          "$ref": "#/$defs/PageLocator"
+        },
+        "image": {
+          "$ref": "#/$defs/ImagePayload"
+        }
+      },
+      "required": [
+        "blockId",
+        "ordinal",
+        "text",
+        "locator",
+        "image"
+      ],
+      "title": "ImageBlock",
+      "type": "object"
+    },
+    "ImagePayload": {
+      "additionalProperties": false,
+      "properties": {
+        "artifactId": {
+          "title": "Artifactid",
+          "type": "string"
+        },
+        "ocrBlockIds": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Ocrblockids",
+          "type": "array"
+        },
+        "captionBlockIds": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Captionblockids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "artifactId",
+        "ocrBlockIds",
+        "captionBlockIds"
+      ],
+      "title": "ImagePayload",
+      "type": "object"
+    },
+    "Page": {
+      "additionalProperties": false,
+      "properties": {
+        "pageNumber": {
+          "minimum": 1,
+          "title": "Pagenumber",
+          "type": "integer"
+        },
+        "reviewStatus": {
+          "enum": [
+            "pending",
+            "confirmed",
+            "skipped"
+          ],
+          "title": "Reviewstatus",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pageNumber",
+        "reviewStatus"
+      ],
+      "title": "Page",
+      "type": "object"
+    },
+    "PageLocator": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "pageRegion",
+          "default": "pageRegion",
+          "title": "Kind",
+          "type": "string"
+        },
+        "pageNumber": {
+          "minimum": 1,
+          "title": "Pagenumber",
+          "type": "integer"
+        },
+        "startCodePoint": {
+          "minimum": 0,
+          "title": "Startcodepoint",
+          "type": "integer"
+        },
+        "endCodePoint": {
+          "minimum": 0,
+          "title": "Endcodepoint",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pageNumber",
+        "startCodePoint",
+        "endCodePoint"
+      ],
+      "title": "PageLocator",
+      "type": "object"
+    },
+    "TableBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "table",
+          "default": "table",
+          "title": "Kind",
+          "type": "string"
+        },
+        "blockId": {
+          "pattern": "^block-[0-9]+$",
+          "title": "Blockid",
+          "type": "string"
+        },
+        "ordinal": {
+          "minimum": 0,
+          "title": "Ordinal",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "providerType": {
+          "default": "text",
+          "pattern": "^[a-z_]{1,64}$",
+          "title": "Providertype",
+          "type": "string"
+        },
+        "locator": {
+          "$ref": "#/$defs/PageLocator"
+        },
+        "table": {
+          "$ref": "#/$defs/TablePayload"
+        }
+      },
+      "required": [
+        "blockId",
+        "ordinal",
+        "text",
+        "locator",
+        "table"
+      ],
+      "title": "TableBlock",
+      "type": "object"
+    },
+    "TablePayload": {
+      "additionalProperties": false,
+      "properties": {
+        "tableId": {
+          "title": "Tableid",
+          "type": "string"
+        },
+        "partId": {
+          "title": "Partid",
+          "type": "string"
+        },
+        "captionBlockIds": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Captionblockids",
+          "type": "array"
+        },
+        "structureStatus": {
+          "default": "available",
+          "enum": [
+            "available",
+            "needs_review"
+          ],
+          "title": "Structurestatus",
+          "type": "string"
+        },
+        "rowCount": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rowcount"
+        },
+        "columnCount": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Columncount"
+        },
+        "cells": {
+          "items": {
+            "$ref": "#/$defs/Cell"
+          },
+          "title": "Cells",
+          "type": "array"
+        },
+        "previewArtifactId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previewartifactid"
+        }
+      },
+      "required": [
+        "tableId",
+        "partId",
+        "captionBlockIds",
+        "rowCount",
+        "columnCount",
+        "cells"
+      ],
+      "title": "TablePayload",
+      "type": "object"
+    },
+    "TextBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "text",
+          "default": "text",
+          "title": "Kind",
+          "type": "string"
+        },
+        "blockId": {
+          "pattern": "^block-[0-9]+$",
+          "title": "Blockid",
+          "type": "string"
+        },
+        "ordinal": {
+          "minimum": 0,
+          "title": "Ordinal",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "providerType": {
+          "default": "text",
+          "pattern": "^[a-z_]{1,64}$",
+          "title": "Providertype",
+          "type": "string"
+        },
+        "locator": {
+          "$ref": "#/$defs/PageLocator"
+        }
+      },
+      "required": [
+        "blockId",
+        "ordinal",
+        "text",
+        "locator"
+      ],
+      "title": "TextBlock",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "source-processing-2",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "jobId": {
+      "title": "Jobid",
+      "type": "string"
+    },
+    "sourceVersionId": {
+      "title": "Sourceversionid",
+      "type": "string"
+    },
+    "attempt": {
+      "minimum": 1,
+      "title": "Attempt",
+      "type": "integer"
+    },
+    "configVersion": {
+      "minimum": 1,
+      "title": "Configversion",
+      "type": "integer"
+    },
+    "configHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Confighash",
+      "type": "string"
+    },
+    "inputHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Inputhash",
+      "type": "string"
+    },
+    "pageCount": {
+      "minimum": 1,
+      "title": "Pagecount",
+      "type": "integer"
+    },
+    "pages": {
+      "items": {
+        "$ref": "#/$defs/Page"
+      },
+      "title": "Pages",
+      "type": "array"
+    },
+    "blocks": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "image": "#/$defs/ImageBlock",
+            "table": "#/$defs/TableBlock",
+            "text": "#/$defs/TextBlock"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/TextBlock"
+          },
+          {
+            "$ref": "#/$defs/ImageBlock"
+          },
+          {
+            "$ref": "#/$defs/TableBlock"
+          }
+        ]
+      },
+      "title": "Blocks",
+      "type": "array"
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/Artifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "jobId",
+    "sourceVersionId",
+    "attempt",
+    "configVersion",
+    "configHash",
+    "inputHash",
+    "pageCount",
+    "pages",
+    "blocks",
+    "artifacts"
+  ],
+  "title": "PdfCandidate",
+  "type": "object"
+}

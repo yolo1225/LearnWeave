@@ -4,10 +4,11 @@ import org.apache.ibatis.annotations.*;
 
 @Mapper
 public interface SourceMapper {
-    record StorageUsage(long usedBytes, long reservedBytes) {}
+    record StorageUsage(long usedBytes, long reservedBytes, long usedArtifactBytes, long reservedArtifactBytes) {}
 
-    record Ticket(long id, String originalName, long declaredSize,
-                  String publishedResponse, Integer publishedHttpStatus, boolean cancelled) {}
+    record Ticket(long id, String originalName, long declaredSize, long configVersion,
+                  String publishedResponse, Integer publishedHttpStatus, boolean cancelled,
+                  boolean externalProcessingConsent) {}
     record StoredObject(long id, long byteSize) {}
     record Version(long sourceId, String sourcePublicId, long versionId, String versionPublicId) {}
     // 已有账本时保持余额和版本，只有创建时写初始时间。
@@ -20,19 +21,21 @@ public interface SourceMapper {
 
     // 事务结束前持有锁，调用方在同一事务中检查余额并写入预留。
     @Select("""
-            SELECT used_bytes, reserved_bytes FROM content_storage_usage
+            SELECT used_bytes, reserved_bytes, used_artifact_bytes, reserved_artifact_bytes FROM content_storage_usage
             WHERE owner = #{owner}
             FOR UPDATE
             """)
     @ConstructorArgs({
             @Arg(column = "used_bytes", javaType = long.class),
-            @Arg(column = "reserved_bytes", javaType = long.class)
+            @Arg(column = "reserved_bytes", javaType = long.class),
+            @Arg(column = "used_artifact_bytes", javaType = long.class),
+            @Arg(column = "reserved_artifact_bytes", javaType = long.class)
     })
     StorageUsage lockUsage(@Param("owner") String owner);
 
-    record UploadTicket(String uploadId, String originalName, long declaredSize,
+    record UploadTicket(String uploadId, String originalName, long declaredSize, long configVersion,
                         java.time.LocalDateTime expiresAt, java.time.LocalDateTime confirmBy,
-                        boolean cancelled) {}
+                        boolean cancelled, boolean externalProcessingConsent) {}
 
     @Select("SELECT id FROM identity_user WHERE public_id=#{owner} AND status='active' FOR UPDATE")
     Long lockActiveOwner(@Param("owner") String owner);
@@ -45,7 +48,7 @@ public interface SourceMapper {
     Long lockCollection(@Param("owner") String owner, @Param("collection") String collection);
 
     @Select("""
-            SELECT upload_id, original_name, declared_size, expires_at, confirm_by, cancelled
+            SELECT upload_id, original_name, declared_size, config_version, expires_at, confirm_by, cancelled,external_processing_consent
             FROM content_file_uploads
             WHERE owner=#{owner} AND collection_id=#{collection} AND request_key_hash=UNHEX(SHA2(#{key},256))
             """)
@@ -53,9 +56,11 @@ public interface SourceMapper {
             @Arg(column="upload_id", javaType=String.class),
             @Arg(column="original_name", javaType=String.class),
             @Arg(column="declared_size", javaType=long.class),
+            @Arg(column="config_version", javaType=long.class),
             @Arg(column="expires_at", javaType=java.time.LocalDateTime.class),
             @Arg(column="confirm_by", javaType=java.time.LocalDateTime.class),
-            @Arg(column="cancelled", javaType=boolean.class)
+            @Arg(column="cancelled", javaType=boolean.class),
+            @Arg(column="external_processing_consent", javaType=boolean.class)
     })
     UploadTicket findTicket(@Param("owner") String owner, @Param("collection") String collection,
                             @Param("key") String key);
@@ -79,14 +84,16 @@ public interface SourceMapper {
     int pendingCount(@Param("owner") String owner);
 
     // 先按本人集合取得登记，再使用条件更新领取验证租约。
-    @Select("SELECT id,original_name,declared_size,published_response,published_http_status,cancelled FROM content_file_uploads WHERE owner=#{owner} AND collection_id=#{collection} AND upload_id=#{upload} FOR UPDATE")
+    @Select("SELECT id,original_name,declared_size,config_version,published_response,published_http_status,cancelled,external_processing_consent FROM content_file_uploads WHERE owner=#{owner} AND collection_id=#{collection} AND upload_id=#{upload} FOR UPDATE")
     @ConstructorArgs({
             @Arg(column="id", javaType=long.class),
             @Arg(column="original_name", javaType=String.class),
             @Arg(column="declared_size", javaType=long.class),
+            @Arg(column="config_version", javaType=long.class),
             @Arg(column="published_response", javaType=String.class),
             @Arg(column="published_http_status", javaType=Integer.class),
-            @Arg(column="cancelled", javaType=boolean.class)
+            @Arg(column="cancelled", javaType=boolean.class),
+            @Arg(column="external_processing_consent", javaType=boolean.class)
     })
     Ticket ticket(@Param("owner") String owner, @Param("collection") String collection, @Param("upload") String upload);
 
@@ -146,10 +153,12 @@ public interface SourceMapper {
     int finish(@Param("id") long id, @Param("state") String state, @Param("status") int status, @Param("response") String response);
 
     record Work(long id,String jobPublic,long versionId,String versionPublic,String uploadId,
-                long byteSize,String digest,String mediaType,String processorVersion,String configHash,int attempt) {}
+                long byteSize,String digest,String mediaType,String processorVersion,String configHash,
+                long configVersion,int attempt, byte[] resultTokenHash, String owner, String sourcePublicId,
+                boolean externalProcessingConsent) {}
     record Job(long id,long versionId,String jobId,String state,int attempt,String failureCode,
                boolean retryable,String resultId,java.time.LocalDateTime updatedAt,String processorVersion,String configHash) {}
-    record TextHead(long id,String revision) {}
+    record TextHead(long id,String revision,String format) {}
     record UploadView(String state,java.time.LocalDateTime expiresAt,java.time.LocalDateTime confirmBy,
                       String publishedResponse, boolean cancelled, String cleanupState,
                       java.time.LocalDateTime updatedAt) {}
@@ -161,6 +170,53 @@ public interface SourceMapper {
 
     Work processingInput(@Param("job") String job, @Param("attempt") int attempt,
                          @Param("token") String token);
+
+    Work pdfProcessingInput(@Param("job") String job, @Param("attempt") int attempt,
+                            @Param("token") String token);
+    Work dispatchedPdfInput(@Param("job") String job, @Param("attempt") int attempt);
+
+    int dispatchPdf(@Param("id") long id, @Param("token") String token,
+                    @Param("configVersion") long configVersion);
+    int failPdf(@Param("id") long id, @Param("tokenHash") String tokenHash, @Param("code") String code);
+    int failPdfReview(@Param("id") long id, @Param("token") String token, @Param("code") String code);
+    int savePdfCandidate(@Param("id") long id, @Param("attempt") int attempt,
+                         @Param("inputHash") String inputHash, @Param("configHash") String configHash,
+                         @Param("configVersion") long configVersion, @Param("candidate") String candidate,
+                         @Param("candidateHash") String candidateHash);
+    int insertPdfPage(@Param("id") long id, @Param("page") int page);
+    java.util.Map<String,Object> pdfArtifact(@Param("job") long job, @Param("artifact") String artifact);
+    int insertPdfArtifact(@Param("job") long job, @Param("artifact") String artifact,
+            @Param("page") int page, @Param("mediaType") String mediaType, @Param("bytes") long bytes,
+            @Param("width") int width, @Param("height") int height, @Param("sha256") String sha256);
+    int activatePdfArtifact(@Param("job") long job, @Param("artifact") String artifact);
+    int accountPdfArtifactBytes(@Param("owner") String owner, @Param("bytes") long bytes);
+    int reservePdfArtifactBytes(@Param("owner") String owner, @Param("bytes") long bytes,
+                                @Param("quota") long quota);
+    int settlePdfArtifactBytes(@Param("owner") String owner, @Param("bytes") long bytes);
+    java.util.Map<String,Object> publishedPdfArtifact(@Param("owner") String owner,@Param("source") String source,
+        @Param("version") String version,@Param("artifact") String artifact);
+    java.util.Map<String,Object> pdfCandidate(@Param("owner") String owner, @Param("source") String source,
+                                               @Param("version") String version, @Param("job") String job);
+    java.util.Map<String,Object> pdfCandidateForJob(@Param("owner") String owner, @Param("job") String job);
+    java.util.List<java.util.Map<String,Object>> pdfPages(@Param("job") long job);
+    java.util.List<java.util.Map<String,Object>> pdfBlocks(@Param("job") long job);
+    int updatePdfPage(@Param("job") long job, @Param("page") int page,
+                      @Param("expectedVersion") long expectedVersion, @Param("body") String body,
+                      @Param("candidate") String candidate, @Param("status") String status);
+    int reviewedPdfPage(@Param("job") long job,@Param("page") int page,
+                        @Param("expectedVersion") long expectedVersion,@Param("candidate") String candidate,
+                        @Param("status") String status);
+    Long lockPdfReview(@Param("job") long job, @Param("version") long version);
+    int publishPdfRevision(@Param("revision") String revision, @Param("version") long version,
+                           @Param("job") long job);
+    int pdfBlock(@Param("revision") String revision, @Param("blockId") String blockId,
+                 @Param("kind") String kind, @Param("ordinal") int ordinal,
+                 @Param("start") int start, @Param("end") int end,
+                 @Param("body") String body, @Param("locator") String locator, @Param("payload") String payload);
+    int linkPdfArtifact(@Param("revision") String revision, @Param("blockId") String blockId,
+                        @Param("artifact") String artifact, @Param("purpose") String purpose);
+    int succeedPdf(@Param("job") long job);
+    int pdfArtifactsReady(@Param("job") long job);
 
     @Update("""
             UPDATE content_processing_jobs SET state='running',attempt=attempt+1,lease_token=#{token},lease_until=UTC_TIMESTAMP(6)+INTERVAL 90 SECOND,updated_at=UTC_TIMESTAMP(6) WHERE id=#{id} AND state='queued'
@@ -219,6 +275,7 @@ public interface SourceMapper {
 
     // 复杂 SQL 与结果映射位于 mapper/content/SourceMapper.xml。
     java.util.List<String> bodies(@Param("revision") String revision);
+    java.util.List<java.util.Map<String,Object>> revisionBlocks(@Param("revision") String revision);
 
     @Select("""
             SELECT state,expires_at,confirm_by,published_response,cancelled,cleanup_state,updated_at FROM content_file_uploads WHERE owner=#{owner} AND collection_id=#{collection} AND upload_id=#{upload}

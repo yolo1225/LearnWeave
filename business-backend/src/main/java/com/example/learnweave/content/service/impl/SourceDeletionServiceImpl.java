@@ -112,11 +112,24 @@ public class SourceDeletionServiceImpl implements SourceDeletionService {
             if ("database".equals(job.stage())) {
                 // 事务外先清所有索引尝试，外部失败/迟到窗口未退场时保持删除进行中。
                 if(indexes!=null && !indexes.cleanSource(job.sourcePublicId()))return;
+                var pdfArtifacts=deletions.pdfArtifacts(job.sourceId());
+                for(var artifact:pdfArtifacts) storage.deleteArtifact(UUID.fromString(artifact.uploadId()),
+                        UUID.fromString(artifact.jobPublic()),UUID.fromString(artifact.artifactId()));
                 tx.executeWithoutResult(status -> {
                     cleanupLock(job);
                     if (deletions.fence(job.id(), token) == null) return;
                     var original = deletions.original(job.sourceId());
                     if (original == null) throw new IllegalStateException("DELETE_ORIGINAL_MISSING");
+                    long usedArtifactBytes=pdfArtifacts.stream().filter(a->"available".equals(a.state()))
+                            .mapToLong(SourceDeletionMapper.PdfArtifactToDelete::byteSize).sum();
+                    long reservedArtifactBytes=pdfArtifacts.stream().filter(a->!"available".equals(a.state()))
+                            .mapToLong(SourceDeletionMapper.PdfArtifactToDelete::byteSize).sum();
+                    deletions.deletePdfReviewPages(job.sourceId());
+                    deletions.deletePdfReviewCandidates(job.sourceId());
+                    deletions.deletePdfArtifacts(job.sourceId());
+                    if((usedArtifactBytes>0||reservedArtifactBytes>0)
+                            &&deletions.refundPdfArtifactBytes(job.owner(),usedArtifactBytes,reservedArtifactBytes)!=1)
+                        throw new IllegalStateException("PDF_ARTIFACT_REFUND_FAILED");
                     // Foreign-key order, including the revision pointer and self-referencing retries.
                     deletions.links(job.sourceId());
                     deletions.clearActive(job.sourceId());

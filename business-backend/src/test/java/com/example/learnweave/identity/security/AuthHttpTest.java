@@ -81,6 +81,15 @@ class AuthHttpTest {
     final com.example.learnweave.content.service.CollectionService collectionService =
             mock(com.example.learnweave.content.service.CollectionService.class);
     MockMvc mvc;
+    @Test void errorDispatchDoesNotTriggerASecondAuthenticationFailure() throws Exception {
+        mvc.perform(get("/error").with(request -> {
+                    request.setDispatcherType(jakarta.servlet.DispatcherType.ERROR);
+                    return request;
+                }))
+                // standalone测试未注册/error控制器，统一异常处理返回500；不能被认证链改写为401。
+                .andExpect(status().isInternalServerError());
+        mvc.perform(get("/error")).andExpect(status().isUnauthorized());
+    }
     IdentityUser user;
     Map<String, Map<String, String>> sessions;
 

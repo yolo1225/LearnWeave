@@ -138,7 +138,7 @@ class SourceHttpTest {
                 .thenReturn(new SourceImportService.UploadStatus("receiving", now, now, null,
                         false, "none", now));
         mvc.perform(post(path).contentType("application/json").header("Idempotency-Key", "1234567890123456")
-                        .content("{\"fileName\":\"a.txt\",\"byteSize\":1}"))
+                .content("{\"fileName\":\"a.txt\",\"byteSize\":1,\"externalProcessingConsent\":false}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.data.uploadId").value(UPLOAD))
                 .andExpect(header().string("Cache-Control", "no-store"));
         mvc.perform(get(path + "/" + UPLOAD)).andExpect(status().isOk())

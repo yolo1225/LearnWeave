@@ -5,6 +5,7 @@ import OverviewPage from './components/OverviewPage.vue'
 import UploadQueuePanel from './components/UploadQueuePanel.vue'
 import { clearUploadQueue, restoreUploadQueue } from './stores/uploadQueue'
 import LearningPages from './components/LearningPages.vue'
+import PlatformConfigPage from './components/PlatformConfigPage.vue'
 import { AuthApiError, currentUser as fetchCurrentUser, logout as logoutRequest, refreshSession, type AuthUser } from './api/auth'
 
 const activeNav = ref('学习总览')
@@ -111,6 +112,8 @@ onUnmounted(() => window.removeEventListener('popstate', onPopState))
       <div class="workspace-label">学习空间</div>
       <nav class="main-nav" aria-label="主导航">
         <button v-for="(item,index) in navItems" :key="item" :aria-label="item" class="nav-item" :class="{selected:activeNav===item}" @click="activeNav=item"><span class="nav-icon" aria-hidden="true">{{ ['▦','☷','▤','☑','◎'][index] }}</span><span>{{ item }}</span><i v-if="activeNav===item"></i></button>
+        <div v-if="user?.role === 'admin'" class="workspace-label admin-nav-label">管理</div>
+        <button v-if="user?.role === 'admin'" class="nav-item" :class="{selected:activeNav==='平台配置'}" @click="activeNav='平台配置'"><span class="nav-icon" aria-hidden="true">⚙</span><span>平台配置</span><i v-if="activeNav==='平台配置'"></i></button>
       </nav>
       <div class="sidebar-bottom">
         <button class="help-link" @click="notify('帮助与反馈入口正在准备中')"><span>?</span>帮助与反馈</button>
@@ -119,7 +122,8 @@ onUnmounted(() => window.removeEventListener('popstate', onPopState))
     </aside>
     <main class="main-area">
       <header class="topbar"><div class="breadcrumb"><span>学习空间</span><i>/</i><strong>{{ activeNav }}</strong></div><div class="top-actions"><span class="today-label"><i></i>{{ user?.displayName || '已登录' }}</span><button class="icon-button" aria-label="通知" @click="notify('暂时没有新通知')">♧</button></div></header>
-      <OverviewPage :key="user?.username" v-if="activeNav==='学习总览'" :display-name="user?.displayName || user?.username || '学习者'" @navigate="handlePageNavigate" @notify="notify"/><LearningPages v-else :key="user?.username" :page="activeNav" @navigate="handlePageNavigate" @notify="notify"/>
+      <PlatformConfigPage v-if="activeNav==='平台配置' && user?.role==='admin'" />
+      <OverviewPage :key="user?.username" v-else-if="activeNav==='学习总览'" :display-name="user?.displayName || user?.username || '学习者'" @navigate="handlePageNavigate" @notify="notify"/><LearningPages v-else-if="activeNav!=='平台配置'" :key="user?.username" :page="activeNav" @navigate="handlePageNavigate" @notify="notify"/>
     </main>
     <UploadQueuePanel />
     <Transition name="toast"><div v-if="toast" class="toast-message" role="status"><span>✓</span>{{ toast }}</div></Transition>

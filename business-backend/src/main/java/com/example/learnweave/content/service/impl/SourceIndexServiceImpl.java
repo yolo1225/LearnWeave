@@ -122,8 +122,16 @@ public class SourceIndexServiceImpl implements SourceIndexService {
                 ||b.getDeadline().isBefore(LocalDateTime.now(ZoneOffset.UTC)))throw conflict();
         var row=active(b.getOwner(),b.getSourceId(),b.getVersionId());
         if(epoch(row)!=b.getEpoch()||!str(row,"revision_id").equals(b.getRevisionId()))throw missing();
-        var blocks=mapper.blocks(b.getRevisionId()).stream().map(r->Map.of("blockId",r.get("block_id"),"startCodePoint",r.get("start_code_point"),
-                "endCodePoint",r.get("end_code_point"),"text",r.get("body"))).toList();
+        var blocks=new ArrayList<Map<String,Object>>();
+        for(var rowBlock:mapper.blocks(b.getRevisionId())) {
+            var block=new LinkedHashMap<String,Object>();
+            block.put("blockId",rowBlock.get("block_id"));block.put("startCodePoint",rowBlock.get("start_code_point"));
+            block.put("endCodePoint",rowBlock.get("end_code_point"));block.put("text",rowBlock.get("body"));
+            block.put("kind",Objects.toString(rowBlock.get("kind"),"text"));
+            JsonNode locator=json.readTree(Objects.toString(rowBlock.get("locator_json"),"{}"));
+            if(locator.path("pageNumber").asInt(0)>0)block.put("pageNumber",locator.path("pageNumber").asInt());
+            blocks.add(block);
+        }
         return Map.of("inputHash",b.getInputHash(),"profile",b.getProfile(),"owner",b.getOwner(),"format",str(row,"format"),
                 "parsingRevisionId",b.getRevisionId(),"blocks",blocks);
     }
@@ -195,6 +203,8 @@ public class SourceIndexServiceImpl implements SourceIndexService {
                     if(!str(block,"block_id").equals(span.path("blockId").asText())
                         ||span.path("localStart").asInt(-1)!=Math.max(start,blockStart)-blockStart
                         ||span.path("localEnd").asInt(-1)!=Math.min(end,blockEnd)-blockStart)throw conflict();
+                    int page=json.readTree(Objects.toString(block.get("locator_json"),"{}")).path("pageNumber").asInt(0);
+                    if(page>0&&span.path("pageNumber").asInt(-1)!=page)throw conflict();
                 }
             }
             if(index!=spans.size()||!c.path("sectionPath").isArray()||!c.path("boundaryTruncated").isBoolean())throw conflict();
@@ -284,6 +294,9 @@ public class SourceIndexServiceImpl implements SourceIndexService {
         response.put("title",current.get("title"));response.put("snippet",slice(text,start,end));response.put("text",slice(text,contextStart,contextEnd));
         response.put("exactMatchLocator",Map.of("kind","textRange","startCodePoint",start,"endCodePoint",end));
         response.put("contextLocator",Map.of("kind","textRange","startCodePoint",contextStart,"endCodePoint",contextEnd));
+        var physicalPages=new java.util.TreeSet<Integer>();
+        for(var span:match.path("blockSpans"))if(span.path("pageNumber").asInt(0)>0)physicalPages.add(span.path("pageNumber").asInt());
+        if(!physicalPages.isEmpty())response.put("physicalPages",List.copyOf(physicalPages));
         response.put("contextTruncated",match.path("boundaryTruncated").asBoolean());
         response.put("isCurrent",revision.equals(str(current,"revision_id"))&&buildId.equals(mapper.headId(version)));
         return tx.execute(t->{mapper.lockSource(source);var row=active(owner,source,version);if(epoch(row)!=b.getEpoch())throw missing();return response;});

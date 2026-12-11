@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-06",
+  "head": "11bc72e3cf5eac3b11df297ca2145e1f82b69a19",
+  "includesUncommittedChanges": true,
+  "scope": "offline_conversion_of_previously_downloaded_mineru_archives",
+  "newMineruCalls": 0,
+  "productionPublicationVerified": false,
+  "browserRenderingVerified": false,
+  "samples": [
+    {
+      "kind": "searchable_text_with_images_and_tables",
+      "zipSha256": "9fb2d1b5099d6b43387b2f87b8c362279c7c495d3da9bafc82b7d19ae60bed67",
+      "pageCount": 23,
+      "normalizedBlocks": 224,
+      "tableBlocks": 9,
+      "imageArtifacts": 22,
+      "allPagesPendingHumanReview": true,
+      "knownIssues": ["page_13_table_block_missing_body_and_preview"]
+    },
+    {
+      "kind": "synthetic_scanned",
+      "zipSha256": "6cc6f3a64efca7f733d9468a5ee7107f3e8f82bff3fb23f06370735022884911",
+      "pageCount": 2,
+      "normalizedBlocks": 10,
+      "tableBlocks": 2,
+      "imageArtifacts": 2,
+      "allPagesPendingHumanReview": true
+    },
+    {
+      "kind": "synthetic_mixed_pages",
+      "zipSha256": "bec22cd02149d3de8518f149c3ef4f72866d4b4cd4b94e6728ee6b80854efc15",
+      "pageCount": 3,
+      "normalizedBlocks": 11,
+      "tableBlocks": 1,
+      "imageArtifacts": 1,
+      "allPagesPendingHumanReview": true
+    }
+  ],
+  "checks": {
+    "java": {"tests": 102, "failures": 0, "errors": 0, "skipped": 24},
+    "python": {"tests": 43, "failures": 0, "skipped": 1, "pipCheck": "passed"},
+    "frontend": {"tests": 8, "failures": 0, "build": "passed", "lint": "passed"}
+  }
+}

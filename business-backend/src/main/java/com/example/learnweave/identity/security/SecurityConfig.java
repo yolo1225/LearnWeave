@@ -118,6 +118,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // 配置请求授权规则
                 .authorizeHttpRequests(auth -> auth
+                        // 仅允许容器错误分派；直接访问业务路径仍按原规则鉴权。
+                        .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                         // 注册/登录/取 CSRF/刷新/退出/健康检查：放行，无需登录态
                         .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login",
                                 "/api/v1/auth/csrf", "/api/v1/auth/refresh", "/api/v1/auth/logout",
@@ -222,7 +224,8 @@ public class SecurityConfig {
         protected boolean shouldNotFilter(HttpServletRequest request) {
             // refresh/logout 必须允许 access 已过期，由各自服务检查 refresh/session。
             // 命中白名单的接口整个跳过本过滤器（返回 true = 不执行本过滤器）。
-            return PUBLIC.contains(request.getServletPath());
+            return request.getDispatcherType() == jakarta.servlet.DispatcherType.ERROR
+                    || PUBLIC.contains(request.getServletPath());
         }
 
         @Override
