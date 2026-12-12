@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PasswordInput from './PasswordInput.vue'
 import { ref, watch } from 'vue'
 import { AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle } from 'reka-ui'
 import Button from './Button.vue'
@@ -28,10 +29,10 @@ function submit() {
         <AlertDialogDescription class="confirm-dialog-description">{{ description }}</AlertDialogDescription>
         <form class="reauth-form" @submit.prevent="submit">
           <label for="reauth-password">当前管理员密码</label>
-          <input id="reauth-password" v-model="adminPassword" class="form-control" type="password" autocomplete="current-password" maxlength="72" required />
+          <PasswordInput id="reauth-password" v-model="adminPassword" class="form-control" autocomplete="current-password" maxlength="72" required />
           <template v-if="requiresNewPassword">
             <label for="new-user-password">新账号密码</label>
-            <input id="new-user-password" v-model="password" class="form-control" type="password" autocomplete="new-password" minlength="8" maxlength="72" required />
+            <PasswordInput id="new-user-password" v-model="password" class="form-control" autocomplete="new-password" minlength="8" maxlength="72" required />
           </template>
           <p v-if="error" class="field-error" role="alert">{{ error }}</p>
           <div class="confirm-dialog-actions">

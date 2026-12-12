@@ -5,6 +5,8 @@ import router from './router'
 import './styles/tokens.css'
 import './styles/app.css'
 import './styles/workspace.css'
+import './styles/public.css'
+import './styles/forms.css'
 import { initializeTheme } from './lib/theme'
 
 initializeTheme()

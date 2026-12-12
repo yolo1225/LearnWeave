@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import FormField from '../components/ui/FormField.vue'
+import Input from '../components/ui/Input.vue'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '../api/client'
@@ -40,7 +42,7 @@ onMounted(refresh)
 <template>
   <section class="page-content">
     <div class="page-heading"><div><h1>资料库</h1><p>管理你选择的学习资料与来源。</p></div><button class="secondary-button" :disabled="loading" @click="refresh"><RefreshCw :size="15" />刷新</button></div>
-    <div class="toolbar-card"><form class="inline-create" @submit.prevent="addCollection"><label for="collection-name">新建集合</label><input id="collection-name" v-model="name" maxlength="100" placeholder="例如：MySQL 基础" required /><button class="primary-button" :disabled="saving || !name.trim()"><LoaderCircle v-if="saving" class="spin" :size="15" /><Plus v-else :size="16" />创建集合</button></form><p v-if="formError" class="field-error" role="alert">{{ formError }}</p></div>
+    <div class="toolbar-card"><form class="inline-create" @submit.prevent="addCollection"><FormField id="collection-name" v-slot="{ control }" label="新建集合" :error="formError"><Input v-bind="control" v-model="name" maxlength="100" placeholder="例如：MySQL 基础" required /></FormField><button class="primary-button" :disabled="saving || !name.trim()"><LoaderCircle v-if="saving" class="spin" :size="15" /><Plus v-else :size="16" />创建集合</button></form></div>
     <div v-if="error" class="notice notice-error page-notice"><span>{{ error }}</span><button class="text-button" @click="refresh">重试</button></div>
     <div v-else-if="loading" class="loading-panel"><LoaderCircle class="spin" :size="20" />正在读取你的资料集合</div>
     <div v-else-if="items.length === 0" class="empty-panel"><div class="empty-symbol"><FolderOpen :size="22" /></div><h2>还没有资料集合</h2><p>创建一个集合，再添加你想用于学习的资料。</p></div>

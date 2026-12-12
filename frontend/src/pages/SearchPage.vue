@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import InputGroup from '../components/ui/InputGroup.vue'
+import Input from '../components/ui/Input.vue'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { citation, searchCollection } from '../api/content'
@@ -44,7 +46,7 @@ onMounted(() => { if (query.value) void submit() })
   <section class="page-content search-page">
     <div class="breadcrumb-row"><RouterLink to="/library">资料库</RouterLink><span>/</span><RouterLink :to="`/collections/${collectionId}`">返回集合</RouterLink><span>/</span><span>搜索</span></div>
     <div class="page-heading"><div><h1>搜索学习资料</h1><p>仅检索当前集合已就绪的索引；未索引来源会单独计数。</p></div></div>
-    <form class="search-form" @submit.prevent="submit"><SearchIcon :size="18" /><input v-model="query" class="search-input" maxlength="1000" placeholder="输入概念、问题或 SQL 片段" aria-label="搜索资料" required /><button class="primary-button" :disabled="loading || !query.trim()"><LoaderCircle v-if="loading" class="spin" :size="15" /><SearchIcon v-else :size="15" />搜索</button></form>
+    <form class="search-form" @submit.prevent="submit"><InputGroup><template #leading><SearchIcon :size="18" /></template><Input v-model="query" class="search-input" maxlength="1000" placeholder="输入概念、问题或 SQL 片段" aria-label="搜索资料" required /></InputGroup><button class="primary-button" :disabled="loading || !query.trim()"><LoaderCircle v-if="loading" class="spin" :size="15" /><SearchIcon v-else :size="15" />搜索</button></form>
     <div v-if="error" class="notice notice-error page-notice" role="alert"><AlertCircle :size="16" />{{ error }}<button class="text-button" @click="submit">重试</button></div>
     <div v-if="response" class="search-summary"><span>{{ response.results.length }} 条检索结果</span><span v-if="response.notIndexedCount">{{ response.notIndexedCount }} 个来源尚未建立可用索引</span></div>
     <div v-if="loading" class="loading-panel"><LoaderCircle class="spin" :size="20" />正在搜索已授权资料</div>

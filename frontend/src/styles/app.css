@@ -83,21 +83,6 @@
   font-size: var(--text-control);
   font-weight: var(--weight-heading);
 }
-.inline-create input, .field-wrap input, .form-control, .rename-form input, .admin-filter, .search-input {
-  width: 100%;
-  min-height: var(--control-size);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  color: var(--ink);
-  background: var(--surface);
-  font: inherit;
-  font-size: var(--text-control);
-}
-.inline-create input:focus, .field-wrap input:focus, .form-control:focus, .rename-form input:focus, .search-input:focus {
-  border-color: var(--line);
-  box-shadow: 0 0 0 2px var(--focus-ring);
-}
 .primary-button, .secondary-button {
   display: inline-flex;
   min-height: var(--control-size);
@@ -650,31 +635,6 @@
   display: grid;
   gap: var(--space-2);
 }
-.field-wrap {
-  display: flex;
-  min-height: var(--control-size);
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-control);
-  color: var(--muted);
-}
-.field-wrap:focus-within {
-  border-color: var(--line);
-  box-shadow: 0 0 0 2px var(--focus-ring);
-}
-.field-wrap input {
-  min-width: 0;
-  flex: 1;
-  min-height: var(--control-size);
-  padding: 0;
-  border: 0;
-  color: var(--ink);
-  background: transparent;
-  font: inherit;
-  font-size: var(--text-control);
-}
 .auth-switch {
   margin: var(--space-4) 0 0;
   color: var(--muted);
@@ -798,10 +758,6 @@
 .config-field .form-control {
   min-width: 0;
 }
-.config-field input:disabled {
-  color: var(--muted);
-  background: var(--surface-muted);
-}
 .toggle-row {
   display: flex;
   min-height: 54px;
@@ -824,11 +780,6 @@
   margin-top: var(--space-1);
   color: var(--muted);
   font-size: var(--text-control);
-}
-.toggle-row input {
-  width: 17px;
-  height: 17px;
-  accent-color: var(--primary);
 }
 .secret-field {
   display: grid;
@@ -896,8 +847,7 @@
 .admin-filter {
   width: auto;
   min-width: 140px;
-  min-height: 34px;
-  padding-right: var(--space-6);
+
 }
 .user-list {
   overflow: hidden;
@@ -982,17 +932,7 @@
   flex: 0 0 auto;
   color: var(--muted);
 }
-.search-input {
-  min-height: var(--control-size);
-  flex: 1;
-  padding: 0;
-  border: 0;
-  box-shadow: none;
-  font-size: var(--text-control);
-}
-.search-input:focus {
-  border: 0;
-}
+.search-input { flex: 1; }
 .search-summary {
   display: flex;
   gap: var(--space-3);
@@ -1327,14 +1267,7 @@
   align-items: center;
   gap: var(--space-1);
 }
-.review-toolbar input {
-  width: 54px;
-  height: 29px;
-  padding: 0 var(--space-1);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  font: inherit;
-}
+.review-toolbar .ui-input { width: 64px; padding-inline: var(--space-2); }
 .review-count {
   margin-left: auto;
   color: var(--muted);
@@ -1378,26 +1311,7 @@
   color: var(--muted);
   font-size: var(--text-control);
 }
-.review-block textarea {
-  width: 100%;
-  min-height: 64px;
-  padding: var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  color: var(--muted);
-  background: var(--surface);
-  font: inherit;
-  font-size: var(--text-control);
-  line-height: 1.65;
-  resize: vertical;
-}
-.review-block textarea:focus {
-  border-color: var(--line);
-}
-.review-block textarea:disabled {
-  color: var(--muted);
-  background: var(--surface-muted);
-}
+.review-block .ui-textarea { min-height: 64px; }
 .review-actions {
   display: flex;
   align-items: center;
@@ -1833,7 +1747,6 @@
 }
 
 /* Shared semantic behavior, including legacy API forms. */
-input:not([type='checkbox']):not([type='file']), select, textarea { border-color: var(--control-border); }
 ::placeholder { color: var(--muted); opacity: 1; }
 button:disabled, .ui-button:disabled { color: var(--disabled-ink); background: var(--disabled-bg); border-color: var(--disabled-border); }
 .primary-button:active:not(:disabled), .ui-button-default:active:not(:disabled) { background: var(--primary-active); }
@@ -1845,4 +1758,3 @@ button:disabled, .ui-button:disabled { color: var(--disabled-ink); background: v
 .confirm-dialog { border-radius: var(--radius-dialog); }
 .source-detail-title h1, .collection-card h2 { white-space: normal; overflow-wrap: anywhere; }
 .pdf-canvas-scroll canvas { background: var(--source-paper); } /* Source media retains its original appearance. */
-@media (max-width: 767px) { input, select, textarea { font-size: var(--text-body); } }

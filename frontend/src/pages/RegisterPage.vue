@@ -1,8 +1,13 @@
 <script setup lang="ts">
+import InputGroup from '../components/ui/InputGroup.vue'
+import FormField from '../components/ui/FormField.vue'
+import Input from '../components/ui/Input.vue'
+import PasswordInput from '../components/ui/PasswordInput.vue'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { write } from '../api/client'
 import { AlertCircle, ArrowRight } from 'lucide-vue-next'
+
 
 const router = useRouter()
 const username = ref('')
@@ -24,18 +29,16 @@ async function submit() {
 </script>
 
 <template>
-  <main class="auth-screen">
-    <section class="auth-card">
-      <RouterLink class="brand-lockup" to="/login"><span class="brand-glyph"><i></i><i></i><i></i></span><strong>LearnWeave</strong></RouterLink>
-      <div class="auth-heading"><h1>创建账号</h1><p>为你的学习建立一个私人空间</p></div>
-      <form class="form-stack" @submit.prevent="submit">
-        <label class="field-label" for="displayName">显示名称</label><div class="field-wrap"><input id="displayName" v-model.trim="displayName" autocomplete="name" required maxlength="128" placeholder="你希望如何称呼" /></div>
-        <label class="field-label" for="username">用户名</label><div class="field-wrap"><input id="username" v-model.trim="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+" placeholder="3–32 位字母、数字或下划线" /></div>
-        <label class="field-label" for="password">密码</label><div class="field-wrap"><input id="password" v-model="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72" placeholder="至少 8 个字符" /></div>
-        <div v-if="error" class="notice notice-error" role="alert"><AlertCircle :size="17" />{{ error }}</div>
-        <button class="primary-button full-button" :disabled="busy">{{ busy ? '正在创建…' : '创建账号' }}<ArrowRight :size="16" /></button>
-      </form>
-      <p class="auth-switch">已有账号？ <RouterLink to="/login">返回登录</RouterLink></p>
-    </section>
-  </main>
+  <div class="auth-form-page">
+    <p class="public-eyebrow">START YOUR OWN THREAD</p>
+    <div class="auth-heading"><h1>创建账号</h1><p>为你的学习建立一个私人空间</p></div>
+    <form class="form-stack" @submit.prevent="submit">
+      <FormField id="displayName" v-slot="{ control }" label="显示名称"><InputGroup><Input v-bind="control" v-model.trim="displayName" autocomplete="name" required maxlength="128" placeholder="你希望如何称呼" /></InputGroup></FormField>
+      <FormField id="username" v-slot="{ control }" label="用户名"><InputGroup><Input v-bind="control" v-model.trim="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+" placeholder="3–32 位字母、数字或下划线" /></InputGroup></FormField>
+      <FormField id="password" v-slot="{ control }" label="密码"><InputGroup><PasswordInput v-bind="control" v-model="password" autocomplete="new-password" required minlength="8" maxlength="72" placeholder="至少 8 个字符" /></InputGroup></FormField>
+      <div v-if="error" class="notice notice-error" role="alert"><AlertCircle :size="17" />{{ error }}</div>
+      <button class="primary-button full-button" :disabled="busy">{{ busy ? '正在创建…' : '创建账号' }}<ArrowRight :size="16" /></button>
+    </form>
+    <p class="auth-switch">已有账号？ <RouterLink to="/login">返回登录</RouterLink></p>
+  </div>
 </template>

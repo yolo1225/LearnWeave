@@ -269,6 +269,7 @@ LearnWeave 是以持续对话为核心、以个人学习模型为记忆、以专
 
 | 页面 / 能力 | 当前入口 | 实现与验收边界 |
 | --- | --- | --- |
+| 公开介绍页 | `/` → `src/pages/HomePage.vue` | 公开访问，不等待身份请求；纸张/连线主视觉与三项概念切换，样例不读取私有数据；已观察桌面/390px首页与登录布局、首页深色主题及概念切换，未测动画帧时间或真实登录提交 |
 | 开始 / 继续学习、持续对话 | `/learn`、`/conversations/:conversationId` → `src/pages/LearnPage.vue` | 集中 mock；有消息、草稿、样例回复、失败重试与停止；未调用 AI、未持久化业务会话 |
 | 资料库、集合 | `/library`、`/collections/:collectionId` → `LibraryPage.vue`、`CollectionPage.vue`（均在 `src/pages/`） | 有 API 调用、集合与上传入口；完整真实服务、双主题和新视觉验收待执行 |
 | 来源详情、正文 | `/sources/:sourceId` → `src/pages/SourcePage.vue` | 有来源、正文、处理、索引与删除入口；完整浏览器及真实服务验收待执行 |
@@ -276,7 +277,7 @@ LearnWeave 是以持续对话为核心、以个人学习模型为记忆、以专
 | 检索与引用 | `/search/:collectionId` → `src/pages/SearchPage.vue` | 有真实搜索及引用请求入口；完整服务、位置恢复与视觉验收待执行 |
 | 目标路线、个性化资源、练习 SQL、学情记忆 | `src/pages/GoalsPage.vue`、`ResourcesPage.vue`、`PracticePage.vue`、`EvidencePage.vue` | 正式路径上的 mock 交互；目标/路线确认、章节位置和临时笔记只存内存；SQL 不执行、不评分，能力保持未知 |
 | 任务与治理展示 | `/tasks`、`/mistakes`、`/admin/tasks`、`/admin/quality`、`/admin/content` → `TaskWorkspacePage.vue` | 集中登记的筛选与空态样例；无真实聚合任务、费用、成绩和发布结果 |
-| 登录、注册 | `/login`、`/register` → `src/pages/LoginPage.vue`、`RegisterPage.vue` | 已有身份页面；2.0 双主题、动效与全面可访问性待验收 |
+| 登录、注册 | `/login`、`/register` → `src/pages/LoginPage.vue`、`RegisterPage.vue` | 共用 `AuthFrame.vue` 和公开页视觉；保留真实身份请求、错误与登录后重定向；全面可访问性及真实提交待验收 |
 | 账号设置 | `/account` → `src/pages/AccountPage.vue` | 有账号与改密入口；导出、注销尚未接入，不能模拟成功 |
 | 管理页面 | `/admin/users`、`/admin/platform`、`/admin/embedding` → `src/pages/AdminUsersPage.vue`、`AdminPlatformPage.vue`、`AdminEmbeddingPage.vue` | 有管理 API 与表单入口；完整真实服务及 2.0 页面验收待执行 |
 
@@ -637,6 +638,8 @@ Enter 发送、Shift+Enter 换行；中文输入法组合输入与候选确认�
 | PDF 原页 | PDF.js | 受授权读取；页级校对，资源与 worker 生命周期受控 |
 
 “已采用”表示方向确定；安装、实现和验收另行记录。接入时核对相互兼容的实际版本、许可证，提交锁文件，不使用“最新版”作为版本记录。Naive UI 与 Element Plus 仅为备选，不启用、不安装、不视为试用；确有缺口时按[演进流程](#governance)评估，不混用完整组件体系。
+
+2026-12-12 表单收敛：页面文本/数字、多行、密码、选择、复选与开关统一使用 `src/components/ui/` 的 `Input`、`Textarea`、`PasswordInput`、`Select`、`Checkbox`、`Switch`；标签/帮助/错误组合使用 `FormField`（身份页和集合创建已有消费者）。视觉按 shadcn-vue 风格本地组件维护：统一圆角表面、细边框、轻阴影、柔和焦点环；`InputGroup` 负责图标输入的单一外框与组合焦点，禁止页面重复绘制边框。`FormField` 在失焦/无效提交后显示浏览器真实约束错误，编辑后重新校验；保留服务端通用错误原义。所有输入使用现有 Reka UI：文本/数字、多行、密码、文件选择以 `FieldRoot` / `FieldControl` 实现，选择、复选、开关使用对应原语；封装保留输入法、数字转换、约束验证与事件。`src/styles/forms.css` 管理共享状态，页面仅扩展布局与阅读/编辑密度。文件选择使用 `FileInput`（Reka UI `FieldControl type="file"`），保留浏览器文件授权与清空重选语义。禁止页面重新引入裸文本输入或独立选择器。字段级服务端错误仅在有真实字段映射时关联，不将通用错误猜测成字段错误。已有组件回归覆盖数字/trim、中文组合输入、PDF受控值更新、密码显隐、空过滤值和禁用开关；已观察身份页外观，管理端真实提交、全站触屏及屏幕阅读器验收未执行。
 
 ### 10.2 分层职责
 

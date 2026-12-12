@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <style>
+    .weave { fill: #315edb; }
+    @media (prefers-color-scheme: dark) { .weave { fill: #9bb5ff; } }
+  </style>
+  <g class="weave" transform="translate(5 4) rotate(-15 15 16)">
+    <rect x="0" y="3" width="7" height="20" rx="3.5" transform="skewY(-28)"/>
+    <rect x="10" y="0" width="7" height="26" rx="3.5" transform="translate(0 5.317) skewY(-28)"/>
+    <rect x="20" y="9" width="7" height="20" rx="3.5" transform="translate(0 10.634) skewY(-28)"/>
+  </g>
+</svg>

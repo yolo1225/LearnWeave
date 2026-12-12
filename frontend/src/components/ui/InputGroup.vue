@@ -1,0 +1,1 @@
+<template><div class="ui-input-group" data-slot="input-group" role="group"><span v-if="$slots.leading" class="ui-input-addon" aria-hidden="true"><slot name="leading" /></span><slot /><span v-if="$slots.trailing" class="ui-input-addon"><slot name="trailing" /></span></div></template>

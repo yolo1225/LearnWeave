@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Textarea from '../components/ui/Textarea.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Send, Square, PanelLeft, PanelRight, ArrowRight, BookOpen } from 'lucide-vue-next'
@@ -99,7 +100,7 @@ onUnmounted(() => controller?.abort())
       <form v-if="!missing" class="composer-area" @submit.prevent="send">
         <p v-if="error" class="field-error" role="status">{{ error }}<button v-if="failed" type="button" class="text-button" @click="retry">重试样例回复</button></p>
         <label class="sr-only" for="learning-input">输入学习问题</label>
-        <div class="composer"><textarea id="learning-input" v-model="draft" rows="3" placeholder="描述你的目标，或问一个具体问题…" @keydown="keydown" /><div class="composer-actions"><span>样例回复 · 未调用 AI</span><button v-if="busy" type="button" class="primary-button" @click="stop"><Square />停止</button><button v-else class="primary-button" :disabled="!draft.trim()"><Send />发送</button></div></div>
+        <div class="composer"><Textarea id="learning-input" v-model="draft" rows="3" placeholder="描述你的目标，或问一个具体问题…" @keydown="keydown" /><div class="composer-actions"><span>样例回复 · 未调用 AI</span><button v-if="busy" type="button" class="primary-button" @click="stop"><Square />停止</button><button v-else class="primary-button" :disabled="!draft.trim()"><Send />发送</button></div></div>
         <p class="composer-help">Enter 发送 · Shift + Enter 换行。请勿在样例中输入私人资料。</p>
       </form>
     </section>

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import FormField from '../components/ui/FormField.vue'
+import Input from '../components/ui/Input.vue'
+import Textarea from '../components/ui/Textarea.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Plus, ArrowRight, Check, Route } from 'lucide-vue-next'
@@ -37,9 +40,9 @@ async function save() {
     <p v-if="learning.loading" role="status">正在读取样例…</p>
     <div v-else-if="learning.error" class="notice notice-error" role="alert">{{ learning.error }}<button class="text-button" @click="learning.load()">重试</button></div>
     <form v-else-if="form && (!route.params.goalId || selected)" class="editor-form" @submit.prevent="save">
-      <label for="goal-title">学习目标</label><input id="goal-title" v-model="title" required placeholder="你希望能独立完成什么？" />
-      <label for="goal-scope">学习范围</label><textarea id="goal-scope" v-model="scope" rows="3" placeholder="关注的主题、资料范围或具体问题" />
-      <label for="goal-background">当前基础（可选）</label><textarea id="goal-background" v-model="background" rows="2" placeholder="可以留空，不影响先阅读" />
+      <FormField id="goal-title" v-slot="{ control }" label="学习目标"><Input v-bind="control" v-model="title" required placeholder="你希望能独立完成什么？" /></FormField>
+      <FormField id="goal-scope" v-slot="{ control }" label="学习范围"><Textarea v-bind="control" v-model="scope" rows="3" placeholder="关注的主题、资料范围或具体问题" /></FormField>
+      <FormField id="goal-background" v-slot="{ control }" label="当前基础（可选）"><Textarea v-bind="control" v-model="background" rows="2" placeholder="可以留空，不影响先阅读" /></FormField>
       <p class="muted-copy">当前未接入资料选择与路线生成。提交仅更新样例目标，下面的路线为固定教学展示样例，不能视为个性化生成结果。修改后需重新确认。</p>
       <div class="form-actions"><RouterLink to="/goals" class="secondary-button">取消</RouterLink><button class="primary-button" :disabled="!title.trim()">确认样例目标</button></div>
     </form>

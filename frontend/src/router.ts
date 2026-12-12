@@ -4,10 +4,12 @@ import { useAuthStore } from './stores/auth'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/login', name: 'login', component: () => import('./pages/LoginPage.vue'), meta: { guest: true, title: '登录' } },
-    { path: '/register', name: 'register', component: () => import('./pages/RegisterPage.vue'), meta: { guest: true, title: '创建账号' } },
+    { path: '/', name: 'home', component: () => import('./pages/HomePage.vue'), meta: { public: true, title: '连接知识，织成理解' } },
+    { path: '/', component: () => import('./components/AuthFrame.vue'), children: [
+      { path: '/login', name: 'login', component: () => import('./pages/LoginPage.vue'), meta: { guest: true, title: '登录' } },
+      { path: '/register', name: 'register', component: () => import('./pages/RegisterPage.vue'), meta: { guest: true, title: '创建账号' } },
+    ] },
     { path: '/', component: () => import('./layouts/WorkspaceLayout.vue'), children: [
-      { path: '', redirect: '/learn' },
       { path: 'library', name: 'library', component: () => import('./pages/LibraryPage.vue'), meta: { dataMode: 'real', title: '资料库' } },
       { path: 'collections/:collectionId', name: 'collection', component: () => import('./pages/CollectionPage.vue'), meta: { dataMode: 'real', title: '资料集合' } },
       { path: 'sources/:sourceId', name: 'source', component: () => import('./pages/SourcePage.vue'), meta: { dataMode: 'real', title: '来源详情' } },
@@ -44,6 +46,7 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
+  if (to.meta.public) return true
   await auth.load()
   if (to.meta.guest) return auth.user ? '/learn' : true
   if (!auth.user) return { name: 'login', query: { redirect: to.fullPath } }

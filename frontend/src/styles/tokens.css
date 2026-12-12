@@ -15,6 +15,11 @@
   --muted: #626e66;
   --line: #e5e8e3;
   --control-border: #7d8a81;
+  --field-bg: color-mix(in srgb, var(--surface) 80%, var(--surface-muted));
+  --field-hover-bg: var(--surface);
+  --field-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 5%, transparent);
+  --field-focus-ring: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+  --field-error-ring: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
   --primary: #315edb;
   --on-primary: #ffffff;
   --primary-hover: #284fc4;
