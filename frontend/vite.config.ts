@@ -1,10 +1,10 @@
+import { defineConfig } from 'vitest/config'
+import vue from '@vitejs/plugin-vue'
+import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 
-import vue from '@vitejs/plugin-vue'
-import { defineConfig } from 'vite'
-
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), tailwindcss()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -15,9 +15,13 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api/v1': {
-        target: process.env.LW_API_PROXY_TARGET || 'http://127.0.0.1:8080',
+        target: 'http://localhost:8080',
         changeOrigin: true,
       },
     },
+  },
+  test: {
+    environment: 'happy-dom',
+    include: ['src/**/*.test.ts'],
   },
 })

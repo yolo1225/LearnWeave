@@ -1,43 +1,34 @@
-import tsPlugin from '@typescript-eslint/eslint-plugin'
-import tsParser from '@typescript-eslint/parser'
-import vuePlugin from 'eslint-plugin-vue'
+import js from '@eslint/js'
+import globals from 'globals'
+import vue from 'eslint-plugin-vue'
+import tseslint from 'typescript-eslint'
 
-const typescriptRules = {
-  'no-unused-vars': 'off',
-  '@typescript-eslint/no-unused-vars': [
-    'error',
-    { argsIgnorePattern: '^_', caughtErrors: 'none', varsIgnorePattern: '^_' },
-  ],
-}
-
-export default [
+export default tseslint.config(
   { ignores: ['dist/**', 'node_modules/**'] },
-  ...vuePlugin.configs['flat/essential'],
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  ...vue.configs['flat/recommended'],
   {
     files: ['**/*.vue'],
     languageOptions: {
       parserOptions: {
-        parser: tsParser,
-        ecmaVersion: 'latest',
-        sourceType: 'module',
+        parser: tseslint.parser,
       },
     },
-    plugins: { '@typescript-eslint': tsPlugin },
     rules: {
-      ...typescriptRules,
-      'vue/multi-word-component-names': 'off',
+      'vue/max-attributes-per-line': 'off',
+      'vue/singleline-html-element-content-newline': 'off',
+      'vue/html-self-closing': 'off',
     },
   },
   {
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,vue}'],
     languageOptions: {
-      parser: tsParser,
-      parserOptions: {
-        ecmaVersion: 'latest',
-        sourceType: 'module',
-      },
+      globals: { ...globals.browser },
     },
-    plugins: { '@typescript-eslint': tsPlugin },
-    rules: typescriptRules,
+    rules: {
+      'vue/multi-word-component-names': 'off',
+      '@typescript-eslint/no-explicit-any': 'error',
+    },
   },
-]
+)

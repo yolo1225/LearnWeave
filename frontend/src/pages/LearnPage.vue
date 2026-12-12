@@ -1,0 +1,108 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { Send, Square, PanelLeft, PanelRight, ArrowRight, BookOpen } from 'lucide-vue-next'
+import SampleBoundary from '../components/learning/SampleBoundary.vue'
+import ConversationList from '../components/learning/ConversationList.vue'
+import LearningContext from '../components/learning/LearningContext.vue'
+import SidePanel from '../components/ui/SidePanel.vue'
+import { useLearningStore } from '../stores/learning'
+import type { Conversation } from '../domain/learning'
+
+const learning = useLearningStore()
+const route = useRoute()
+const router = useRouter()
+const busy = ref(false)
+const error = ref('')
+const failed = ref(false)
+const sessionOpen = ref(false)
+const contextOpen = ref(false)
+const hideSessions = ref(false)
+const hideContext = ref(false)
+const end = ref<HTMLElement>()
+let controller: AbortController | undefined
+const current = computed(() => learning.conversations.find((item) => item.id === route.params.conversationId))
+const missing = computed(() => !!route.params.conversationId && !current.value)
+const draft = computed({ get: () => current.value?.draft ?? learning.startDraft, set: (value) => { if (current.value) current.value.draft = value; else learning.startDraft = value } })
+
+async function send() {
+  if (!draft.value.trim() || busy.value || missing.value) return
+  const text = draft.value.trim()
+  if (!current.value) {
+    const id = learning.createConversation()
+    await router.push(`/conversations/${id}`)
+  }
+  const conversation = current.value
+  if (!conversation) return
+  conversation.messages.push({ id: crypto.randomUUID(), role: 'user', text })
+  if (conversation.messages.length === 1) conversation.title = text
+  conversation.draft = ''; learning.startDraft = ''
+  await respond(conversation, text)
+}
+
+async function respond(conversation: Conversation, text: string) {
+  error.value = ''; failed.value = false; busy.value = true
+  const operation = new AbortController()
+  controller = operation
+  try {
+    const reply = await learning.reply(text, operation.signal)
+    if (!operation.signal.aborted) conversation.messages.push({ id: crypto.randomUUID(), role: 'assistant', text: reply })
+  } catch (cause) {
+    if (!operation.signal.aborted) { error.value = cause instanceof Error ? cause.message : '样例回复失败，请重试。'; failed.value = true }
+  } finally {
+    if (controller === operation) busy.value = false
+    if (!operation.signal.aborted) { await nextTick(); end.value?.scrollIntoView({ block: 'nearest' }) }
+  }
+}
+async function retry() {
+  const conversation = current.value
+  const last = conversation?.messages.at(-1)
+  if (conversation && last?.role === 'user' && !busy.value) await respond(conversation, last.text)
+}
+function keydown(event: KeyboardEvent) {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) { event.preventDefault(); void send() }
+}
+function stop() { controller?.abort(); busy.value = false; failed.value = false; error.value = '样例回复已停止，已有消息仍在本次会话中。' }
+watch(() => route.fullPath, () => { controller?.abort(); busy.value = false; error.value = ''; failed.value = false; sessionOpen.value = false; contextOpen.value = false })
+watch(sessionOpen, (value) => { if (value) contextOpen.value = false })
+watch(contextOpen, (value) => { if (value) sessionOpen.value = false })
+onMounted(() => learning.load())
+onUnmounted(() => controller?.abort())
+</script>
+<template>
+  <div class="learning-workspace" :class="{ 'sessions-hidden': hideSessions, 'context-hidden': hideContext }">
+    <aside class="session-column" aria-label="学习会话"><div class="column-heading"><strong>学习空间</strong><button class="icon-control" aria-label="收起会话栏" @click="hideSessions = true"><PanelLeft /></button></div><ConversationList /></aside>
+    <section class="conversation-column">
+      <div class="conversation-toolbar">
+        <button class="icon-control desktop-session-toggle" :aria-expanded="!hideSessions" aria-label="切换会话栏" @click="hideSessions = !hideSessions"><PanelLeft /></button>
+        <SidePanel v-model:open="sessionOpen" title="学习会话" description="样例会话仅保留在本次内存会话。"><template #trigger><button class="icon-control drawer-session-toggle" aria-label="打开会话列表"><PanelLeft /></button></template><ConversationList /></SidePanel>
+        <span>{{ current?.title || '开始学习' }}</span>
+        <button class="icon-control desktop-context-toggle" :aria-expanded="!hideContext" aria-label="切换学习上下文" @click="hideContext = !hideContext"><PanelRight /></button>
+        <SidePanel v-model:open="contextOpen" title="学习上下文" description="当前目标、路线与证据的设计样例。"><template #trigger><button class="icon-control drawer-context-toggle" aria-label="打开学习上下文"><PanelRight /></button></template><LearningContext /></SidePanel>
+      </div>
+      <div class="conversation-body">
+        <SampleBoundary />
+        <div v-if="learning.error" class="notice notice-error" role="alert">{{ learning.error }}<button class="text-button" @click="learning.load()">重试</button></div>
+        <p v-if="learning.loading" role="status">正在读取样例…</p>
+        <div v-if="missing" class="empty-panel"><h1>此样例会话已失效</h1><p>刷新或更换账号会清除样例历史。可以开始新对话。</p><RouterLink to="/learn" class="primary-button">开始新对话</RouterLink></div>
+        <template v-else>
+          <div v-if="!current?.messages.length" class="learning-welcome">
+            <p class="eyebrow">从一个问题开始</p><h1>这次，你想学会什么？</h1><p>带着目标探索，也可以先打开一份资料。<br />阅读无需先完成诊断。</p>
+            <div class="welcome-resources"><RouterLink v-for="resource in learning.data?.resources" :key="resource.id" :to="`/resources/${resource.id}`"><BookOpen /><span><strong>{{ resource.title }}</strong><small>阅读样例</small></span><ArrowRight /></RouterLink></div>
+          </div>
+          <div class="message-flow" role="log" aria-label="样例对话消息">
+            <article v-for="message in current?.messages" :key="message.id" class="learning-message" :class="message.role"><span class="message-role">{{ message.role === 'user' ? '你' : 'LearnWeave · 样例回复' }}</span><p>{{ message.text }}</p></article>
+          </div>
+          <div ref="end" />
+        </template>
+      </div>
+      <form v-if="!missing" class="composer-area" @submit.prevent="send">
+        <p v-if="error" class="field-error" role="status">{{ error }}<button v-if="failed" type="button" class="text-button" @click="retry">重试样例回复</button></p>
+        <label class="sr-only" for="learning-input">输入学习问题</label>
+        <div class="composer"><textarea id="learning-input" v-model="draft" rows="3" placeholder="描述你的目标，或问一个具体问题…" @keydown="keydown" /><div class="composer-actions"><span>样例回复 · 未调用 AI</span><button v-if="busy" type="button" class="primary-button" @click="stop"><Square />停止</button><button v-else class="primary-button" :disabled="!draft.trim()"><Send />发送</button></div></div>
+        <p class="composer-help">Enter 发送 · Shift + Enter 换行。请勿在样例中输入私人资料。</p>
+      </form>
+    </section>
+    <aside class="context-column" aria-label="学习上下文"><div class="column-heading"><strong>学习上下文</strong><button class="icon-control" aria-label="收起学习上下文" @click="hideContext = true"><PanelRight /></button></div><LearningContext /></aside>
+  </div>
+</template>
