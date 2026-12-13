@@ -48,13 +48,6 @@
   font-size: var(--text-control);
   line-height: 1.65;
 }
-.page-kicker {
-  color: var(--muted);
-  font-size: var(--text-control);
-}
-.page-heading .page-kicker {
-  margin: 0;
-}
 .page-heading .secondary-button {
   flex: 0 0 auto;
 }
@@ -164,10 +157,6 @@
 }
 .page-notice {
   margin: 0 0 var(--space-4);
-}
-.compact-notice {
-  padding: var(--space-2);
-  font-size: var(--text-control);
 }
 .loading-panel {
   display: flex;
@@ -455,18 +444,6 @@
   font-size: var(--text-control);
   white-space: nowrap;
 }
-.state-danger {
-  color: var(--danger);
-  background: var(--danger-soft);
-}
-.state-progress {
-  color: var(--warning);
-  background: var(--warning-soft);
-}
-.state-success {
-  color: var(--muted);
-  background: var(--surface-muted);
-}
 .upload-queue > .primary-button {
   justify-self: end;
   margin-top: var(--space-1);
@@ -592,32 +569,6 @@
   min-height: 180px;
   border-style: solid;
   background: var(--surface);
-}
-.auth-screen {
-  display: grid;
-  min-height: 100vh;
-  place-items: center;
-  padding: var(--space-6) var(--space-4);
-  background: var(--canvas);
-}
-.auth-card {
-  width: min(100%, 25rem);
-  padding: var(--space-8);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-feature);
-  background: var(--surface);
-}
-.brand-lockup {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--ink);
-  text-decoration: none;
-}
-.brand-lockup strong {
-  font-family: inherit;
-  font-size: var(--text-control);
-  font-weight: var(--weight-heading);
 }
 .auth-heading {
   margin: var(--space-8) 0 var(--space-6);
@@ -1538,9 +1489,6 @@
 .rename-form label {
   display: block;
   width: 100%;
-}
-.auth-card {
-  padding: var(--space-6) var(--space-4);
 }
 
 

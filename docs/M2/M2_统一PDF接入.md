@@ -86,6 +86,8 @@ AC-R9-01 要求文本/扫描/混合 PDF 的解析与页码出处；AC-R9-02 要�
 
 以下路径均从仓库根目录起算，核对基线为 `91ed16bf1355692fd8aa429fa39cf37f5b7f147e` 加当前文档工作区；这不是未来实现提交号。
 
+2026-12-13 清理说明：下表保留原核对基线；无业务调用的 `ai-service/app/pdf_text.py` 实验已删除，`requirements.txt` 与 `requirements.lock` 中的 pypdf 依赖已移除。当前 PDF 处理使用 MinerU 路径；后文使用 pypdf 检查样本的历史测量记录保持原样。
+
 | 入口 | 当前事实 | 本切片要补的边界 |
 | --- | --- | --- |
 | `frontend/src/stores/uploadQueue.ts`、`frontend/src/api/sources.ts`、`frontend/src/components/CollectionSourcesPage.vue` | 已有上传队列、动态能力和外发授权确认 | 浏览器端到端验收；当前不要求bbox区域高亮 |

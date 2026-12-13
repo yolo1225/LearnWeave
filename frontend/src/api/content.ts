@@ -30,7 +30,6 @@ export const deletionStatus = (sourceId: string, deletionId: string) => request<
 export const retryDeletion = (sourceId: string, deletionId: string) => write<{ deletionId: string; sourceId: string; state: string; stage: string; attempt: number; failureCode: string | null; requestedAt: string; updatedAt: string }>(`/sources/${sourceId}/deletions/${deletionId}/retry`, 'POST', {})
 
 export const searchCollection = (collectionId: string, query: string) => write<SearchResponse>(`/collections/${collectionId}/search`, 'POST', { query })
-export const indexStatus = (sourceId: string, versionId: string) => request<IndexBuild>(`/sources/${sourceId}/versions/${versionId}/index-builds`)
 export const retryIndex = (sourceId: string, versionId: string, buildId: string) => write<IndexBuild>(`/sources/${sourceId}/versions/${versionId}/index-builds/${buildId}/retry`, 'POST', {}, { 'Idempotency-Key': crypto.randomUUID() })
 export const citation = (result: { sourceId: string; sourceVersionId: string; parsingRevisionId: string; chunkId: string; buildId: string }) => request<Record<string, unknown>>(`/sources/${result.sourceId}/versions/${result.sourceVersionId}/parsing-revisions/${result.parsingRevisionId}/chunks/${result.chunkId}?buildId=${encodeURIComponent(result.buildId)}`)
 

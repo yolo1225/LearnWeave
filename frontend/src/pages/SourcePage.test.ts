@@ -6,7 +6,6 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({}),
   useRoute: () => ({ params: { sourceId: 'source' }, query: {} }),
 }))
-vi.mock('../components/PdfReviewPanel.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('../components/PdfOriginalPreview.vue', () => ({
   default: {
     props: ['page'],
