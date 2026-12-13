@@ -76,9 +76,9 @@ onMounted(() => { void refresh() })
 </script>
 
 <template>
-  <section class="page-content">
+  <section class="page-content users-page">
     <div class="page-heading"><div><h1>账号管理</h1><p>查询账号状态，变更角色或管理登录会话。</p></div><button class="secondary-button" :disabled="loading" @click="refreshClick"><RefreshCw :size="15" />刷新</button></div>
-    <div class="admin-toolbar"><label for="status-filter">账号状态</label><Select id="status-filter" v-model="statusFilter" class="admin-filter" :options="[{ value: '', label: '全部状态' }, { value: 'active', label: '启用' }, { value: 'disabled', label: '停用' }]" @change="refreshUsers" /></div>
+    <div class="admin-toolbar"><label for="status-filter">账号状态</label><Select id="status-filter" v-model="statusFilter" class="admin-filter" :options="[{ value: '', label: '全部状态' }, { value: 'active', label: '启用' }, { value: 'disabled', label: '停用' }]" @change="refreshUsers" /><span v-if="!loading && !error" role="status">已加载 {{ users.length }} 个账号</span></div>
     <div v-if="error" class="notice" :class="error.includes('失败') || error.includes('权限') ? 'notice-error' : ''" role="status"><AlertCircle v-if="error.includes('失败') || error.includes('权限')" :size="16" />{{ error }}</div>
     <div v-if="loading" class="loading-panel"><LoaderCircle class="spin" :size="20" />正在读取账号</div>
     <div v-else-if="users.length === 0" class="empty-panel"><div class="empty-symbol"><UserRound :size="21" /></div><h2>没有符合条件的账号</h2><p>服务端返回了空列表。</p></div>

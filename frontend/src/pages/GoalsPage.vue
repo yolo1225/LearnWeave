@@ -33,9 +33,9 @@ async function save() {
 }
 </script>
 <template>
-  <section class="page-content">
+  <section class="page-content goals-page">
     <SampleBoundary />
-    <div class="page-heading"><div><p class="eyebrow">目标与路线</p><h1>{{ form ? '把目标说清楚' : routeView ? selected?.title || '路线不可用' : '让学习有一个方向' }}</h1><p>路线组织学习顺序；阅读进度与掌握证据分别记录。</p></div><RouterLink v-if="!form && !routeView" to="/goals/new" class="primary-button"><Plus />建立目标</RouterLink></div>
+    <div class="page-heading"><div><p class="eyebrow">目标与路线</p><h1>{{ form ? '把目标说清楚' : routeView ? selected?.title || '路线不可用' : '我的学习目标' }}</h1><p>路线组织学习顺序；阅读进度与掌握证据分别记录。</p></div><RouterLink v-if="!form && !routeView" to="/goals/new" class="primary-button"><Plus />建立目标</RouterLink></div>
     <p v-if="learning.feedback" class="notice" role="status">{{ learning.feedback }}</p>
     <p v-if="learning.loading" role="status">正在读取样例…</p>
     <div v-else-if="learning.error" class="notice notice-error" role="alert">{{ learning.error }}<button class="text-button" @click="learning.load()">重试</button></div>
@@ -48,9 +48,9 @@ async function save() {
     </form>
     <div v-else-if="routeView && selected" class="route-workspace">
       <aside class="route-summary"><Route /><h2>学习路线 · {{ selected.routeConfirmed ? '已确认样例' : '待确认草案' }}</h2><p>{{ selected.scope }}</p><p>{{ selected.background }}</p><p class="muted-copy">来源缺口：尚未绑定私人资料。路线是界面样例，不表示已评估你的基础。</p><RouterLink :to="`/goals/${selected.id}/edit`" class="text-link">调整目标</RouterLink><button v-if="!selected.routeConfirmed" class="primary-button" @click="selected.routeConfirmed = true; learning.notify()"><Check />确认样例路线</button><RouterLink v-else :to="`/study/${learning.data?.nodes[0]?.resourceId}`" class="primary-button">开始阅读<ArrowRight /></RouterLink></aside>
-      <ol class="route-nodes"><li v-for="(node, index) in learning.data?.nodes" :key="node.id"><span class="node-number">{{ index + 1 }}</span><div><h2>{{ node.title }}</h2><p>{{ node.description }}</p><RouterLink :to="`/resources/${node.resourceId}`" class="text-link">查看资源，不代表已掌握<ArrowRight /></RouterLink></div></li></ol>
+      <ol class="route-nodes"><li v-for="(node, index) in learning.data?.nodes" :key="node.id"><span class="node-number">{{ index + 1 }}</span><div><h2>{{ node.title }}</h2><p>{{ node.description }}</p><RouterLink :to="`/resources/${node.resourceId}`" class="text-link">查看关联阅读<ArrowRight /></RouterLink></div></li></ol>
     </div>
     <div v-else-if="routeView || route.params.goalId" class="empty-panel"><h2>找不到这个样例目标</h2><p>刷新后样例状态会重置。</p><RouterLink to="/goals" class="secondary-button">返回目标列表</RouterLink></div>
-    <div v-else class="editorial-list"><article v-for="goal in learning.data?.goals" :key="goal.id"><span class="sample-tag">{{ goal.routeConfirmed ? '已确认样例路线' : '待确认' }}</span><h2>{{ goal.title }}</h2><p>{{ goal.scope }}</p><RouterLink :to="`/routes/${goal.id}`" class="text-link">查看路线<ArrowRight /></RouterLink></article><div v-if="learning.data && !learning.data.goals.length" class="empty-panel"><h2>还没有目标</h2><p>可以建立目标，也可以直接去资料库阅读。</p><RouterLink to="/library" class="secondary-button">打开资料库</RouterLink></div></div>
+    <div v-else class="editorial-list"><article v-for="goal in learning.data?.goals" :key="goal.id"><span class="sample-tag">{{ goal.routeConfirmed ? '已确认样例路线' : '待确认' }}</span><h2>{{ goal.title }}</h2><p>{{ goal.scope }}</p><p class="muted-copy">起点 · {{ goal.background }}</p><RouterLink :to="`/routes/${goal.id}`" class="text-link">查看路线<ArrowRight /></RouterLink></article><div v-if="learning.data && !learning.data.goals.length" class="empty-panel"><h2>还没有目标</h2><p>可以建立目标，也可以直接去资料库阅读。</p><RouterLink to="/library" class="secondary-button">打开资料库</RouterLink></div></div>
   </section>
 </template>

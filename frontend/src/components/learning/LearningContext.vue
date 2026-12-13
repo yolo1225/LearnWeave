@@ -1,14 +1,37 @@
 <script setup lang="ts">
+import { Target, ChevronDown, Library, Bookmark, ArrowUpRight, ChartNoAxesCombined } from 'lucide-vue-next'
 import { useLearningStore } from '../../stores/learning'
 const learning = useLearningStore()
 </script>
 <template>
   <div class="learning-context">
-    <h2>当前目标</h2><p>{{ learning.data?.goals[0]?.title || '还没有选择目标' }}</p>
-    <RouterLink to="/goals" class="text-link">查看目标与路线</RouterLink>
-    <h2>学习顺序</h2>
-    <ol class="context-nodes"><li v-for="node in learning.data?.nodes" :key="node.id"><RouterLink :to="`/resources/${node.resourceId}`">{{ node.title }}</RouterLink><p>{{ node.description }}</p></li></ol>
-    <h2>证据状态</h2><p>尚无独立验证记录。阅读与样例交互不表示已经掌握。</p>
-    <RouterLink to="/learning-evidence" class="text-link">查看学习证据</RouterLink>
+    <p class="context-caption">样例 · 后端未接入</p>
+    <details open>
+      <summary><Target />目标与路线<ChevronDown /></summary>
+      <template v-if="learning.data?.goals.length">
+        <strong>{{ learning.data.goals[0]?.title }}</strong>
+        <p>{{ learning.data.goals[0]?.routeConfirmed ? '路线已确认' : '路线待确认' }}</p>
+        <ol class="route-steps">
+          <li v-for="node in learning.data.nodes" :key="node.id">
+            <RouterLink :to="`/resources/${node.resourceId}`">{{ node.title }}</RouterLink>
+          </li>
+        </ol>
+      </template>
+      <RouterLink to="/goals" class="text-link">管理目标<ArrowUpRight /></RouterLink>
+    </details>
+    <details open>
+      <summary><Library />资料范围<ChevronDown /></summary>
+      <p>样例回复未检索私人资料，也未联网。</p>
+      <RouterLink to="/library" class="text-link">打开资料库<ArrowUpRight /></RouterLink>
+    </details>
+    <details open>
+      <summary><Bookmark />学习记忆<ChevronDown /></summary>
+      <p v-if="!Object.keys(learning.positions).length">还没有保存阅读位置。</p>
+      <p v-for="(position, id) in learning.positions" :key="id">
+        <RouterLink :to="`/study/${id}`">{{ learning.data?.resources.find(item => item.id === id)?.title }} · 第 {{ position + 1 }} 节</RouterLink>
+      </p>
+      <RouterLink to="/learning-memory" class="text-link">检查本次记录<ArrowUpRight /></RouterLink>
+    </details>
+    <RouterLink to="/learning-evidence" class="evidence-link"><ChartNoAxesCombined />学习证据 · 尚未验证</RouterLink>
   </div>
 </template>

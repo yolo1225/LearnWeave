@@ -8,6 +8,8 @@ import { AlertCircle, ArrowDownToLine, ArrowLeft, BookOpen, FileText, LoaderCirc
 import PdfReviewPanel from '../components/PdfReviewPanel.vue'
 import PdfOriginalPreview from '../components/PdfOriginalPreview.vue'
 
+const pdfPage = ref(1)
+const enlarged = ref(false)
 const route = useRoute()
 const router = useRouter()
 const sourceId = computed(() => String(route.params.sourceId))
@@ -26,6 +28,7 @@ async function refresh() {
   error.value = ''
   try {
     const value = await getSource(sourceId.value)
+    if (detail.value?.sourceVersionId !== value.sourceVersionId) pdfPage.value = 1
     detail.value = value
     if (value.source.readable) {
       const text = await getSourceText(sourceId.value, value.sourceVersionId)
@@ -129,9 +132,9 @@ onUnmounted(() => { if (timer) window.clearInterval(timer) })
       <section v-if="deletionPreviewValue" class="confirm-panel"><div><h2>确认删除来源</h2><p>删除会撤销该来源的读取与索引访问，并启动清理。该操作会影响 {{ deletionPreviewValue.collectionIds.length }} 个集合关联、{{ deletionPreviewValue.processingJobs }} 个处理任务和 {{ deletionPreviewValue.parsingRevisions }} 个解析修订。</p><p v-if="deletionPreviewValue.unavailableScopes.length" class="field-error">部分关联范围当前不可用，详见：{{ deletionPreviewValue.unavailableScopes.join('、') }}</p></div><div class="confirm-actions"><button class="secondary-button" @click="deletionPreviewValue = null">取消</button><button class="danger-button" :disabled="deleting" @click="confirmDelete">{{ deleting ? '正在提交…' : '确认删除来源' }}</button></div></section>
       <div class="source-status-grid"><article class="status-card"><span>来源处理</span><strong :class="detail.source.readable ? 'text-success' : 'text-warning'">{{ detail.source.readable ? '可读' : detail.processing?.state || '处理中' }}</strong><small v-if="detail.processing">{{ detail.processing.failureCode || (detail.processing.updatedAt ? `更新于 ${new Date(detail.processing.updatedAt).toLocaleString()}` : `任务 ${detail.processing.jobId}`) }}</small><button v-if="detail.processing?.retryable" class="text-button status-action" :disabled="retrying" @click="retryProcessing"><RotateCcw :size="13" />重试处理</button></article><article class="status-card"><span>索引状态</span><strong :class="detail.source.searchable ? 'text-success' : 'text-muted'">{{ detail.source.searchable ? '可搜索' : detail.indexBuild?.state || detail.indexing || '尚未建立' }}</strong><small v-if="detail.indexBuild">{{ detail.indexBuild.chunkCount ?? 0 }} 个片段<template v-if="detail.indexBuild.failureCode"> · {{ detail.indexBuild.failureCode }}</template></small><button v-if="detail.indexBuild?.state === 'failed' && detail.indexBuild.retryable" class="text-button status-action" :disabled="retrying" @click="retryIndexBuild"><RotateCcw :size="13" />重试索引</button></article><article class="status-card"><span>原件状态</span><strong :class="detail.source.originalAvailable === false ? 'text-warning' : 'text-muted'">{{ detail.source.originalAvailable === null ? '未知' : detail.source.originalAvailable ? '可用' : '不可用' }}</strong><small>{{ detail.source.storageCheckedAt ? `核对于 ${new Date(detail.source.storageCheckedAt).toLocaleString()}` : '服务端尚未核验' }}</small></article></div>
       <section v-if="isPdf && detail.processing?.jobId && !detail.source.readable" class="feature-action-panel"><div class="feature-action-icon"><FileText :size="18" /></div><div><h2>PDF 校对</h2><p>处理候选可用后，逐页确认或跳过，再发布解析修订。</p></div><RouterLink class="secondary-button" :to="`/sources/${sourceId}/review`">打开校对</RouterLink></section>
-      <PdfOriginalPreview v-if="isPdf && detail.source.originalAvailable !== false" :source-id="sourceId" :version-id="detail.sourceVersionId" :title="detail.source.title" :page="1" />
+      <PdfOriginalPreview v-if="isPdf && detail.source.originalAvailable !== false" v-model:page="pdfPage" :source-id="sourceId" :version-id="detail.sourceVersionId" :title="detail.source.title" />
       <PdfReviewPanel v-if="isPdf && route.query.review === '1' && detail.processing?.jobId" :source-id="sourceId" :version-id="detail.sourceVersionId" :job-id="detail.processing.jobId" @published="refresh" />
-      <section class="reader-panel"><div class="reader-heading"><div><span class="reader-title-icon"><BookOpen :size="16" /></span><h2>解析正文</h2></div><span v-if="detail.activeParsingRevisionId" class="revision-id">修订 {{ detail.activeParsingRevisionId }}</span></div><div v-if="!detail.source.readable" class="reader-empty"><LoaderCircle v-if="detail.processing && !detail.processing.failureCode" class="spin" :size="18" /><AlertCircle v-else :size="18" /><span>{{ detail.processing?.failureCode ? `解析失败：${detail.processing.failureCode}` : '正文尚未可读，服务处理完成后会显示在这里。' }}</span></div><div v-else-if="content" class="source-text">{{ content.text }}</div><div v-else class="loading-panel"><LoaderCircle class="spin" :size="18" />正在读取解析正文</div></section>
+      <section class="reader-panel"><div class="reader-heading"><div><span class="reader-title-icon"><BookOpen :size="16" /></span><h2>解析正文</h2><button v-if="detail.source.readable" class="text-button" :aria-pressed="enlarged" @click="enlarged = !enlarged">{{ enlarged ? '标准字号' : '大号阅读' }}</button></div><span v-if="detail.activeParsingRevisionId" class="revision-id">修订 {{ detail.activeParsingRevisionId }}</span></div><div v-if="!detail.source.readable" class="reader-empty"><LoaderCircle v-if="detail.processing && !detail.processing.failureCode" class="spin" :size="18" /><AlertCircle v-else :size="18" /><span>{{ detail.processing?.failureCode ? `解析失败：${detail.processing.failureCode}` : '正文尚未可读，服务处理完成后会显示在这里。' }}</span></div><div v-else-if="content" class="source-text" tabindex="0" :class="{ enlarged }">{{ content.text }}</div><div v-else class="loading-panel"><LoaderCircle class="spin" :size="18" />正在读取解析正文</div></section>
     </template>
   </section>
 </template>

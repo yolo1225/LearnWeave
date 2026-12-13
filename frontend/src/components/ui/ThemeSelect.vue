@@ -26,7 +26,7 @@ const icons = { light: Sun, dark: Moon, system: Monitor }
   isolation: isolate;
   padding: var(--space-1);
   border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-container);
   background: var(--surface-muted);
 }
 .theme-switch-indicator {
@@ -35,7 +35,7 @@ const icons = { light: Sun, dark: Moon, system: Monitor }
   left: var(--space-1);
   width: var(--control-size);
   height: var(--control-size);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--selected-bg);
   transform: translateX(calc(var(--theme-index) * 100%));
   transition: transform var(--motion-panel);
@@ -49,7 +49,7 @@ const icons = { light: Sun, dark: Moon, system: Monitor }
   height: var(--control-size);
   padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--muted);
   cursor: pointer;

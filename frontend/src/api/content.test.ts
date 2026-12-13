@@ -1,10 +1,24 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { deleteCollection, prepareUpload } from './content'
+import { deleteCollection, prepareUpload, renameCollection } from './content'
 
 const originalFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = originalFetch; vi.restoreAllMocks() })
 
 describe('content API contracts', () => {
+  it('sends the current version when renaming and returns the updated version', async () => {
+    const updated = { collectionId: 'collection-id', name: '新名称', version: 8 }
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: { csrfToken: 'csrf-test' }, error: null })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: updated, error: null })))
+    globalThis.fetch = fetchMock
+
+    await expect(renameCollection('collection-id', '新名称', 7)).resolves.toEqual(updated)
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/collections/collection-id')
+    expect(fetchMock.mock.calls[1][1]).toEqual(expect.objectContaining({
+      method: 'PATCH', body: JSON.stringify({ name: '新名称', expectedVersion: 7 }),
+    }))
+  })
+
   it('sends the collection version expected by DELETE', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ data: { csrfToken: 'csrf-test' }, error: null }), { status: 200 }))

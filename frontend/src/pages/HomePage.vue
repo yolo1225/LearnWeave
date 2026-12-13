@@ -6,8 +6,8 @@ import { useAuthStore } from '../stores/auth'
 const auth = useAuthStore()
 const features = [
   { number: '01', icon: FileText, title: '给零散资料，一个归处。', description: '把笔记、文档放入个人集合。读取解析正文，在检索结果中回到原始依据。', status: '资料集合 / 正文读取 / 来源检索' },
-  { number: '02', icon: MessageCircle, title: '让每个问题，接着上一次。', description: '以持续对话连接目标、资料与学习上下文，让思考沿着自己的节奏展开。', status: '产品方向 · 当前为交互样例' },
-  { number: '03', icon: Route, title: '从看懂，走向真正会用。', description: '用路线组织学习，用练习发现缺口，再回到需要巩固的知识。', status: '产品方向 · 当前为交互样例' },
+  { number: '02', icon: MessageCircle, title: '让每个问题，接着上一次。', description: '以持续对话连接目标、资料与学习上下文，让思考沿着自己的节奏展开。', status: '样例 · 后端未接入' },
+  { number: '03', icon: Route, title: '从看懂，走向真正会用。', description: '用路线组织学习，用练习发现缺口，再回到需要巩固的知识。', status: '样例 · 后端未接入' },
 ]
 </script>
 <template>
@@ -16,7 +16,7 @@ const features = [
     <PublicHeader />
     <main id="home-main">
       <section class="home-hero">
-        <div class="hero-copy"><p class="public-eyebrow"><span class="tiny-dot" /> 为好奇心，织一条路</p><h1>知识不止于收集。<br />让它，<em>连接成理解。</em></h1><p class="hero-description">从一份资料、一个问题开始。<br />在你的学习空间里，把零散的知识，织成自己的脉络。</p><div class="hero-actions"><RouterLink class="primary-button public-cta" :to="auth.user ? '/learn' : '/register'">{{ auth.user ? '进入学习空间' : '创建我的学习空间' }}<ArrowRight :size="18" /></RouterLink><a class="hero-secondary" href="#possibilities">探索 LearnWeave <ArrowDown :size="16" /></a></div><p class="hero-footnote">你的资料，你的节奏，你的下一步。</p></div>
+        <div class="hero-copy"><p class="public-eyebrow"><span class="tiny-dot" /> 个人学习空间</p><h1>从一份资料，<br />读懂<em>一个问题。</em></h1><p class="hero-description">把讲义、笔记和文档整理到一起。<br />按问题检索相关段落，随时回到原文核对。</p><div class="hero-actions"><RouterLink class="primary-button public-cta" :to="auth.user ? '/learn' : '/register'">{{ auth.user ? '进入学习空间' : '创建我的学习空间' }}<ArrowRight :size="18" /></RouterLink><a class="hero-secondary" href="#possibilities">探索 LearnWeave <ArrowDown :size="16" /></a></div><p class="hero-footnote">无需先做测评，打开资料就能开始阅读。</p></div>
         <div class="hero-art"><WeaveVisual /></div>
         <div class="hero-bottom"><span>COLLECT. CONNECT. UNDERSTAND.</span><span>把好奇，变成前进的方向 <ArrowDown :size="14" /></span></div>
       </section>

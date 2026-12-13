@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle } from 'reka-ui'
+import { AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle } from 'reka-ui'
 import Button from './Button.vue'
 
 withDefaults(defineProps<{ open: boolean; title: string; description: string; confirmText?: string; destructive?: boolean }>(), { confirmText: '确认', destructive: false })
 const emit = defineEmits<{ 'update:open': [value: boolean]; confirm: [] }>()
+
+function confirm() {
+  emit('confirm')
+  emit('update:open', false)
+}
 </script>
 
 <template>
@@ -15,7 +20,7 @@ const emit = defineEmits<{ 'update:open': [value: boolean]; confirm: [] }>()
         <AlertDialogDescription class="confirm-dialog-description">{{ description }}</AlertDialogDescription>
         <div class="confirm-dialog-actions">
           <AlertDialogCancel as-child><Button variant="outline" @click="emit('update:open', false)">取消</Button></AlertDialogCancel>
-          <AlertDialogAction as-child><Button :variant="destructive ? 'destructive' : 'default'" @click="emit('confirm')">{{ confirmText }}</Button></AlertDialogAction>
+          <Button type="button" :variant="destructive ? 'destructive' : 'default'" @click="confirm">{{ confirmText }}</Button>
         </div>
       </AlertDialogContent>
     </AlertDialogPortal>

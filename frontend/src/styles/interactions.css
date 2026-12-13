@@ -1,0 +1,193 @@
+/* Replace the old route before the shell changes height. Only the new content moves. */
+.product-content { position: relative; isolation: isolate; overflow-x: clip; }
+.workspace-view { min-width: 0; }
+@keyframes workspace-slide {
+  from { transform: translateX(var(--motion-offset-page)); }
+  to { transform: translateX(0); }
+}
+.product-content .pdf-page-controls button { min-height: var(--control-size); }
+
+@keyframes view-arrive {
+  from { opacity: 0; transform: translateY(var(--motion-offset-small)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .product-main:not(.chat-open) .workspace-view,
+  .chat-open .conversation-body {
+    animation: workspace-slide var(--motion-page) cubic-bezier(.22, .61, .36, 1);
+  }
+  .chat-open .conversation-column { overflow-x: clip; }
+  .incoming { animation: view-arrive var(--motion-popover) var(--ease-enter); }
+  .product-shell button:enabled:active { scale: .98; }
+}
+.product-shell, .side-panel {
+  scrollbar-color: color-mix(in srgb, var(--muted) 40%, transparent) transparent;
+}
+.product-shell :is(pre, .conversation-body, .session-column, .context-column), .side-panel { scrollbar-width: thin; }
+.side-panel[data-side="right"] {
+  --panel-offset: 8px;
+  border-radius: var(--radius-dialog) var(--radius-flat) var(--radius-flat) var(--radius-dialog);
+  right: 0;
+  left: auto;
+  border-right: none;
+  border-left: 1px solid var(--line);
+}
+.side-panel[data-state="closed"] { pointer-events: none; }
+.product-shell :is(.rail-link, .conversation-list nav a, .prompt-tools button, .icon-control, .welcome-resources a) {
+  transition: background-color var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-fast), scale var(--motion-fast);
+}
+.product-rail .rail-link.is-current { box-shadow: inset 3px 0 var(--primary); }
+.conversation-list nav a:hover, .prompt-tools button:hover, .learning-context summary:hover {
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+}
+.conversation-list .muted-copy { font-size: var(--text-control); line-height: 1.75; }
+.conversation-list > button { background: var(--surface); color: var(--primary); border-color: var(--line); }
+.conversation-list > button:hover { border-color: var(--primary); }
+.chat-title { display: flex; flex: 1; align-items: center; gap: var(--space-3); min-width: 0; }
+.chat-title strong {
+  font-size: var(--text-body);
+  color: var(--ink);
+  overflow: auto;
+  max-height: 4.8em;
+  overflow-wrap: anywhere;
+}
+.chat-title .sample-tag { flex-shrink: 0; }
+.conversation-toolbar, .column-heading { min-height: 56px; padding-block: var(--space-1); }
+.column-heading { margin-top: calc(-1 * var(--space-4)); border-bottom: 1px solid var(--line); }
+.learning-welcome { padding-top: clamp(24px, 9vh, 112px); }
+.welcome-resources { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-3); }
+.welcome-resources a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-feature);
+  background: var(--surface);
+}
+.welcome-resources a:hover { border-color: var(--primary); box-shadow: var(--field-shadow); }
+.welcome-resources a > span { grid-column: 1 / -1; }
+.welcome-resources a > svg:last-child { grid-area: 1 / 2; color: var(--muted); }
+.prompt-tools { display: flex; gap: var(--space-2); margin-bottom: var(--space-3); flex-wrap: wrap; }
+.prompt-tools button {
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-size);
+  padding-inline: var(--space-3);
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-control);
+  cursor: pointer;
+}
+.prompt-tools button > span { min-width: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.prompt-tools button.is-multiline { border-radius: var(--radius-container); }
+.prompt-tools svg, .learning-context svg { width: 1rem; height: 1rem; color: var(--primary); }
+.composer { border-color: var(--control-border); }
+.composer:focus-within { box-shadow: var(--field-focus-ring); }
+.composer-actions { border-top: 1px solid var(--line); padding-top: var(--space-2); }
+.composer-help { display: flex; justify-content: space-between; font-size: var(--text-meta); }
+.message-flow { padding-block: var(--space-4); }
+.message-role { font-weight: var(--weight-heading); }
+.learning-context { font-size: var(--text-control); overflow-wrap: anywhere; }
+.context-column .context-caption { display: none; }
+.learning-context .context-caption { color: var(--warning); margin: 0; }
+.learning-context details { padding-block: var(--space-2); border-bottom: 1px solid var(--line); }
+.learning-context summary, .evidence-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-size);
+  cursor: pointer;
+  font-weight: var(--weight-heading);
+  border-radius: var(--radius-control);
+}
+.learning-context summary::-webkit-details-marker { display: none; }
+.learning-context summary svg:last-child { margin-left: auto; color: var(--muted); transition: transform var(--motion-fast); }
+.learning-context details[open] summary svg:last-child { transform: rotate(180deg); }
+.learning-context p { margin: var(--space-1) 0; }
+.learning-context .text-link { display: inline-flex; gap: var(--space-1); align-items: center; min-height: 44px; }
+.route-steps { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
+.route-steps li { position: relative; padding-left: var(--space-6); }
+.route-steps li::before, .route-steps li:not(:last-child)::after {
+  content: ''; position: absolute; left: 8px; top: 50%; width: 1px; height: 100%; background: var(--line);
+}
+.route-steps li::before {
+  width: 9px; height: 9px; left: 4px; margin-top: -4px; border: 2px solid var(--primary);
+  background: var(--surface); border-radius: var(--radius-pill); z-index: 1;
+}
+.route-steps a { display: flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: none; }
+.route-steps a:hover { color: var(--primary); text-decoration: underline; }
+.evidence-link { margin-top: var(--space-3); color: var(--muted); }
+@media (min-width: 768px) {
+  .product-main.chat-open .product-topbar { display: none; }
+  .learning-workspace { min-height: 100dvh; }
+  .conversation-column { height: 100dvh; }
+  .session-column, .context-column { max-height: 100dvh; }
+  .conversation-list nav a, .learning-context p { font-size: var(--text-dense); }
+}
+@media (min-width: 768px) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .prompt-tools button { min-height: 36px; }
+  .column-heading button, .conversation-toolbar button { min-height: 32px; width: 32px; }
+}
+@media (max-width: 767px) {
+  .product-main.chat-open .topbar-location { display: none; }
+  .product-main.chat-open .product-topbar {
+    position: absolute;
+    inset: 0 0 auto;
+    padding: 0 4px;
+    justify-content: space-between;
+    min-height: 56px;
+    pointer-events: none;
+    background: transparent;
+    border: 0;
+  }
+  .product-main.chat-open .product-topbar > * { pointer-events: auto; }
+  .learning-workspace .conversation-column { height: 100dvh; }
+  .learning-workspace .conversation-toolbar { padding-inline: 52px; gap: 4px; flex-shrink: 0; }
+  .chat-title strong { font-size: var(--text-control); }
+  .chat-title .sample-tag { font-size: var(--text-meta); padding: 0; background: transparent; border: none; }
+  .learning-welcome { padding-top: var(--space-6); }
+  .prompt-tools { gap: var(--space-1); }
+  .prompt-tools button { flex: 1 1 auto; padding-inline: var(--space-1); justify-content: center; gap: var(--space-1); }
+  .composer-help span { display: none; }
+  .chat-title { flex-wrap: wrap; gap: var(--space-1); }
+  .welcome-resources a { display: flex; padding: var(--space-3); }
+}
+@media (max-height: 600px) {
+  .prompt-tools, .composer-help { display: none; }
+  .chat-title strong { max-height: 1.6em; }
+  .composer-area .composer .ui-textarea:enabled { min-height: 44px; height: 44px; }
+}
+
+/* Collection creation and browsing are independent tasks. */
+.library-layout { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: var(--space-8); align-items: start; }
+.library-layout .toolbar-card { padding: var(--space-6); }
+.library-layout .toolbar-card > svg { color: var(--primary); margin-bottom: var(--space-3); }
+.library-layout .toolbar-card p { margin: var(--space-4) 0 0; font-size: var(--text-control); color: var(--muted); }
+.library-layout .inline-create { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.library-filter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.library-filter h2 { font-size: var(--text-subtitle); margin: 0; }
+.library-filter h2 span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.library-filter > div { position: relative; }
+.library-filter svg { position: absolute; left: 12px; top: 12px; pointer-events: none; color: var(--muted); }
+.library-filter .ui-input { padding-left: 40px; }
+.library-layout .collection-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.library-layout .collection-card:hover { border-color: var(--primary); }
+@media (max-width: 863px) {
+  .library-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+}
+
+/* Keep task instructions and SQL results visible together on larger displays. */
+.practice-workspace:has(.sql-layout) .page-heading h1 { font-size: var(--text-subtitle); }
+.practice-workspace:has(.sql-layout) .sample-boundary { margin-bottom: var(--space-4); }
+.sql-task, .sql-result { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-feature); padding: var(--space-4); }
+.sql-task h2, .sql-result h2 { font-size: var(--text-body); }
+.sql-result h2 { margin-top: 0; }
+.sql-layout { align-items: start; }
+@media (min-width: 1024px) and (min-height: 720px) {
+  .sql-task { position: sticky; top: 80px; max-height: calc(100dvh - 96px); overflow: auto; }
+}

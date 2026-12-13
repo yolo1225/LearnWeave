@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f7f7f4" />
+    <meta name="theme-color" content="#FAF9F6" />
     <meta name="description" content="LearnWeave 持续对话式学习工作区" />
     <title>LearnWeave · 学习工作区</title>
     <script>
@@ -12,6 +12,7 @@
         let preference = 'system';
         try { preference = localStorage.getItem('learnweave.theme') || preference; } catch {}
         const dark = preference === 'dark' || (preference !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.querySelector('meta[name="theme-color"]').content = dark ? '#0F1013' : '#FAF9F6';
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
       })();

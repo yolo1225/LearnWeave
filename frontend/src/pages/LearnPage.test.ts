@@ -54,10 +54,32 @@ describe('learning composer behavior', () => {
     expect(store.conversations[0]!.messages).toHaveLength(1)
     expect(page.text()).toContain('保留这个问题')
     expect(page.text()).toContain('样例读取失败')
+    expect((page.get('textarea').element as HTMLTextAreaElement).value).toBe('保留这个问题')
     vi.mocked(store.reply).mockResolvedValue('重试样例回复，未调用 AI')
     await page.get('button.text-button').trigger('click')
     await flushPromises()
     expect(store.conversations[0]!.messages.map((item) => item.role)).toEqual(['user', 'assistant'])
+  })
+
+  it('keeps the reading position until the user jumps to the latest reply', async () => {
+    const page = render()
+    await flushPromises()
+    useLearningStore().conversations[0]!.messages.push({ id: '1', role: 'user', text: '问题' })
+    const feed = page.get('.conversation-body')
+    Object.defineProperty(feed.element, 'scrollHeight', { value: 900 })
+    await feed.trigger('scroll')
+    expect(page.text()).toContain('回到底部')
+    await page.get('.jump-latest').trigger('click')
+    expect(feed.element.scrollTop).toBe(900)
+    expect(page.text()).not.toContain('回到底部')
+  })
+
+  it('appends a prompt without overwriting the draft or sending it', async () => {
+    const page = render()
+    await page.get('textarea').setValue('我的问题')
+    await page.get('.prompt-tools button').trigger('click')
+    expect((page.get('textarea').element as HTMLTextAreaElement).value).toBe('我的问题\n请用一个简单的例子解释：')
+    expect(useLearningStore().conversations[0]!.messages).toHaveLength(0)
   })
 
   it('retains an unsent new-conversation draft when opening another workspace', async () => {

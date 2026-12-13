@@ -17,6 +17,10 @@ const route = useRoute()
 const router = useRouter()
 const collectionId = computed(() => String(route.params.collectionId))
 const collection = ref<CollectionDetail | null>(null)
+const sourceFilter = ref('')
+const visibleSources = computed(() => sources.value.filter(item =>
+  item.source.title.toLowerCase().includes(sourceFilter.value.trim().toLowerCase()),
+))
 const sources = ref<SourceItem[]>([])
 const cursor = ref<string | null>(null)
 const capabilitiesValue = ref<{ formats: string[]; pdfMaxFileBytes: number; textMaxFileBytes: number } | null>(null)
@@ -64,9 +68,10 @@ async function loadMore() {
 }
 
 async function saveRename() {
-  if (!collection.value || !rename.value.trim()) return
+  if (!collection.value || !rename.value.trim() || busy.value) return
   busy.value = true
-  try { collection.value = await renameCollection(collectionId.value, rename.value.trim()); renameMode.value = false }
+  error.value = ''
+  try { collection.value = await renameCollection(collectionId.value, rename.value.trim(), collection.value.version); renameMode.value = false }
   catch (cause) { error.value = cause instanceof Error ? cause.message : '集合改名失败。' }
   finally { busy.value = false }
 }
@@ -183,30 +188,36 @@ onUnmounted(() => { if (pollTimer) window.clearInterval(pollTimer) })
 </script>
 
 <template>
-  <section class="page-content">
+  <section class="page-content collection-workspace">
     <div class="breadcrumb-row"><RouterLink to="/library">资料库</RouterLink><span>/</span><span>{{ collection?.name || '集合' }}</span></div>
     <div class="page-heading collection-heading"><div v-if="collection && !renameMode"><h1>{{ collection.name }}</h1><p>{{ collection.sourceCount }} 个来源 · 创建于 {{ new Date(collection.createdAt).toLocaleDateString() }}</p></div><form v-else-if="collection" class="rename-form" @submit.prevent="saveRename"><label for="rename">集合名称</label><Input id="rename" v-model="rename" maxlength="100" required /><button class="primary-button" :disabled="busy">保存</button><button type="button" class="secondary-button" @click="renameMode = false">取消</button></form><div v-else><h1>资料集合</h1></div><div class="heading-actions"><RouterLink v-if="collection" class="secondary-button" :to="`/search/${collectionId}`"><Search :size="15" />搜索集合</RouterLink><button v-if="collection && !renameMode" class="secondary-button" @click="renameMode = true">重命名</button><button v-if="collection" class="icon-control danger-control" aria-label="删除集合" title="删除集合" @click="removeCollection"><Trash2 :size="17" /></button><button class="secondary-button" :disabled="loading" @click="refresh"><RefreshCw :size="15" />刷新</button></div></div>
     <div v-if="error" class="notice notice-error page-notice" role="alert"><AlertCircle :size="16" />{{ error }}<button class="text-button" @click="refresh">重试</button></div>
     <div v-if="loading" class="loading-panel"><LoaderCircle class="spin" :size="20" />正在读取集合与来源</div>
     <template v-else-if="collection">
-      <section class="upload-panel" :class="{ 'drag-over': dragOver }" @dragover.prevent="dragOver = true" @dragleave.prevent="dragOver = false" @drop.prevent="dragOver = false; chooseFiles($event.dataTransfer?.files || [])">
-        <div class="upload-panel-heading"><div><h2>添加学习资料</h2><p>支持服务端当前开放的 TXT、Markdown{{ capabilitiesValue?.formats.includes('pdf') ? ' 与 PDF' : '' }} 格式。</p></div><label class="secondary-button file-picker"><Plus :size="15" />选择文件<FileInput multiple accept=".txt,.md,.markdown,.pdf" @change="chooseFiles(($event.target as HTMLInputElement).files || []); ($event.target as HTMLInputElement).value = ''" /></label></div>
-        <div v-if="requiresExternalConsent" class="consent-line"><Checkbox id="external-consent" v-model="consent" /><label for="external-consent">我授权服务按已配置流程处理 PDF；必要内容可能发送给已配置的外部处理服务。</label></div>
-        <div v-if="capabilitiesError" class="notice notice-error inline-capability-error">上传能力暂不可用：{{ capabilitiesError }}<button class="text-button" @click="refresh">重试</button></div><div v-else-if="!capabilitiesValue" class="inline-state"><LoaderCircle class="spin" :size="15" />正在读取当前上传能力</div>
-        <div v-if="uploadMessage" class="field-error">{{ uploadMessage }}</div>
-        <div v-if="queue.length" class="upload-queue">
-          <div v-for="item in queue" :key="item.key" class="upload-queue-row"><span class="queue-file-icon"><FileText :size="16" /></span><div class="queue-copy"><strong>{{ item.file.name }}</strong><small>{{ formatBytes(item.file.size) }} · {{ item.detail }}</small></div><span class="state-pill" :class="statusClass(item.state)">{{ item.state }}</span><button class="icon-control compact-control" :aria-label="`取消 ${item.file.name}`" @click="cancel(item)"><X :size="16" /></button></div>
-          <button class="primary-button" :disabled="busy || !consent" @click="startQueue"><LoaderCircle v-if="busy" class="spin" :size="15" /><UploadCloud v-else :size="16" />{{ busy ? '正在处理队列…' : '开始上传' }}</button>
-          <p v-if="requiresExternalConsent && !consent" class="field-hint">确认 PDF 外部处理授权后才能开始上传。</p>
-        </div>
-        <div v-else class="drop-hint"><UploadCloud :size="17" /><span>拖放文件到此处，或选择文件</span></div>
-      </section>
+      <div class="collection-body">
+        <section class="upload-panel" :class="{ 'drag-over': dragOver }" @dragover.prevent="dragOver = true" @dragleave.prevent="dragOver = false" @drop.prevent="dragOver = false; chooseFiles($event.dataTransfer?.files || [])">
+          <div class="upload-panel-heading"><div><h2>添加学习资料</h2><p>支持服务端当前开放的 TXT、Markdown{{ capabilitiesValue?.formats.includes('pdf') ? ' 与 PDF' : '' }} 格式。</p></div><label class="secondary-button file-picker"><Plus :size="15" />选择文件<FileInput multiple accept=".txt,.md,.markdown,.pdf" @change="chooseFiles(($event.target as HTMLInputElement).files || []); ($event.target as HTMLInputElement).value = ''" /></label></div>
+          <div v-if="requiresExternalConsent" class="consent-line"><Checkbox id="external-consent" v-model="consent" /><label for="external-consent">我授权服务按已配置流程处理 PDF；必要内容可能发送给已配置的外部处理服务。</label></div>
+          <div v-if="capabilitiesError" class="notice notice-error inline-capability-error">上传能力暂不可用：{{ capabilitiesError }}<button class="text-button" @click="refresh">重试</button></div><div v-else-if="!capabilitiesValue" class="inline-state"><LoaderCircle class="spin" :size="15" />正在读取当前上传能力</div>
+          <div v-if="uploadMessage" class="field-error">{{ uploadMessage }}</div>
+          <div v-if="queue.length" class="upload-queue">
+            <div v-for="item in queue" :key="item.key" class="upload-queue-row"><span class="queue-file-icon"><FileText :size="16" /></span><div class="queue-copy"><strong>{{ item.file.name }}</strong><small>{{ formatBytes(item.file.size) }} · {{ item.detail }}</small></div><span class="state-pill" :class="statusClass(item.state)">{{ item.state }}</span><button class="icon-control compact-control" :aria-label="`取消 ${item.file.name}`" @click="cancel(item)"><X :size="16" /></button></div>
+            <button class="primary-button" :disabled="busy || !consent" @click="startQueue"><LoaderCircle v-if="busy" class="spin" :size="15" /><UploadCloud v-else :size="16" />{{ busy ? '正在处理队列…' : '开始上传' }}</button>
+            <p v-if="requiresExternalConsent && !consent" class="field-hint">确认 PDF 外部处理授权后才能开始上传。</p>
+          </div>
+          <div v-else class="drop-hint"><UploadCloud :size="17" /><span>拖放文件到此处，或选择文件</span></div>
+        </section>
 
-      <section class="sources-section">
-        <div class="section-heading-row"><div><h2>来源</h2><p>处理、可读性和索引状态以服务返回为准。</p></div><button class="secondary-button" :disabled="loading" @click="refresh"><RefreshCw :size="15" />刷新</button></div>
-        <div v-if="sources.length" class="source-table"><div class="source-table-head"><span>名称</span><span>类型</span><span>处理与读取</span><span>索引</span><span></span></div><article v-for="item in sources" :key="item.source.sourceId" class="source-row"><RouterLink class="source-title" :to="`/sources/${item.source.sourceId}`"><span class="source-file-icon"><FileText :size="17" /></span><span><strong>{{ item.source.title }}</strong><small>{{ formatBytes(item.source.byteSize) }} · {{ new Date(item.linkedAt).toLocaleDateString() }}</small></span></RouterLink><span class="source-kind">{{ item.source.format?.toUpperCase() || item.source.kind }}</span><span class="source-state"><span class="state-dot" :class="item.source.readable ? 'dot-green' : 'dot-amber'"></span>{{ item.source.readable ? '可读' : '处理中或不可读' }}</span><span class="source-state"><span class="state-dot" :class="item.source.searchable ? 'dot-green' : 'dot-gray'"></span>{{ item.source.searchable ? '可搜索' : '待索引' }}</span><button class="icon-control compact-control" :aria-label="`从集合移除 ${item.source.title}`" @click="unlink(item)"><Trash2 :size="16" /></button></article><button v-if="cursor" class="load-more-button" :disabled="busy" @click="loadMore">{{ busy ? '正在读取…' : '加载更多来源' }} <ArrowRight :size="14" /></button></div>
-        <div v-else class="empty-panel compact-empty"><div class="empty-symbol"><FolderOpen :size="20" /></div><h3>这个集合还没有来源</h3><p>选择文件并确认处理授权后，可从上方添加资料。</p></div>
-      </section>
+        <section class="sources-section">
+          <div class="section-heading-row"><div><h2>来源</h2><p>处理、可读性和索引状态以服务返回为准。</p></div></div>
+          <div v-if="sources.length" class="local-filter">
+            <Input v-model="sourceFilter" type="search" placeholder="筛选已加载来源" aria-label="按名称筛选已加载来源" />
+            <span role="status">{{ visibleSources.length }} / {{ sources.length }} 个来源</span>
+          </div>
+          <div v-if="sources.length" class="source-table"><p v-if="!visibleSources.length" class="reader-empty">已加载的来源中没有匹配项。<button class="text-button" @click="sourceFilter = ''">清除筛选</button></p><div class="source-table-head"><span>名称</span><span>类型</span><span>处理与读取</span><span>索引</span><span></span></div><article v-for="item in visibleSources" :key="item.source.sourceId" class="source-row"><RouterLink class="source-title" :to="`/sources/${item.source.sourceId}`"><span class="source-file-icon"><FileText :size="17" /></span><span><strong>{{ item.source.title }}</strong><small>{{ formatBytes(item.source.byteSize) }} · {{ new Date(item.linkedAt).toLocaleDateString() }}</small></span></RouterLink><span class="source-kind">{{ item.source.format?.toUpperCase() || item.source.kind }}</span><span class="source-state"><span class="state-dot" :class="item.source.readable ? 'dot-green' : 'dot-amber'"></span>{{ item.source.readable ? '可读' : '处理中或不可读' }}</span><span class="source-state"><span class="state-dot" :class="item.source.searchable ? 'dot-green' : 'dot-gray'"></span>{{ item.source.searchable ? '可搜索' : '待索引' }}</span><button class="icon-control compact-control" :aria-label="`从集合移除 ${item.source.title}`" @click="unlink(item)"><Trash2 :size="16" /></button></article><button v-if="cursor" class="load-more-button" :disabled="busy" @click="loadMore">{{ busy ? '正在读取…' : '加载更多来源' }} <ArrowRight :size="14" /></button></div>
+          <div v-else class="empty-panel compact-empty"><div class="empty-symbol"><FolderOpen :size="20" /></div><h3>这个集合还没有来源</h3><p>选择文件并确认处理授权，即可向集合添加资料。</p></div>
+        </section>
+      </div>
     </template>
     <ConfirmDialog :open="dialogOpen" :title="dialogTitle" :description="dialogDescription" :destructive="deleteCollectionOpen" :confirm-text="deleteCollectionOpen ? '删除集合' : '移除来源'" @update:open="handleCollectionDialogOpen" @confirm="deleteCollectionOpen ? performCollectionDelete() : performUnlink()" />
   </section>

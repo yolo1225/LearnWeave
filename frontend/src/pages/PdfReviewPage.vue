@@ -26,7 +26,7 @@ watch(sourceId, load, { immediate: true })
 <template>
   <section class="page-content pdf-focus-workspace">
     <div class="breadcrumb-row"><RouterLink :to="`/sources/${sourceId}`"><ArrowLeft />返回来源</RouterLink></div>
-    <div class="page-heading"><div><p class="eyebrow">专注校对 · 真实接口</p><h1>{{ detail?.source.title || 'PDF 校对' }}</h1><p>原页与解析内容逐页对照，保存和发布状态以服务端结果为准。</p></div></div>
+    <div class="page-heading"><div><p class="eyebrow">PDF 校对</p><h1>{{ detail?.source.title || 'PDF 校对' }}</h1></div></div>
     <div v-if="loading" class="loading-panel" role="status"><LoaderCircle class="spin" />正在读取来源</div>
     <div v-else-if="error" class="notice notice-error" role="alert">{{ error }}<button class="text-button" @click="load">重试</button></div>
     <PdfReviewPanel v-else-if="detail?.source.format?.toLowerCase() === 'pdf' && detail.processing?.jobId" :source-id="sourceId" :version-id="detail.sourceVersionId" :job-id="detail.processing.jobId" @published="load" />

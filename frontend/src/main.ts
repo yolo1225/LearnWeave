@@ -7,6 +7,8 @@ import './styles/app.css'
 import './styles/workspace.css'
 import './styles/public.css'
 import './styles/forms.css'
+import './styles/interactions.css'
+import './styles/sections.css'
 import { initializeTheme } from './lib/theme'
 
 initializeTheme()

@@ -4,7 +4,7 @@ import type { Collection, CollectionDetail, IndexBuild, PdfReview, SearchRespons
 export const listCollections = () => request<Collection[]>('/collections')
 export const createCollection = (name: string) => write<Collection>('/collections', 'POST', { name })
 export const getCollection = (id: string) => request<CollectionDetail>(`/collections/${id}`)
-export const renameCollection = (id: string, name: string) => write<CollectionDetail>(`/collections/${id}`, 'PATCH', { name })
+export const renameCollection = (id: string, name: string, expectedVersion: number) => write<CollectionDetail>(`/collections/${id}`, 'PATCH', { name, expectedVersion })
 export const deleteCollection = (id: string, version: number) => write<void>(`/collections/${id}?expectedVersion=${encodeURIComponent(String(version))}`, 'DELETE')
 
 export const listSources = (collectionId: string, cursor?: string) => {

@@ -13,6 +13,8 @@ function apply() {
   effective.value = preference.value === 'system' ? (media?.matches ? 'dark' : 'light') : preference.value
   document.documentElement.dataset.theme = effective.value
   document.documentElement.style.colorScheme = effective.value
+  const chrome = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  if (chrome) chrome.content = getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim()
 }
 
 export function initializeTheme() {
